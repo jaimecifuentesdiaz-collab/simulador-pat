@@ -1,9 +1,10 @@
-"""Pestaña Evaluación: justificaciones escritas y puntaje automático por criterios (PAT 130).
+# Título: Pestaña Evaluación
+"""Pestaña Evaluación: justificaciones escritas y puntaje automático por criterios.
 
 Como la pestaña «Evaluación» del simulador del profesor (grade y finishAssessment): la calificación no se muestra
 mientras se trabaja; al finalizar se revela el puntaje y se bloquea la operación. Los 85 puntos del profesor (diseño,
 restricciones, economía, calidad y operación) se mantienen y el PAT suma 15 puntos de recuperación de calor (total 100).
-El informe docente (15 % en el profesor) se califica aparte con su rúbrica. Se descargan el informe (HTML) y el proyecto (JSON).
+El informe docente se califica aparte con su rúbrica. Se descargan el informe (HTML) y el proyecto (JSON).
 """
 from __future__ import annotations
 import html as _h
@@ -12,12 +13,12 @@ from datetime import datetime
 import streamlit as st
 from pat_sim.motor import operacion as OP
 from . import comun as C
-from . import ayudas_tablas as AT   # PAT 134: «?» de cada tabla
+from . import ayudas_tablas as AT
 
 PREGUNTAS = [("restricciones", "Identifique la restricción y describa los cinco pasos de focalización"),
              ("calidad", "Explique los ajustes de calidad y las decisiones frente a las perturbaciones"),
              ("economia", "Justifique la alternativa económica seleccionada"),
-             ("recuperacion", "Explique la recuperación de calor elegida y su efecto en el gas, las emisiones y la operación (aporte del PAT)")]
+             ("recuperacion", "Explique la recuperación de calor elegida y su efecto en el gas, las emisiones y la operación (aporte de esta aplicación)")]
 
 COMO = {"diseno": "15 si la planta está resuelta, produce y ningún equipo supera su capacidad efectiva; si no, 5",
         "restricciones": "10 si hay capacidades declaradas y una restricción identificada; 5 por la justificación escrita; 5 si la planta tiene 8 equipos o más",
@@ -29,6 +30,7 @@ PESOS_PROFESOR = {"diseno": "15 %", "restricciones": "20 %", "economia": "15 %",
 
 
 def _contexto(pl):
+    """Contexto económico de la evaluación: inversión de la economía y potencia de la cascada de recuperación, que es None si no hay sumidero o resumen."""
     ss = st.session_state; r = C.resumen_o_nada()
     casc = None if not r or r.get("sin_sumidero") else float(r.get("cascada") or 0.0)
     return dict(inversion=float(ss.economia.get("inversion") or 0.0), cascada_kW=casc)
@@ -59,6 +61,7 @@ def informe_html(op, pl) -> str:
 
 
 def mostrar():
+    """Dibuja la pestaña Evaluación: justificación escrita por el estudiante, finalización y revelación del puntaje automático por criterio."""
     ss = st.session_state; pl = C.planta(); op = C.operacion()
     st.subheader("Evaluación")
     if ss.get("aviso_evaluacion"):
@@ -72,6 +75,9 @@ def mostrar():
         if not op.turnos and nombre.strip() != op.estudiante:
             op.estudiante = nombre.strip(); op.semilla = OP.semilla_texto(op.estudiante or "escenario")
         st.caption(f"Semilla del escenario: {op.semilla}")
+        if op.turnos:
+            st.caption("El nombre quedó fijo porque ya hay turnos simulados: define la semilla de las fallas, la demanda y el laboratorio, "
+                       "y cambiarlo alteraría los resultados ya obtenidos. Para usar otro nombre, reinicie la práctica.")
         for k, t in PREGUNTAS:
             op.justificaciones[k] = st.text_area(t, value=op.justificaciones.get(k, ""), key=f"ev_{k}", height=110, disabled=op.finalizada)
         a, b = st.columns(2)
@@ -99,7 +105,7 @@ def mostrar():
             ss.aviso_evaluacion = "Práctica reiniciada: la planta conserva el desgaste de los equipos (cárguela de nuevo en Escenario para partir en buen estado)."
             st.rerun()
     with der:
-        C.ayuda("Durante el trabajo no se muestra la calificación. Al finalizar se revela el puntaje automático y se "   # PAT 134: ayuda «?»
+        C.ayuda("Durante el trabajo no se muestra la calificación. Al finalizar se revela el puntaje automático y se "
                 "bloquea la operación; el informe docente se califica aparte con su rúbrica.", "Evaluación combinada")
         k = st.columns(4)
         k[0].metric("Turnos", len(op.turnos)); k[1].metric("Resultados de laboratorio", len(op.lab))
@@ -117,14 +123,14 @@ def mostrar():
         else:
             g = op.puntaje
             st.metric("Evaluación automática revelada", f"{g['total']} / 100")
-            AT.tabla("ev_puntaje", "Puntaje por criterio")   # PAT 134: «?» de la tabla
+            AT.tabla("ev_puntaje", "Puntaje por criterio")
             C.mostrar_tabla([dict(n=n, p=g[k_], m=m) for k_, n, m in OP.CRITERIOS] + [dict(n="Total", p=g["total"], m=100)],
                             [("n", "Criterio", "txt", 0), ("p", "Puntos obtenidos", "num", 0), ("m", "Máximo", "num", 0)])
             st.caption("Pendiente: rúbrica docente del informe.")
         with st.expander("Criterios y ponderaciones", expanded=False):
-            AT.tabla("ev_criterios", "Criterios y ponderaciones")   # PAT 134: «?» de la tabla
+            AT.tabla("ev_criterios", "Criterios y ponderaciones")
             C.mostrar_tabla([dict(n=n, m=m, p=PESOS_PROFESOR[k_], c=COMO[k_]) for k_, n, m in OP.CRITERIOS],
                             [("n", "Criterio", "txt", 0), ("m", "Puntos en esta aplicación", "num", 0), ("p", "Peso en el simulador didáctico de referencia", "cen", 0),
                              ("c", "Cómo se mide", "txt", 0)])
             st.caption("El simulador didáctico de referencia registra 85 puntos automáticos normalizados a 100 y califica el informe docente (15 %) por separado. "
-                       "Esta aplicación conserva sus cinco criterios y agrega 15 puntos de recuperación de calor, el aporte del PAT.")
+                       "Esta aplicación conserva sus cinco criterios y agrega 15 puntos de recuperación de calor, el aporte de esta aplicación.")

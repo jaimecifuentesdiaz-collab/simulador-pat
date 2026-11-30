@@ -1,4 +1,5 @@
-"""Estado de la sesión que se guarda con cada proyecto del usuario (PAT 138, pedido de Jaime del 13-11-2026).
+# Título: Estado de la sesión que se guarda con cada proyecto del usuario
+"""Estado de la sesión que se guarda con cada proyecto del usuario.
 
 La planta va aparte (planta_json). Aquí está lo demás que hace falta para retomar el trabajo como se dejó: el desafío (con la
 variante de tomate, la distribución de la llegada y la serie de demanda), la economía, el COP, la temporada, los datos medidos,
@@ -14,16 +15,11 @@ import hashlib, json, math
 from datetime import datetime
 
 FORMATO = 1
-# claves de la sesión que se guardan con el proyecto
 CLAVES = ("desafio", "economia", "cop", "temporada", "datos_medidos", "distribuciones", "layout", "costeo", "costeo_param",
           "auxiliares", "ln_parametros", "mce_parametros", "sel_fichas", "alt_pesos", "tableros", "experimento",
           "flujo_registro", "flujo_etapa", "persona_nombre")
-PREFIJOS = ("sel_usar_",)          # fichas elegidas en Planta real, una clave por rubro y equipo
-# resultados que valen para una versión de la planta: si estaban al día al guardar, se ponen al día con la planta cargada
+PREFIJOS = ("sel_usar_",)
 CON_VERSION = {"costeo": "version", "layout": "pl_version"}
-# lo que cuenta para «cambios sin guardar»: lo que el usuario fija a mano. No entran los resultados que las pantallas recalculan
-# solas, la etapa del flujo ni los parámetros que una pantalla deja con su valor por omisión al abrirse (pesos de Alternativas,
-# parámetros de Línea, del riesgo económico y del costeo, fichas de Planta real): abrir una pantalla no es un cambio.
 CLAVES_HUELLA = ("desafio", "economia", "cop", "temporada", "datos_medidos", "distribuciones", "persona_nombre")
 
 
@@ -42,6 +38,8 @@ def _normal(v):
 
 
 def _igual(a, b) -> bool:
+    """Compara dos valores como lo hace la ida y vuelta por JSON: recursivo en diccionarios y listas, con NaN iguales
+    y sin confundir booleanos con números. Devuelve True si son equivalentes."""
     if isinstance(a, dict) and isinstance(b, dict):
         return a.keys() == b.keys() and all(_igual(a[k], b[k]) for k in a)
     if isinstance(a, list) and isinstance(b, list):
@@ -80,6 +78,8 @@ def _codificar(v):
 
 
 def _decodificar(v):
+    """Inversa de _codificar: restituye las claves enteras de los diccionarios codificados, de forma recursiva.
+    Devuelve el valor decodificado."""
     if isinstance(v, dict):
         if set(v) == {_INT} and isinstance(v[_INT], dict):
             return {int(k): _decodificar(x) for k, x in v[_INT].items()}
@@ -90,11 +90,13 @@ def _decodificar(v):
 
 
 def claves_de(ss) -> list[str]:
+    """Claves de la sesión que se guardan: las de CLAVES presentes y, ordenadas, las que comienzan con los prefijos
+    permitidos. Recibe la sesión y devuelve la lista de claves."""
     return [k for k in CLAVES if k in ss] + sorted(k for k in ss.keys() if isinstance(k, str) and k.startswith(PREFIJOS))
 
 
 def capturar(ss, version_planta: int | None = None) -> dict:
-    """Estado guardable de la sesión ss (st.session_state o un diccionario). version_planta: la de C.version_planta(), para saber
+    """Estado guardable de la sesión ss (st.session_state o un diccionario). version_planta: la de C.version_planta, para saber
     qué resultados (costeo, layout) estaban al día con la planta."""
     estado, omitidas, tuplas, vigentes, codificadas = {}, [], [], [], []
     for k in claves_de(ss):
@@ -203,6 +205,7 @@ def resumen(pl, estado: dict | None = None, cop: float = 2.0) -> dict:
         out["capacidad_t_h"] = (inf.get("dimensionamiento") or {}).get("materia_prima_diseno_t_h")
         out["distribucion_tomate"] = inf.get("distribucion_tomate") or des.get("distribucion_tomate")
     except Exception:
+        # El resumen de la planta es informativo: si el cálculo falla se dejan los campos en None y se completan abajo.
         pass
     if out["tipo_planta"] is None:
         out["tipo_planta"] = p.get("tipo_planta") or out["rubro"]
@@ -211,6 +214,7 @@ def resumen(pl, estado: dict | None = None, cop: float = 2.0) -> dict:
             caps = [e.params["capacidad"].valor for e in pl.equipos.values() if "capacidad" in e.params and e.params["capacidad"].valor]
             out["capacidad_t_h"] = float(max(caps)) if caps else None
         except Exception:
+            # Sin capacidades legibles el campo queda en None.
             pass
     if not out["resuelta"] or not out["equipos"]:
         return out
@@ -227,5 +231,6 @@ def resumen(pl, estado: dict | None = None, cop: float = 2.0) -> dict:
             ahorro = eco.valor_gas(r["gas_desplazado_cascada"]["MMBtu"], E["precio_gas"], E["dolar"])
             out["van_m"] = float(eco.evaluacion(inv, ahorro, float(E.get("costo_anual") or 0.0), int(E["anios"]), float(E["tasa"]))["VAN"])
     except Exception:
+        # Sin evaluación económica válida el VAN queda sin informar; no debe impedir guardar el estado.
         pass
     return out

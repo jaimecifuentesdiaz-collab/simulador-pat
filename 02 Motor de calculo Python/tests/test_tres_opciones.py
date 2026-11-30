@@ -1,4 +1,5 @@
-"""PAT 140 c (pedido de Jaime, 16-11-2026): cada etapa de la Planta real (y cada equipo auxiliar) muestra 3 opciones de instalación de
+# Título: Cada etapa de la Planta real (y cada equipo auxiliar) muestra 3 opciones de instalación de
+"""Cada etapa de la Planta real (y cada equipo auxiliar) muestra 3 opciones de instalación de
 distinto número de unidades n, con su ficha comparativa en 3 columnas (motor/tres_opciones.py)."""
 import math
 import pytest
@@ -14,12 +15,11 @@ def _resuelta(mod):
     return pl
 
 
-# ---------------------------------------------------------------- elegir_tres (función pura)
 def test_elegir_tres_toma_la_de_menor_c_de_cada_n_y_las_tres_de_menor_c():
     cs = [dict(id="a", n=1, C=50.0), dict(id="b", n=1, C=40.0), dict(id="c", n=2, C=10.0), dict(id="d", n=3, C=30.0),
           dict(id="e", n=4, C=20.0), dict(id="f", n=2, C=5.0), dict(id="g", n=5, C=None)]
     tres = T.elegir_tres(cs)
-    assert [c["id"] for c in tres] == ["f", "d", "e"]                    # n = 2, 3 y 4, ordenadas por n
+    assert [c["id"] for c in tres] == ["f", "d", "e"]
     assert len({c["n"] for c in tres}) == 3
 
 
@@ -28,7 +28,6 @@ def test_elegir_tres_con_pocos_candidatos_y_lista_vacia():
     assert [c["id"] for c in T.elegir_tres([dict(id="x", n=2, C=1.0), dict(id="y", n=2, C=0.5)])] == ["y"]
 
 
-# ---------------------------------------------------------------- 3 opciones en cada etapa de los cuatro rubros
 @pytest.mark.parametrize("mod", [agrozzi, pellet, chip, lena])
 def test_cada_etapa_tiene_tres_opciones_de_distinto_n(mod):
     pl = _resuelta(mod)
@@ -40,12 +39,10 @@ def test_cada_etapa_tiene_tres_opciones_de_distinto_n(mod):
         assert len(tres) == 3 and len({c["n"] for c in tres}) == 3, (r["equipo"], [(c["n"], c["C"]) for c in tres])
         assert [c["n"] for c in tres] == sorted(c["n"] for c in tres)
         ids = {c["id"] for c in res["candidatos"]}
-        assert all(c["id"] in ids for c in tres)                          # las 3 están en la lista completa (aplicables)
-        assert len(ids) == len(res["candidatos"])                         # sin repetidos
-        # para cada n mostrado, ninguna otra opción con ese n tiene menor C
+        assert all(c["id"] in ids for c in tres)
+        assert len(ids) == len(res["candidatos"])
         for c in tres:
             assert all(o["C"] >= c["C"] - 1e-9 for o in res["candidatos"] if o["n"] == c["n"])
-        # la de menor C de toda la etapa está entre las 3 («Generar automáticamente» sigue eligiendo una de ellas)
         assert res["candidatos"][0]["id"] in {c["id"] for c in tres}
 
 
@@ -59,14 +56,12 @@ def test_divisiones_usan_equipo_real_cercano_o_williams_estimado():
         assert g["n"] == g["k"] == g["division"] and g["origen"] == "Williams" and g["estimada"]
         assert math.isclose(g["capacidad"], req["requerida"] / g["k"], rel_tol=1e-9)
         assert g["C"] > 0 and 0 < g["A"] <= 1 and g["id"].startswith("F1|")
-    # con un equipo real a +10 % de requerida / 2, la división en 2 usa ese equipo (no Williams)
     real = dict(tipo=req["tipo_catalogo"], modelo="Real de prueba", fabricante="Fabricante X", capacidad=req["requerida"] / 2 * 1.1,
                 unidad=req["unidad"], precio_usd=100000.0, anio_precio=2026, fuente_precio="Precio de prueba", origen="Respaldo",
                 mtbf_h=None, mttr_h=None, url="https://ejemplo.cl/real")
     gen, _av = T.opciones_division(req, [real], P)
     g2 = next(g for g in gen if g["division"] == 2)
     assert g2["modelo"] == "Real de prueba" and g2["origen"] == "Respaldo" and not g2["estimada"] and g2["url"] == "https://ejemplo.cl/real"
-    # uno a +30 % ya no calza: queda Williams
     gen, _av = T.opciones_division(req, [dict(real, capacidad=req["requerida"] / 2 * 1.3)], P)
     assert next(g for g in gen if g["division"] == 2)["origen"] == "Williams"
 
@@ -93,7 +88,6 @@ def test_planta_vacia_o_etapa_inexistente_no_falla():
     assert T.ficha_etapa(pl, "F1", []) is None and T.resultados_etapa(pl, "NO_EXISTE") is None
 
 
-# ---------------------------------------------------------------- ficha comparativa
 def _ficha(pl, eid="F1"):
     res = T.candidatos_tres(pl, eid, None, False)
     return res, T.ficha_etapa(pl, eid, res["tres"])
@@ -119,7 +113,7 @@ def test_ficha_tiene_tres_columnas_alineadas_y_todas_las_secciones():
 
 
 def test_ficha_costo_total_tiene_info_con_las_cifras_vigentes():
-    """PAT 140 e: cada ecuación de «Costo total» lleva su texto del ⓘ (para qué y por qué), con las cifras del detalle del costo."""
+    """Cada ecuación de «Costo total» lleva su texto del ⓘ (para qué y por qué), con las cifras del detalle del costo."""
     pl = _resuelta(agrozzi)
     res, f = _ficha(pl)
     filas = {x["etq"]: x for s in f["secciones"] if s["titulo"] == "Costo total" for x in s["filas"]}
@@ -147,7 +141,7 @@ def test_ficha_marca_el_valor_mas_conveniente_de_cada_fila():
     a = filas["Disponibilidad de la etapa (k de n)"]
     j = max(range(3), key=lambda j: res["tres"][j]["A"])
     assert a["conveniente"][j]
-    assert not any(filas["Carga demandada"]["conveniente"])               # igual en las 3: sin marca
+    assert not any(filas["Carga demandada"]["conveniente"])
 
 
 def test_ficha_dice_sin_dato_y_supuesto_cuando_falta_mtbf():
@@ -155,7 +149,7 @@ def test_ficha_dice_sin_dato_y_supuesto_cuando_falta_mtbf():
     _res, f = _ficha(pl)
     filas = {x["etq"]: x for s in f["secciones"] for x in s["filas"]}
     assert all(v.startswith("sin dato; se usa") and v.endswith("(Supuesto)") for v in filas["MTBF de una unidad"]["valores"])
-    assert all("Williams" in o["origen"] for o in f["opciones"])          # F1 no tiene equipos reales: todas estimadas
+    assert all("Williams" in o["origen"] for o in f["opciones"])
 
 
 def test_resultados_de_la_opcion_salen_de_la_planta():
@@ -182,7 +176,6 @@ def test_curva_misma_escala_y_punto_de_operacion():
         assert all(cu["y_min"] <= e <= 1.0 + 1e-9 for e in s["eta"])
 
 
-# ---------------------------------------------------------------- equipos auxiliares
 def test_auxiliares_tienen_tres_opciones_de_distinto_n_y_su_ficha():
     pl = _resuelta(agrozzi)
     aux = AX.auxiliares(pl)
@@ -199,5 +192,5 @@ def test_auxiliares_tienen_tres_opciones_de_distinto_n_y_su_ficha():
 def test_cifras_de_agrozzi_intactas():
     pl = _resuelta(agrozzi)
     res = T.candidatos_tres(pl, "W1", None, False)
-    assert res["requerimiento"]["unidad"] == "kW" and math.isclose(res["requerimiento"]["requerida"], 15956.0, abs_tol=0.05)   # hot break
+    assert res["requerimiento"]["unidad"] == "kW" and math.isclose(res["requerimiento"]["requerida"], 15956.0, abs_tol=0.05)
     assert all(math.isclose(c["q_unidad"] * c["k"], 15956.0, abs_tol=0.05) for c in res["tres"])

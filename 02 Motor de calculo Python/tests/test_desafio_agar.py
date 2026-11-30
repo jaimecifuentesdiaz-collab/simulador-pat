@@ -1,4 +1,5 @@
-"""PAT 144 a (20-11-2026): desafío de agar agar en la pantalla Desafío (motor).
+# Título: Desafío de agar agar en la pantalla Desafío (motor)
+"""Desafío de agar agar en la pantalla Desafío (motor).
 
 Comprueba el catálogo catalogos/plantas_agar.py (10 modelos de proceso × 3 tamaños, cada valor con fuente), que «base|mediana» es
 exactamente el escenario base del agar, la llegada de alga seca de motor/demanda.llegada_agar con las 10 distribuciones, el desafío
@@ -16,7 +17,6 @@ TIPOS_ESCENARIO = ["alimentacion_alga", "lavado_alga", "tratamiento_alcalino_aga
                    "filtro_prensa_agar", "gelificador_agar", "prensa_gel_agar", "secador_agar", "molino_agar", "envasado_agar", "caldera_gas"]
 
 
-# ---------------------------------------------------------------- catálogo
 def test_diez_modelos_tres_tamanos_y_cada_valor_con_fuente():
     assert len(PA.IDS_MODELOS) == 10 and len(PA.IDS_TAMANOS) == 3 and len(PA.combinaciones()) == 30
     for m in PA.IDS_MODELOS:
@@ -54,14 +54,14 @@ def test_las_30_plantas_resuelven_sin_avisos_y_producen_el_agar_del_tamano(vid):
     r = EA.resumen_corto(pl)
     assert r["producto_t_h"] * v["dias"] * v["horas_dia"] == pytest.approx(v["agar_t_ano"], rel=1e-6)
     assert r["alga_t_h"] * v["dias"] * v["horas_dia"] == pytest.approx(v["alga_t_ano"], rel=1e-6)
-    assert r["humedad_producto"] < 0.18                       # especificación de Armisen y Galatas (1987)
+    assert r["humedad_producto"] < 0.18
 
 
 def test_los_modelos_cambian_lo_que_dicen():
     q = {m: EA.resumen_corto(PA.crear_escenario(m))["calor_proceso_kW"] for m in PA.IDS_MODELOS}
     assert q["extraccion_100"] > q["base"] and q["extracto_diluido"] > q["base"] and q["extracto_concentrado"] < q["base"]
     assert q["prensado_intenso"] < q["base"] and q["intensivo"] == max(q.values()) and q["eficiente"] == min(q.values())
-    assert PA.variante("alga_gracilis")["alga_t_ano"] > PA.variante("base")["alga_t_ano"]      # menor rendimiento, más alga
+    assert PA.variante("alga_gracilis")["alga_t_ano"] > PA.variante("base")["alga_t_ano"]
     pl = PA.crear_escenario("alcali_suave")
     c1 = next(e for e in pl.equipos.values() if e.tipo == "tratamiento_alcalino_agar")
     assert c1.v("conc_naoh") == 0.02 and "límite inferior" in c1.params["conc_naoh"].fuente
@@ -74,7 +74,6 @@ def test_ids_invalidas():
             PA.variante(x)
 
 
-# ---------------------------------------------------------------- llegada de alga seca
 @pytest.mark.parametrize("dist", DM.IDS_DISTRIBUCIONES)
 def test_llegada_agar_suma_el_alga_del_ano_en_los_dias_de_operacion(dist):
     r = DM.llegada_agar(modelo="intensivo", tamano="chica", dist_id=dist)
@@ -83,7 +82,7 @@ def test_llegada_agar_suma_el_alga_del_ano_en_los_dias_de_operacion(dist):
     assert len(r["serie"]) == len(r["serie_t_h"]) == v["dias"] == 330
     assert sum(r["serie"]) == pytest.approx(v["alga_t_ano"], rel=1e-9)
     assert r["serie_t_h"][0] == pytest.approx(r["serie"][0] / 16.0)
-    assert r["extra"]["balance"]["perdido"] == pytest.approx(0.0, abs=1e-9)        # el alga seca no se pierde por esperar
+    assert r["extra"]["balance"]["perdido"] == pytest.approx(0.0, abs=1e-9)
     textos = " ".join([r["nombre"], r["descripcion"]] + [str(s["nombre"]) + " " + str(s["valor"]) + " " + s["unidad"] for s in r["supuestos"]])
     assert "tomate" not in textos and "peak" not in textos and "variedad" not in textos and "MM" not in textos
 
@@ -93,7 +92,7 @@ def test_llegada_agar_por_omision_es_uniforme_y_reproducible():
     assert a["distribucion"] == "uniforme" and a["variante"] == "base|mediana" and a["serie"] == b["serie"]
     assert DM.llegada_agar(semilla=5)["serie"] != a["serie"]
     m = DM.resumen_llegada(a)
-    assert m["media_t_h"] * 1000 == pytest.approx(376.17, abs=0.05)               # 76,0 kg/h de agar del escenario base
+    assert m["media_t_h"] * 1000 == pytest.approx(376.17, abs=0.05)
     assert DM.llegada("agar")["serie"] == a["serie"] and DM.llegada("tomate")["perfil"] == DM.PERFIL_TOMATE
     with pytest.raises(ValueError):
         DM.llegada("pellet")
@@ -114,7 +113,6 @@ def test_desafio_agar_valido_y_sin_claves_del_tomate():
     assert SI.agar_de_desafio(DM.desafio_tomate(DM.llegada_tomate())) is None and SI.agar_de_desafio(None) is None
 
 
-# ---------------------------------------------------------------- planta ideal y planta en blanco
 def test_planta_ideal_del_agar_usa_los_equipos_del_escenario():
     r = DM.llegada_agar()
     d = DM.desafio_agar(r)
@@ -124,11 +122,10 @@ def test_planta_ideal_del_agar_usa_los_equipos_del_escenario():
     inf = SI.informe(pl)
     assert inf["variante_agar"] == "base|mediana" and inf["distribucion_agar"] == "uniforme"
     assert inf["variante_tomate"] is None and inf["distribucion_tomate"] is None and not inf["violaciones"]
-    assert all(s["clave"] != "simple" for s in inf["supuestos"])                        # no es el balance simplificado
+    assert all(s["clave"] != "simple" for s in inf["supuestos"])
     assert pl._p["variante_agar"] == "base|mediana" and pl._p["desafio"] is d and "variante_tomate" not in pl._p
     assert SI.misma_cadena(pl, "agar") and SI.tipo_de(pl) == "agar" and SI.variante_agar_de(pl) == "base|mediana"
     assert "modelo base" in pl.nombre
-    # en el punto de operación (media de la llegada uniforme) la planta pide el mismo calor que el escenario base
     from pat_sim.motor.resumen import resumen_planta
     a, b = resumen_planta(pl), resumen_planta(EA.crear())
     assert float(a["servicios"]["vapor_kW"]) == pytest.approx(float(b["servicios"]["vapor_kW"]), rel=1e-6)
@@ -142,7 +139,7 @@ def test_planta_ideal_del_agar_crece_con_el_tamano_y_toma_la_variante_sin_demand
         cap[t] = SI.informe(pl)["dimensionamiento"]["materia_prima_diseno_t_h"]
         assert not pl.avisos and SI.informe(pl)["variante_agar"] == f"eficiente|{t}"
     assert 0 < cap["chica"] < cap["mediana"] < cap["grande"]
-    pl = SI.armar_planta("agar", variante="extraccion_100|chica")                   # sin demanda: la llegada uniforme de la variante
+    pl = SI.armar_planta("agar", variante="extraccion_100|chica")
     inf = SI.informe(pl)
     assert inf["variante_agar"] == "extraccion_100|chica" and inf["distribucion_agar"] == "uniforme"
     w1 = next(e for e in pl.equipos.values() if e.tipo == "extractor_agar")
@@ -170,7 +167,7 @@ def test_planta_en_blanco_del_agar():
         assert not pl.equipos and pl.rubro == "agar" and SI.es_carta_en_blanco(pl)
         assert pl._p["variante_agar"] == "alga_gracilis|chica" and pl._p["distribucion_agar"] == "gamma"
         assert "alga de menor rendimiento" in pl.nombre and "variante_tomate" not in pl._p
-    pl = SI.planta_en_blanco("agar", "mercado_agar", DM.desafio_tomate(DM.llegada_tomate()))     # un desafío de tomate no se usa
+    pl = SI.planta_en_blanco("agar", "mercado_agar", DM.desafio_tomate(DM.llegada_tomate()))
     assert pl._p.get("variante_agar") is None and pl.nombre == "Carta en blanco: Agar agar"
 
 
@@ -185,14 +182,13 @@ def test_tomate_sin_cambios():
     assert b._p["variante_tomate"] == "agrozzi" and "variante_agar" not in b._p
 
 
-# ---------------------------------------------------------------- docente: familia «agar»
 @pytest.fixture
 def g(tmp_path):
     return GE.BaseGenericos(BaseDatos(str(tmp_path / "t.db")))
 
 
 def _curso(g, n):
-    cid = g.crear_curso("PAT 2026-2")
+    cid = g.crear_curso("Curso 2026-2")
     g.cargar_estudiantes(cid, "\n".join(f"Estudiante {i:03d}" for i in range(n)))
     return cid
 
@@ -241,7 +237,7 @@ def test_familias_tomate_agar_y_generica_no_se_mezclan(g):
     assert fila[est[0]]["familia"] == "tomate" and fila[est[0]]["planta_id"] == GE.PLANTA_TOMATE
     assert fila[est[1]]["familia"] == "agar" and fila[est[1]]["planta"].startswith("Planta chica de agar agar")
     assert GE.combinacion(fila[est[0]])[0] == "tomate" and GE.combinacion(fila[est[1]]) == ("agar", "base|chica", "bimodal")
-    r = g.asignar_al_azar(cid, 9, familia="agar")                     # conserva las manuales de las otras familias
+    r = g.asignar_al_azar(cid, 9, familia="agar")
     fila = {x["nombre_usuario"]: x for x in r["asignaciones"]}
     assert fila[est[0]]["familia"] == "tomate" and fila[est[1]]["familia"] == "agar" and fila[est[2]]["familia"] == "agar"
     assert fila[est[1]]["variante_agar"] == "base|chica"

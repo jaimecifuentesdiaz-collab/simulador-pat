@@ -1,6 +1,7 @@
-"""Pruebas del layout de planta (PAT 135, T7.3): dimensiones, gancho a internet, geometría, flujos, CRAFT, modelo de lenguaje
-con respuesta simulada (sin red), longitudes de cañería y dibujos SVG. Valores recalculados a mano."""
-import io, json, os, sys
+# Título: Pruebas del layout de planta
+"""Pruebas del layout de planta: dimensiones, gancho a internet, geometría, flujos, CRAFT, propuesta automática,
+longitudes de cañería y dibujos SVG. Valores recalculados a mano."""
+import os, sys
 import pytest
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from pat_sim.motor import layout as LY
@@ -16,7 +17,7 @@ def _dims(*lados):
     return {k: dict(largo=L, ancho=W, alto=H) for k, (L, W, H) in lados}
 
 
-class _Eq:                                    # equipo mínimo para probar sin planta
+class _Eq:
     def __init__(self, simbolo, carga=None, nombre="Equipo"):
         self.simbolo = simbolo; self.nombre = nombre; self.tipo = "prueba"; self.params = {}
         self.resultado = type("R", (), dict(detalle=dict(carga_t_h=carga) if carga else {}, servicios={}))()
@@ -36,13 +37,13 @@ def test_tamano_carga_calor_y_potencia(pl):
 
 
 def test_dimensiones_escala_y_override():
-    d = LY.dimensiones(_Eq("tolva", 200.0))           # 2 veces la referencia de 100 t/h: lados × 2^(1/3)
+    d = LY.dimensiones(_Eq("tolva", 200.0))
     k = 2 ** (1 / 3)
     assert d["largo"] == pytest.approx(8 * k) and d["ancho"] == pytest.approx(5 * k) and d["alto"] == pytest.approx(4 * k)
     assert d["categoria"] == "Supuesto" and d["tamano"] == 200.0
-    d0 = LY.dimensiones(_Eq("tolva"))                  # sin tamaño: la referencia
+    d0 = LY.dimensiones(_Eq("tolva"))
     assert d0["largo"] == pytest.approx(8) and d0["tamano"] is None
-    d1 = LY.dimensiones(_Eq("tolva", 1e6))             # el factor se topa en 2,5
+    d1 = LY.dimensiones(_Eq("tolva", 1e6))
     assert d1["largo"] == pytest.approx(8 * 2.5 ** (1 / 3))
     o = LY.dimensiones(_Eq("tolva", 100.0), dict(largo=3, alto=2, fuente="https://fabricante.cl/tolva"))
     assert o["largo"] == 3 and o["ancho"] == pytest.approx(5) and o["alto"] == 2 and o["categoria"] == "Internet"
@@ -82,7 +83,7 @@ def test_buscar_dimensiones_web_con_cliente_simulado():
     assert r["largo"] == pytest.approx(3) and r["fuente"] == "https://f.cl/p"
     assert LY.dimensiones(e, r)["categoria"] == "Internet"
     assert LY.buscar_dimensiones_web(e, Falla) is None
-    LY.buscar_dimensiones_web(e)                     # sin el módulo de otro equipo devuelve None; con él, un dict o None
+    LY.buscar_dimensiones_web(e)
 
 
 def test_huella_con_rotacion():
@@ -93,8 +94,8 @@ def test_huella_con_rotacion():
 
 def test_superposiciones_con_pasillo():
     dims = _dims(("a", (4, 2, 1)), ("b", (4, 2, 1)))
-    assert LY.superposiciones({"a": [0, 0, 0], "b": [5.5, 0, 0]}, dims) == []          # separación 1,5 m: cumple
-    assert LY.superposiciones({"a": [0, 0, 0], "b": [5.0, 0, 0]}, dims) == [("a", "b")]  # 1,0 m: no cumple
+    assert LY.superposiciones({"a": [0, 0, 0], "b": [5.5, 0, 0]}, dims) == []
+    assert LY.superposiciones({"a": [0, 0, 0], "b": [5.0, 0, 0]}, dims) == [("a", "b")]
     assert LY.superposiciones({"a": [0, 0, 0], "b": [0, 3.4, 0]}, dims) == [("a", "b")]
     assert LY.superposiciones({"a": [0, 0, 0], "b": [5.0, 0, 0]}, dims, pasillo=1.0) == []
 
@@ -126,8 +127,8 @@ def test_ancho_banda_y_colocar_secuencia():
     dims = _dims(("a", (4, 2, 1)), ("b", (4, 2, 1)), ("c", (4, 2, 1)))
     assert LY.ancho_banda(dims) == pytest.approx((3 * 3 * 5.5 * 3.5) ** 0.5)
     pos = LY.colocar_secuencia(["a", "b", "c"], dims, 1.5, banda=10)
-    assert pos["a"] == [3.5, 2.5, 0] and pos["b"] == [9.0, 2.5, 0]       # fila 1 de oeste a este
-    assert pos["c"] == [9.5, 6.0, 0]                                     # fila 2 de vuelta, desde el este
+    assert pos["a"] == [3.5, 2.5, 0] and pos["b"] == [9.0, 2.5, 0]
+    assert pos["c"] == [9.5, 6.0, 0]
     assert LY.superposiciones(pos, dims) == []
 
 
@@ -144,56 +145,21 @@ def test_craft_no_empeora_y_no_superpone():
         assert all(v[0] > 0 and v[1] > 0 for v in r["posiciones"].values())
 
 
-def test_prompt_layout(pl):
-    dims = LY.dimensiones_planta(pl); t = LY.prompt_layout(pl, dims)
-    assert '"posiciones"' in t and "W2" in t and "1.5 m" in t and "CRAFT" in t
-
-
-def test_parsear_respuesta_llm():
-    ids = ["a", "b"]
-    assert LY.parsear_respuesta_llm('```json\n{"posiciones": {"a": [1, 2, 95], "b": {"x": 3, "y": 4}}}\n```', ids) == {"a": [1.0, 2.0, 90], "b": [3.0, 4.0, 0]}
-    assert LY.parsear_respuesta_llm('Aquí va: [{"id": "a", "x": 1, "y": 1}, {"id": "b", "x": 5, "y": 1, "rot": 180}]'.replace("[", '{"posiciones": [').replace("]", "]}"), ids)["b"] == [5.0, 1.0, 180]
-    with pytest.raises(ValueError):
-        LY.parsear_respuesta_llm('{"posiciones": {"a": [1, 2]}}', ids)
-    with pytest.raises(ValueError):
-        LY.parsear_respuesta_llm("no sé", ids)
-    with pytest.raises(ValueError):
-        LY.parsear_respuesta_llm('{"posiciones": {"a": ["x", 2], "b": [1, 1]}}', ids)
-
-
-class _Resp(io.BytesIO):
-    pass
-
-
-def _abrir_simulado(texto, registro=None):
-    def abrir(req, timeout=None):
-        if registro is not None:
-            registro.append(req)
-        return _Resp(json.dumps({"type": "message", "content": [{"type": "text", "text": texto}]}).encode("utf-8"))
-    return abrir
-
-
-def test_llamar_llm_con_respuesta_simulada():
-    reg = []
-    assert LY.llamar_llm("hola", "clave-falsa", "modelo-x", _abrir_simulado("respuesta", reg)) == "respuesta"
-    req = reg[0]; cuerpo = json.loads(req.data.decode("utf-8"))
-    assert req.full_url == LY.URL_API and req.get_header("X-api-key") == "clave-falsa"
-    assert req.get_header("Anthropic-version") == LY.VERSION_API and cuerpo["model"] == "modelo-x"
-    err = lambda req, timeout=None: _Resp(json.dumps({"type": "error", "error": {"message": "clave inválida"}}).encode())
-    with pytest.raises(RuntimeError):
-        LY.llamar_llm("hola", "x", None, err)
-
-
-def test_proponer_layout_llm_simulado_y_respaldo(pl):
+def test_proponer_layout_usa_solo_el_algoritmo_propio(pl):
     dims = LY.dimensiones_planta(pl)
-    base = LY.craft(pl, dims)["posiciones"]
-    r = LY.proponer_layout(pl, dims, clave="k", abrir=_abrir_simulado(json.dumps({"posiciones": base})))
-    assert r["metodo"].startswith("Modelo de lenguaje") and r["posiciones"] == {k: [float(v[0]), float(v[1]), 0] for k, v in base.items()}
-    malo = {k: [10, 10, 0] for k in dims}                      # todos encima: se descarta y se usa CRAFT
-    r2 = LY.proponer_layout(pl, dims, clave="k", abrir=_abrir_simulado(json.dumps({"posiciones": malo})))
-    assert "CRAFT" in r2["metodo"] and r2["avisos"] and LY.superposiciones(r2["posiciones"], dims) == []
-    r3 = LY.proponer_layout(pl, dims)                          # sin clave
-    assert "CRAFT" in r3["metodo"] and not r3["avisos"]
+    r = LY.proponer_layout(pl, dims)
+    assert "CRAFT" in r["metodo"] and not r["avisos"] and "Armour" in r["fuente"]
+    assert r["posiciones"] == LY.craft(pl, dims)["posiciones"] and LY.superposiciones(r["posiciones"], dims) == []
+    assert LY.proponer_layout(pl)["metodo"] == r["metodo"]
+
+
+def test_proponer_layout_ya_no_acepta_clave_ni_modelo(pl):
+    dims = LY.dimensiones_planta(pl)
+    for extra in ({"clave": "k"}, {"modelo": "m"}, {"abrir": None}):
+        with pytest.raises(TypeError):
+            LY.proponer_layout(pl, dims, **extra)
+    for nombre in ("URL_API", "VERSION_API", "MODELO_LLM", "prompt_layout", "parsear_respuesta_llm", "llamar_llm"):
+        assert not hasattr(LY, nombre)
 
 
 def test_completar_posiciones():
@@ -232,7 +198,7 @@ def test_elevaciones_corte_y_plano_svg(pl):
     assert fr.startswith("<svg") and "desde el sur" in fr and "W2" in fr and "rack +5,00" in fr
     assert "desde el oeste" in la and la.count("<rect") > len(dims)
     yc = LY.corte_y_por_defecto(pos, dims)
-    assert yc == pytest.approx(pos["W2"][1])                       # el equipo más alto es el evaporador W2
+    assert yc == pytest.approx(pos["W2"][1])
     co = LY.corte_svg(pos, dims)
     assert "url(#rayado)" in co and "Corte A-A" in co
     pla = LY.plano_svg(pos, dims, LY.flujos(pl), {k: e.nombre for k, e in pl.equipos.items()}, yc)
@@ -250,8 +216,7 @@ def test_estado_layout_en_los_cuatro_rubros():
         assert lay2["posiciones"]["B1"] == [100, 100, 90] and set(lay2["posiciones"]) == set(p.equipos)
 
 
-# ------------------------------------------------------------------------------------------- red eléctrica (PAT 135, T15)
-class _P:                                     # parámetro mínimo con .valor
+class _P:
     def __init__(self, v):
         self.valor = v
 
@@ -263,14 +228,14 @@ def test_potencia_electrica_resultado_detalle_y_parametro():
     assert LY.potencia_electrica(e2)[0] == 3.0 and "punto de operación" in LY.potencia_electrica(e2)[1]
     e3 = _Eq("molino_martillos"); e3.params = {"potencia_kW": _P(45)}
     assert LY.potencia_electrica(e3) == (45.0, "Parámetro potencia_kW del equipo")
-    assert LY.potencia_electrica(_Eq("tolva")) == (None, "")          # sin potencia: no lleva alimentador
+    assert LY.potencia_electrica(_Eq("tolva")) == (None, "")
 
 
 def test_cargas_electricas_y_centro_de_carga(pl):
     dims = LY.dimensiones_planta(pl); pos = LY.craft(pl, dims)["posiciones"]
     cs = LY.cargas_electricas(pl, pos, dims)
     eqs = {c["equipo"] for c in cs}
-    assert {"W2", "W3"} <= eqs and "B1" not in eqs                    # solo los equipos con potencia
+    assert {"W2", "W3"} <= eqs and "B1" not in eqs
     from pat_sim.motor.hidraulica import red_hidraulica
     n_bombas = sum(1 for ln in red_hidraulica(pl)["lineas"] if ln["bomba_diagrama"] is None and ln["potencia_kW"] > 0)
     assert len(cs) == 2 + n_bombas and all(c["id"] == "AL-" + c["equipo"] for c in cs)
@@ -284,8 +249,8 @@ def test_posicion_ccm_libre_y_cercana():
     p = LY.posicion_ccm({"a": [10, 10, 0]}, dims, [dict(P_kW=1, x=10, y=10)])
     d = dict(dims, CCM=dict(LY.CCM_DIM))
     assert LY.superposiciones({"a": [10, 10, 0], "CCM": p}, d) == []
-    assert abs(p[0] - 10) + abs(p[1] - 10) == pytest.approx(4.5)       # 1 + 1,5 + 2 m al norte o al sur
-    q = LY.posicion_ccm({"a": [10, 10, 0]}, dims, [])                  # sin cargas: junto al centro de la planta
+    assert abs(p[0] - 10) + abs(p[1] - 10) == pytest.approx(4.5)
+    q = LY.posicion_ccm({"a": [10, 10, 0]}, dims, [])
     assert LY.superposiciones({"a": [10, 10, 0], "CCM": q}, d) == []
 
 
@@ -300,11 +265,11 @@ def test_corriente_resistencia_y_caida_a_mano():
 
 
 def test_seleccionar_seccion_capacidad_caida_y_paralelos():
-    s = LY.seleccionar_seccion(100, 10)                 # diseño 125 A: 25 mm² (149 A)
+    s = LY.seleccionar_seccion(100, 10)
     assert s["seccion_mm2"] == 25 and s["paralelos"] == 1 and s["criterio"] == "capacidad de corriente" and s["cumple"]
-    s2 = LY.seleccionar_seccion(100, 300)               # 300 m: la caída obliga a 120 mm²
+    s2 = LY.seleccionar_seccion(100, 300)
     assert s2["seccion_mm2"] == 120 and s2["criterio"] == "caída de tensión" and s2["dU_pct"] <= 3.0
-    s3 = LY.seleccionar_seccion(1600, 10)               # diseño 2.000 A: tres de 300 mm² (3 × 741 A)
+    s3 = LY.seleccionar_seccion(1600, 10)
     assert s3["paralelos"] == 3 and s3["seccion_mm2"] == 300 and s3["capacidad_A"] == 3 * 741
 
 
@@ -324,11 +289,11 @@ def test_red_electrica_en_los_cuatro_rubros():
         assert r["P_total_kW"] == pytest.approx(sum(c["P_kW"] for c in r["cables"]))
         assert all(c["dU_pct"] <= 3.0 and c["capacidad_A"] >= c["I_diseno_A"] for c in r["cables"])
         assert LY.superposiciones(dict(pos, CCM=r["ccm"]), dict(dims, CCM=r["ccm_dim"])) == []
-        r2 = LY.red_electrica(p, pos, dims, ccm=[1, 2, 90])            # el usuario movió la sala eléctrica
+        r2 = LY.red_electrica(p, pos, dims, ccm=[1, 2, 90])
         assert r2["ccm"] == [1.0, 2.0, 90] and r2["ccm_propuesta"] == r["ccm"]
     pa = agrozzi.crear().resolver(); d = LY.dimensiones_planta(pa); po = LY.craft(pa, d)["posiciones"]
     ra = LY.red_electrica(pa, po, d)
-    assert any("media tensión" in a for a in ra["avisos"])             # W2 de 1 MW: aviso
+    assert any("media tensión" in a for a in ra["avisos"])
 
 
 def test_cables_m():
@@ -342,7 +307,7 @@ def test_dibujos_con_red_electrica(pl):
     assert "bandeja eléctrica +4,00" in fr and ">CCM</text>" in fr and 'stroke-dasharray="2 3"' in la
     pla = LY.plano_svg(lay["posiciones"], lay["dims"], lay["filas"], red=lay["red"])
     assert ">CCM</text>" in pla and pla.count("<polyline") == len(lay["cables"])
-    assert "bandeja" not in LY.elevacion_svg(lay["posiciones"], lay["dims"], "frontal")   # sin red, como antes
+    assert "bandeja" not in LY.elevacion_svg(lay["posiciones"], lay["dims"], "frontal")
 
 
 def test_estado_layout_con_red_electrica(pl):
@@ -354,7 +319,7 @@ def test_estado_layout_con_red_electrica(pl):
 
 
 def test_elevacion_cotas_dentro_y_sin_encimarse():
-    """PAT 140 i: en las elevaciones cada cota de altura va dentro del contorno del equipo (flecha y número con fondo claro) o, si el
+    """En las elevaciones cada cota de altura va dentro del contorno del equipo (flecha y número con fondo claro) o, si el
     equipo es angosto, en una llamada fuera; ningún número ni nombre se monta sobre otro, en los cuatro rubros."""
     import re
     for m in (agrozzi, pellet, chip, lena):
@@ -363,7 +328,7 @@ def test_elevacion_cotas_dentro_y_sin_encimarse():
             svg = LY.elevacion_svg(lay["posiciones"], lay["dims"], v, LY.H_RACK_M, lay["red"])
             fondos = [tuple(map(float, x)) for x in re.findall(
                 r'<rect x="([\d.-]+)" y="([\d.-]+)" width="([\d.]+)" height="([\d.]+)" rx="2"', svg)]
-            assert 0 < len(fondos) <= len(lay["posiciones"]) + 1                  # una cota por equipo visible y la sala eléctrica
+            assert 0 < len(fondos) <= len(lay["posiciones"]) + 1
             cajas = [(x, y, x + w, y + h) for x, y, w, h in fondos]
             for i, a in enumerate(cajas):
                 for b in cajas[i + 1:]:

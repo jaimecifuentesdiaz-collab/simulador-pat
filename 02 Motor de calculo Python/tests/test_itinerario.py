@@ -1,4 +1,5 @@
-"""Itinerario guiado (PAT 133, mejora 17): etapas, condiciones y pista de la siguiente."""
+# Título: Itinerario guiado
+"""Itinerario guiado: etapas, condiciones y pista de la siguiente."""
 import pytest
 from pat_sim.escenarios import agrozzi, plantillas as PLT, pellet, chip, lena
 from pat_sim.motor import itinerario as IT, operacion as OP, flujo as FL
@@ -12,7 +13,7 @@ def _ss(pl):
 def test_doce_etapas_nueve_de_flujo_mas_tres_del_curso():
     assert [e.clave for e in IT.ETAPAS] == ["desafio", "diseno", "seleccion", "restricciones", "balances", "instrumentacion",
                                             "costeo", "economia", "layout", "operacion", "calidad", "evaluacion"]
-    assert [e.nombre for e in IT.ETAPAS[:9]] == [e.nombre for e in FL.ETAPAS]       # PAT 135: una sola guía de diseño
+    assert [e.nombre for e in IT.ETAPAS[:9]] == [e.nombre for e in FL.ETAPAS]
     assert all(e.pista and e.meta for e in IT.ETAPAS)
 
 
@@ -37,7 +38,7 @@ def test_plantilla_sin_capacidades_no_cumple_restricciones():
     pl = PLT.cargar("plantilla_tomate"); ss = _ss(pl)
     ss["seleccion"] = dict(redundancias=[1]); FL.registrar_huella(ss, 4)
     est = IT.evaluar(ss, pl)
-    assert not next(e for e in est if e["clave"] == "restricciones")["cumplida"]    # falta declarar la capacidad nominal
+    assert not next(e for e in est if e["clave"] == "restricciones")["cumplida"]
 
 
 def test_avance_completo_con_turnos_laboratorio_inversion_y_evaluacion():
@@ -60,3 +61,19 @@ def test_planta_sin_resolver_no_rompe():
     pl = agrozzi.crear(); pl.resuelta = False
     est = IT.evaluar(_ss(pl), pl)
     assert not next(e for e in est if e["clave"] == "diseno")["cumplida"]
+
+
+def test_cierre_dentro_acepta_ruido_de_coma_flotante_y_rechaza_desbalances():
+    """Un residuo de 1e-12 con un flujo de 1e4 es ruido numérico; un desbalance de 1e-3 con tolerancia 1e-6 no cierra."""
+    assert IT.cierre_dentro(-3e-12, 1e4, 0.0)
+    assert IT.cierre_dentro(-3e-7, 10.0, 1e-6)
+    assert not IT.cierre_dentro(1e-3, 1e4, 1e-6)
+    assert IT.cierre_dentro(None, 5.0, 1e-6)
+
+
+def test_cero_limpio_no_deja_cero_negativo():
+    """Un cierre que redondea a cero se muestra como 0 y no como -0; los demás valores no cambian."""
+    assert str(IT.cero_limpio(-1e-9, 6)) == "0.0"
+    assert IT.cero_limpio(-0.0, 6) == 0.0 and str(IT.cero_limpio(-0.0, 6)) == "0.0"
+    assert IT.cero_limpio(-0.5, 6) == -0.5
+    assert IT.cero_limpio(None) is None

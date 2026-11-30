@@ -1,4 +1,5 @@
-"""Pruebas de los tableros como los de FlexSim (PAT 134): estados por equipo, OEE, histograma, SVG y exportación."""
+# Título: Pruebas de los tableros como los de FlexSim
+"""Pruebas de los tableros como los de FlexSim: estados por equipo, OEE, histograma, SVG y exportación."""
 import copy
 import pytest
 from pat_sim.escenarios import agrozzi, pellet, chip, lena
@@ -22,7 +23,6 @@ def operadas():
 
 
 def test_horas_de_un_turno_a_mano():
-    # falla: 8 × (1 − 0,36) = 5,12 h; queda 2,88 h; meta 90 %: 0,288 h programada; producido / capacidad = 0,5
     h = TB.horas_turno(dict(meta=0.9, falla=True, alerta=False, mantenimiento="ninguno", capacidad=100.0, producido=50.0))
     assert h["falla"] == pytest.approx(5.12) and h["programada"] == pytest.approx(0.288)
     assert h["materia_prima"] == pytest.approx(1.296) and h["produccion"] == pytest.approx(1.296)
@@ -87,7 +87,7 @@ def test_oee_de_los_turnos(operadas):
 def test_histograma_y_permanencia():
     h = TB.histograma([0, 1, 2, 3, 4, 5, 6, 7], clases=4)
     assert h["conteos"] == [2, 2, 2, 2] and h["bordes"][0] == 0 and h["bordes"][-1] == 7 and h["media"] == pytest.approx(3.5)
-    assert len(TB.histograma(list(range(16)))["conteos"]) == 5          # Sturges: 1 + log2(16) = 5
+    assert len(TB.histograma(list(range(16)))["conteos"]) == 5
     hp = TB.histograma([1.0, 3.0], pesos=[3, 1], clases=2)
     assert hp["conteos"] == [3, 1] and hp["media"] == pytest.approx(1.5)
     p = TB.permanencia([2.0, 4.0, 6.0])
@@ -111,7 +111,7 @@ def test_svg_validos():
     for s in svgs:
         assert s.startswith("<svg") and s.endswith("</svg>") and s.count("<svg") == 1
     assert TB.COLOR_ESTADO["falla"] in svgs[0] or TB.COLOR_ESTADO["falla"] in svgs[1]
-    assert "Bloqueado" in svgs[0] and "Operando" in svgs[0]                  # leyenda
+    assert "Bloqueado" in svgs[0] and "Operando" in svgs[0]
 
 
 @pytest.mark.parametrize("rubro", list(ESCENARIOS))
@@ -156,11 +156,10 @@ def test_temporada_gantt_y_produccion():
     assert all(b <= c + 1e-9 for (_a, b, _s), (c, _d, _t) in zip(g, g[1:]))
     d = TB.produccion_temporada(pr)
     assert d[-1]["acumulada_t"] == pytest.approx(pr["produccion_programa_t"]) and len(ll["por_hora"]) == 24 * pr["dias"]
-    pr2, _ = TB.simular_temporada(pl, extra_llegadas=dict(argumento_que_no_existe=1))   # se ignora si la función no lo acepta
+    pr2, _ = TB.simular_temporada(pl, extra_llegadas=dict(argumento_que_no_existe=1))
     assert pr2["horas_efectivas"] == pr["horas_efectivas"]
 
 
-# ----------------------------------------------------------------------------------------------- PAT 134: línea con estados reales
 from pat_sim.motor import linea_fluida as LF
 
 LINEA_IDS = [i for i, g, _t, _f in TB.CATALOGO if g == TB.GRUPO_LINEA]
@@ -177,7 +176,6 @@ def lineas():
 def test_grupo_linea_en_la_biblioteca():
     assert TB.GRUPO_LINEA in TB.GRUPOS and len(LINEA_IDS) == 6
     assert set(LINEA_IDS) == set(TB.catalogo_por_grupo()[TB.GRUPO_LINEA]) and all(TB.FUENTE[i] == "linea" for i in LINEA_IDS)
-    # los colores de los estados de la línea son los mismos de los tableros
     assert all(LF.COLOR_ESTADO[k] == TB.COLOR_ESTADO[v] for k, v in TB.MAPA_LINEA.items()) and set(TB.MAPA_LINEA) == set(LF.ESTADOS)
 
 
@@ -233,7 +231,6 @@ def test_graficos_de_la_linea_en_los_cuatro_rubros(lineas, rubro):
 def test_oee_de_la_linea_comparable_con_los_turnos(operadas, lineas):
     pl_t, op = operadas["tomate"]; pl, r = lineas["tomate"]
     o = TB.oee_operacion(op.turnos, OP.linea(pl_t))
-    # misma tasa ideal: la producción planificada de la planta
     assert r["tasa_planificada_t_h"] == pytest.approx(OP.linea(pl)["plan"]) and o is not None
     assert r["oee_detalle"]["tasa_ideal_t_h"] == pytest.approx(OP.linea(pl_t)["plan"])
 
@@ -247,19 +244,18 @@ def test_contexto_linea_sin_resultado_otro_rubro_o_simulada():
     otro = chip.crear(); otro.resolver(); r_otro = LF.simular_linea(otro, horas=4, fallas=False)
     ctx = TB.contexto(pl, [], necesita={"linea"}, linea=r_otro, simular_linea=False)
     assert ctx["linea"] is None and "otro rubro" in ctx["avisos"]["linea"]
-    ctx = TB.contexto(pl, [], necesita={"linea"})            # sin resultado: 72 h con los valores por defecto
+    ctx = TB.contexto(pl, [], necesita={"linea"})
     assert ctx["linea"]["parametros"]["horas"] == pytest.approx(72.0) and ctx["linea"]["parametros"]["rubro"] == "pellet"
 
 
-# ----------------------------------------------------------------------------------------------- PAT 134 (04-11-2026): biblioteca visual
 def test_miniaturas_svg_validas_para_toda_la_biblioteca():
     import xml.dom.minidom as M
     assert set(TB.FICHA) == set(TB.TITULO)
     for i in TB.TITULO:
         s = TB.miniatura_svg(i)
         assert s.startswith("<svg") and s.endswith("</svg>") and s.count("<svg") == 1
-        M.parseString(s)                                     # XML bien formado
-        assert 'viewBox="0 0 160 100"' in s and "<text" not in s       # dibujo sin cifras
+        M.parseString(s)
+        assert 'viewBox="0 0 160 100"' in s and "<text" not in s
         assert TB.descripcion(i) and TB.ayuda_grafico(i)
     assert TB.COLOR_ESTADO["falla"] in TB.miniatura_svg("estado_gantt_turnos")
     assert TB.COLOR_LINEA["limpieza"] in TB.miniatura_svg("estado_gantt_temporada")
@@ -282,7 +278,7 @@ def test_biblioteca_por_categoria_y_buscador():
     assert sum(len(v) for v in cats.values()) == len(TB.CATALOGO)
     assert TB.buscar_graficos("torta") == ["estado_torta", "estado_gantt_temporada"]
     assert set(TB.buscar_graficos("OEE")) == {"ind_oee", "linea_oee"}
-    assert TB.buscar_graficos("linea gantt") == TB.buscar_graficos("LÍNEA  Gantt")        # sin tildes ni mayúsculas
+    assert TB.buscar_graficos("linea gantt") == TB.buscar_graficos("LÍNEA  Gantt")
     assert "linea_niveles" in TB.buscar_graficos("tanque") and TB.buscar_graficos("xyz") == []
     assert len(TB.buscar_graficos("")) == len(TB.CATALOGO)
 
@@ -294,7 +290,7 @@ def test_migracion_del_formato_anterior():
     assert TB.normalizar_tableros(None) == {TB.TABLERO_INICIAL: TB.tablero_nuevo(TB.POR_DEFECTO)}
     assert TB.normalizar_tablero(dict(graficos=[dict(id="ind_oee", ancho="raro")], columnas="1")) == dict(
         graficos=[dict(id="ind_oee", ancho="medio")], columnas=1)
-    assert TB.normalizar_tableros(T) == T                    # idempotente
+    assert TB.normalizar_tableros(T) == T
 
 
 def test_agregar_mover_ancho_quitar_y_grilla():

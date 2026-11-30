@@ -1,3 +1,4 @@
+# Título: Pruebas de la fase 4
 """Pruebas de la fase 4: guardar, versionar, cargar y volver a obtener las mismas cifras."""
 import json, math
 import pytest
@@ -14,7 +15,7 @@ def bd(tmp_path):
 
 
 def test_tablas_creadas(bd):
-    assert set(bd.contar()) == {"proyectos", "versiones", "corridas", "fuentes", "parametros_catalogo"}
+    assert set(bd.contar()) == {"proyectos", "versiones", "corridas", "fuentes"}
 
 
 def test_guardar_y_cargar_da_las_mismas_cifras(bd):
@@ -25,7 +26,7 @@ def test_guardar_y_cargar_da_las_mismas_cifras(bd):
     for k in ("cascada", "pinch", "alt2", "Qhb", "Wc_MVR", "P", "vapor_linea_kW"):
         assert math.isclose(float(r0[k]), float(r1[k]), rel_tol=1e-9), k
     assert math.isclose(r0["gas_base"]["MMBtu"], r1["gas_base"]["MMBtu"], rel_tol=1e-9)
-    assert math.isclose(r1["cascada"], 9073.8, abs_tol=0.1)       # cifra del Capítulo 1
+    assert math.isclose(r1["cascada"], 9073.8, abs_tol=0.1)
     assert [c.nombre for c in pl2.conexiones] == [c.nombre for c in pl.conexiones]
     assert [(i.letras, i.numero, i.equipo) for i in pl2.instrumentos] == [(i.letras, i.numero, i.equipo) for i in pl.instrumentos]
 
@@ -65,13 +66,13 @@ def test_precarga_agrozzi_y_es_idempotente(bd):
     from pat_sim.datos.bd import CSV_FUENTES_BIOMASA, CSV_FUENTES_AGAR
     import csv
     n_bio = len(list(csv.DictReader(open(CSV_FUENTES_BIOMASA, encoding="utf-8"))))
-    n_agar = len(list(csv.DictReader(open(CSV_FUENTES_AGAR, encoding="utf-8"))))      # PAT 143 b: fuentes y proyecto del agar agar
-    assert n1["fuentes"] == 55 + n_bio + n_agar and n1["corridas"] == 5 and n1["proyectos"] == 5     # Agrozzi, biomasa y agar
+    n_agar = len(list(csv.DictReader(open(CSV_FUENTES_AGAR, encoding="utf-8"))))
+    assert n1["fuentes"] == 55 + n_bio + n_agar and n1["corridas"] == 5 and n1["proyectos"] == 5
     for nombre, rubro in (("Planta de pellet de madera (escenario base)", "pellet"), ("Planta de chip de madera (escenario base)", "chip"),
                           ("Planta de leña seca (escenario base)", "lena")):
         q = bd.obtener_proyecto(nombre); assert q and q["rubro"] == rubro
         assert bd.cargar_version(bd.ultima_version(q["id"])).resuelta
-    assert n1["parametros_catalogo"] == sum(len(c.params_base) for c in TIPOS.values())
+    assert r1["parametros"] == len(bd.parametros_catalogo()) == sum(len(c.params_base) for c in TIPOS.values())
 
 
 def test_fuentes(bd):
@@ -80,7 +81,7 @@ def test_fuentes(bd):
     assert f and f[0]["archivo"] == "Amon_2015_V-02.pdf" and f[0]["doi"].startswith("10.1016/")
     assert f[0]["fecha_consulta"] == "2026-09-24"
     bd.agregar_fuente("Prueba (2026)", "Prueba_2026.pdf", url="https://ejemplo.cl", fecha_consulta="2026-10-29")
-    bd.agregar_fuente("Prueba (2026) corregida", "Prueba_2026.pdf")      # mismo archivo: actualiza, no duplica
+    bd.agregar_fuente("Prueba (2026) corregida", "Prueba_2026.pdf")
     assert len(bd.listar_fuentes("Prueba")) == 1
 
 

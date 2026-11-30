@@ -1,4 +1,5 @@
-"""PAT 133, mejora 19: plantilla CSV de datos de placa y mediciones, validación y marca «Medido»."""
+# Título: Mejora 19
+"""Mejora 19: plantilla CSV de datos de placa y mediciones, validación y marca «Medido»."""
 import csv, io
 from datetime import date
 import pytest
@@ -20,10 +21,10 @@ def test_plantilla_formato_chileno():
     assert filas[0][:6] == ["equipo", "parametro", "valor", "unidad", "fuente", "fecha"]
     claves = {(f[0], f[1]) for f in filas[1:]}
     assert ("W1", "T_salida") in claves and ("W2", "eta") in claves
-    assert ("W4", "brix_salida") not in claves                 # lo ajusta la especificación de diseño
+    assert ("W4", "brix_salida") not in claves
     assert all(f[2] == "" for f in filas[1:])
     ref = next(f[6] for f in filas[1:] if f[:2] == ["W2", "eta"])
-    assert "0,8" in ref and "Supuesto" in ref                   # coma decimal y categoría actual
+    assert "0,8" in ref and "Supuesto" in ref
 
 
 def test_aplicar_reemplaza_y_marca_medido():
@@ -34,8 +35,8 @@ def test_aplicar_reemplaza_y_marca_medido():
     p = pl.equipos["W1"].params["T_salida"]
     assert p.valor == pytest.approx(92.5) and p.categoria == "Medido" and p.fuente == "Placa del TIC-101, 15-10-2026"
     assert "90" in p.justificacion and "Agrozzi" in p.justificacion
-    assert pl.equipos["W2"].v("eta") == pytest.approx(0.78)     # 78 % convertido a fracción
-    assert resumen_planta(pl)["Qsumidero"] > antes              # el sumidero se recalculó con el valor medido
+    assert pl.equipos["W2"].v("eta") == pytest.approx(0.78)
+    assert resumen_planta(pl)["Qsumidero"] > antes
     c = next(x for x in inf["cambios"] if x["parametro"] == "eta")
     assert c["antes"] == pytest.approx(0.80) and c["despues"] == pytest.approx(0.78) and "convertido" in c["nota"]
 
@@ -65,12 +66,11 @@ def test_filas_vacias_repetidas_y_capacidad_en_biomasa():
                                                 ["T1", "capacidad", "13", "t/h", "Otra", "20-10-2026"],
                                                 ["Z1", "energia_especifica", "", "kWh/t", "", ""]])), hoy=HOY)
     assert inf["ignoradas"] == 1 and len(inf["cambios"]) == 1 and "repetido" in inf["rechazos"][0]["motivo"]
-    assert pl.equipos["T1"].v("capacidad") == pytest.approx(12.5)    # 12.500 kg/h = 12,5 t/h
+    assert pl.equipos["T1"].v("capacidad") == pytest.approx(12.5)
     assert DP.medidos(pl)[0]["parametro"] == "capacidad"
 
 
 def test_si_no_resuelve_se_deshace_todo():
-    # dentro del rango, pero el Longrun (W3) no puede salir más diluido que lo que le entrega el Apollo (8,5 °Brix)
     pl = agrozzi.crear(); t0 = pl.equipos["W3"].v("brix_salida"); t1 = pl.equipos["B1"].v("T")
     inf = DP.aplicar_csv(pl, _csv([["B1", "T", "20", "°C", "Termómetro", "01-10-2026"],
                                    ["W3", "brix_salida", "0,06", "kg/kg", "Refractómetro", "01-10-2026"]]), hoy=HOY)
@@ -86,7 +86,7 @@ def test_marca_medido_sobrevive_a_guardar_y_cargar():
     pl = agrozzi.crear()
     DP.aplicar_csv(pl, _csv([["B1", "T", "22", "°C", "Termómetro de recepción", "10-10-2026"]]), hoy=HOY)
     otra = copiar_planta(pl)
-    assert otra.equipos["B1"].params["T"].categoria == "Supuesto"    # la versión guarda solo valores
+    assert otra.equipos["B1"].params["T"].categoria == "Supuesto"
     assert DP.restaurar_medidos(otra) == 1
     assert otra.equipos["B1"].params["T"].categoria == "Medido" and otra.equipos["B1"].v("T") == pytest.approx(22.0)
 

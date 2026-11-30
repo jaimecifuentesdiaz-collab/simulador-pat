@@ -1,4 +1,5 @@
-"""Sección de la pestaña Escenario (PAT 133, mejora 14): plantillas mínimas por rubro y biblioteca de proyectos de ejemplo."""
+# Título: Sección de la pestaña Escenario
+"""Sección de la pestaña Escenario: plantillas mínimas por rubro y biblioteca de proyectos de ejemplo."""
 from __future__ import annotations
 import streamlit as st
 from pat_sim.catalogos.registro import RUBROS
@@ -7,13 +8,15 @@ from . import comun as C
 
 
 def _limpiar():
+    """Borra de la sesión los controles de aproximación, temperatura final y rubro para que partan de nuevo."""
     for k in ("rc_dT", "rc_Tfin", "esc_rubro"):
         st.session_state.pop(k, None)
 
 
 def mostrar():
+    """Dibuja la elección de plantillas y proyectos de ejemplo por rubro, con el botón que reemplaza la planta de la sesión por la elegida."""
     ss = st.session_state; pl = C.planta(); bd = C.obtener_bd()
-    C.ayuda("Una plantilla trae la línea típica del rubro ya conectada, sin capacidades, sin lazos de control y sin "   # PAT 134: ayuda «?»
+    C.ayuda("Una plantilla trae la línea típica del rubro ya conectada, sin capacidades, sin lazos de control y sin "
             "la fuente de calor, para que usted la complete. Un ejemplo es un proyecto terminado de la biblioteca. Las dos reemplazan "
             "la planta de la sesión; la base de datos no cambia hasta que guarde una versión.", "Plantillas y proyectos de ejemplo")
     rubros = [r for r in RUBROS if r in PLT.MODULOS]
@@ -27,9 +30,9 @@ def mostrar():
             st.info("No hay opciones para este rubro.")
             return
         sel = st.selectbox("Opción", [p.clave for p in opciones], format_func=lambda k: PLT.obtener(k).nombre,
-                           key=f"plt_sel_{rub}_{int(tipo == 'Proyecto de ejemplo')}")   # PAT 133: una clave por lista de opciones
+                           key=f"plt_sel_{rub}_{int(tipo == 'Proyecto de ejemplo')}")
         p = PLT.obtener(sel)
-        C.ayuda(p.descripcion)   # PAT 134
+        C.ayuda(p.descripcion)
         if p.pendientes:
             st.markdown("**Qué le falta completar:**\n" + "\n".join(f"- {x}" for x in p.pendientes))
         if st.button(f"Cargar «{p.nombre}»", type="primary", key="plt_cargar"):

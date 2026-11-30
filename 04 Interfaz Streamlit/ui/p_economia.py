@@ -1,5 +1,6 @@
+# Título: Pestaña Economía
 """Pestaña Economía: gas natural desplazado, CO2 evitado, valorización con Henry Hub y dólar, VAN y TIR.
-PAT 142 (pedido de Jaime del 19-11-2026): flujo de caja con impuestos, con la inversión que trae la internación de Costeo, el IVA
+flujo de caja con impuestos, con la inversión que trae la internación de Costeo, el IVA
 pagado y recuperado como crédito fiscal, la depreciación tributaria, el impuesto de primera categoría y la banda de error de la
 clase de estimación (motor: pat_sim/motor/internacion.py). Claves «eco_fc_»."""
 from __future__ import annotations
@@ -7,13 +8,13 @@ import pandas as pd
 import streamlit as st
 from pat_sim.motor import economia as eco, internacion as INT
 from . import comun as C
-from . import ayudas_tablas as AT   # PAT 134: «?» de cada tabla
+from . import ayudas_tablas as AT
 from . import p_alternativas as PA
-from . import s_riesgo, s_optimizacion   # PAT 133, mejoras 5 y 10     # PAT 133, mejora 2: inversión y ahorro de la alternativa elegida
+from . import s_riesgo, s_optimizacion
 
 
 def _alternativa(pl, r):
-    """PAT 133: alternativa que se evalúa (la ganadora del multicriterio o la elegida en Alternativas) y su inversión estimada."""
+    """Alternativa que se evalúa (la ganadora del multicriterio o la elegida en Alternativas) y su inversión estimada."""
     try:
         X = PA.alternativas_sesion(pl, r); k = PA.elegida(X); return k, X["alts"][k]
     except Exception:
@@ -25,19 +26,26 @@ def _inversion(E, alt) -> float:
     return round(float(alt["inv"]["medio"]), 1) if (alt is not None and E.get("inv_auto", True)) else float(E["inversion"])
 
 
-def _riesgo(pl, r, E, inv_eval):
-    """PAT 133: tornado, Monte Carlo y optimización con la inversión que se está evaluando."""
+def evaluada(pl, r, E):
+    """Alternativa que se evalúa, resumen con su combustible desplazado (el de su calor recuperado) y economía con la inversión
+    de esta pestaña. Lo usan el riesgo de Economía y la pestaña Riesgo económico, para que el VAN de las dos parta de los mismos
+    datos. Devuelve (clave o None, resumen, economía)."""
     k, alt = _alternativa(pl, r)
     r2 = dict(r)
-    if alt is not None and r.get("horas"):     # el riesgo se calcula con el combustible que desplaza la alternativa evaluada
+    if alt is not None and r.get("horas"):
         from pat_sim.motor.resumen import _caldera
         cal = _caldera(pl)
         if "gas_desplazado_cascada" in r:
             r2["gas_desplazado_cascada"] = eco.gas(alt["Q"], r["horas"], cal)
         elif "biomasa_cascada" in r:
             r2["biomasa_cascada"] = cal.consumo(alt["Q"], r["horas"])
-    s_riesgo.mostrar(pl, r2, dict(E, inversion=inv_eval), titulo=f"Riesgo del VAN de {k}" if alt is not None else None)
-    # la optimización recalcula la cascada en serie sobre copias de la planta: se evalúa con la inversión estimada de la cascada (A2)
+    return (k if alt is not None else None), r2, dict(E, inversion=_inversion(E, alt))
+
+
+def _riesgo(pl, r, E, inv_eval):
+    """Tornado, Monte Carlo y optimización con la inversión que se está evaluando."""
+    k, r2, _E = evaluada(pl, r, E)
+    s_riesgo.mostrar(pl, r2, dict(E, inversion=inv_eval), titulo=f"Riesgo del VAN de {k}" if k is not None else None)
     try:
         inv_casc = PA.alternativas_sesion(pl, r)["alts"]["A2"]["inv"]["medio"] if E.get("inv_auto", True) else inv_eval
     except Exception:
@@ -46,7 +54,7 @@ def _riesgo(pl, r, E, inv_eval):
 
 
 def _partir_de_base(ss) -> None:
-    """PAT 135, sin valores fijos: la primera vez en la sesión, los parámetros económicos de partida salen del mantenedor
+    """Sin valores fijos: la primera vez en la sesión, los parámetros económicos de partida salen del mantenedor
     (con respaldo a los valores de comun.py). El precio del gas usa la clave del gas natural industrial en Chile; si no hay
     un valor con fuente segura en la base, queda el Henry Hub como «Supuesto: Henry Hub, revisar»."""
     if ss.get("_eco_desde_base"):
@@ -64,15 +72,16 @@ def _partir_de_base(ss) -> None:
         E["anios"] = int(M.parametro("anios_evaluacion", E["anios"], bd=bd))
         E["precio_biomasa"] = M.parametro("precio_biomasa", C.PRECIO_BIOMASA, bd=bd)
         E["cepci"] = M.parametro("cepci", None, bd=bd)
-    except Exception:                                    # sin base, quedan los valores de comun.py
+    except Exception:
         E["gas_supuesto"] = True
 
 
 def mostrar():
+    """Dibuja la pestaña Economía: precios, dólar y tasa, consumo y emisiones de gas, flujo del proyecto con la cascada y comparación con la bomba de calor."""
     ss = st.session_state; pl = C.planta()
     _partir_de_base(ss); E = ss.economia
     st.subheader("Economía")
-    if not pl.equipos:       # PAT 135: planta vacía (desafío en blanco)
+    if not pl.equipos:
         st.info("La planta está vacía: agregue equipos en Diseño.")
         return
     if not C.exigir_resuelta():
@@ -85,10 +94,9 @@ def mostrar():
         st.warning("La planta no tiene una caldera con horas de operación declaradas: no se puede calcular el gas desplazado.")
         return
     k_alt, alt = _alternativa(pl, r)
-    # PAT 140: el Henry Hub y el dólar, con sus fuentes, ya están en el «?» de cada campo del formulario de abajo
-    C.ayuda(C.esc("La planta quema gas natural licuado regasificado, que se modela como metano (Engineering ToolBox, 2003; poder calorífico superior)."),   # PAT 134: ayuda «?»
+    C.ayuda(C.esc("La planta quema gas natural licuado regasificado, que se modela como metano (Engineering ToolBox, 2003; poder calorífico superior)."),
             "Precios y supuestos")
-    _escenario_gas(E)                                         # PAT 135: Henry Hub, importación o precio industrial del mantenedor
+    _escenario_gas(E)
     with st.form("form_eco"):
         a, b, c = st.columns(3)
         pg = a.number_input(C.esc("Precio del gas (US$/MMBtu)"), 0.0, 100.0, float(E["precio_gas"]), 0.1,
@@ -112,11 +120,11 @@ def mostrar():
                   v=eco.valor_gas(g["MMBtu"], E["precio_gas"], E["dolar"])) for n, g in casos]
     for f, (n, _g) in zip(filas, casos):
         f["caso"] = n
-    AT.tabla("eco_gas", "Gas natural y emisiones por temporada", 4, hh=C.FUENTE_HH)   # PAT 134: «?» de la tabla
+    AT.tabla("eco_gas", "Gas natural y emisiones por temporada", 4, hh=C.FUENTE_HH)
     C.mostrar_tabla(filas, [("caso", "Caso", "txt", 0), ("mwh", "Gas (MWh PCS)", "num", 0), ("m3", "Gas (m³)", "num", 0), ("co2", "CO2 (t)", "num", 0),
                             ("mm", "Gas (MMBtu)", "num", 0), ("v_hh", "Al Henry Hub (M$)", "clp", 1), ("v", "Al precio elegido (M$)", "clp", 1)])
     des = r["gas_desplazado_cascada"]; nom = "la cascada"
-    if alt is not None:                       # PAT 133: el ahorro es el de la alternativa evaluada
+    if alt is not None:
         from pat_sim.motor.resumen import _caldera
         des = eco.gas(alt["Q"], r["horas"], _caldera(pl)); nom = f"{k_alt} ({alt['nombre'].lower()})"
         st.info(C.esc(f"Se evalúa {nom}: {C.fmt(alt['Q'], 0)} kW recuperados e inversión estimada de ${C.fmt(alt['inv']['medio'], 1)} M "
@@ -131,21 +139,21 @@ def mostrar():
     neto = ahorro - E["costo_anual"]
     ev = eco.evaluacion(inv_eval, ahorro, E["costo_anual"], E["anios"], E["tasa"])
     fa = sum(1 / (1 + E["tasa"]) ** i for i in range(1, E["anios"] + 1))
-    C.ayuda("Un ciclo de operación por año (una temporada). La TIR se calcula con la inversión ingresada; si es 0 no está definida.",   # PAT 134
+    C.ayuda("Un ciclo de operación por año (una temporada). La TIR se calcula con la inversión ingresada; si es 0 no está definida.",
             "Evaluación económica")
     d, e, f, g = st.columns(4)
     d.metric("VAN", C.esc("$" + C.fmt(ev["VAN"], 1) + " M"))
     e.metric("TIR", C.pct(ev["TIR"]) if ev["TIR"] is not None else "—")
     f.metric("Recuperación", (C.fmt(ev["recuperacion_anios"], 1) + " años") if ev["recuperacion_anios"] else "—")
     g.metric("Inversión máxima con VAN cero", C.esc("$" + C.fmt(neto * fa, 1) + " M"))
-    _flujo_impuestos(E, inv_eval, ahorro, "fc")          # PAT 142
+    _flujo_impuestos(E, inv_eval, ahorro, "fc")
 
     st.markdown("#### Sensibilidad al precio del gas")
     precios = [x / 2 for x in range(2, 61)]
     df = pd.DataFrame({"Ahorro de la cascada (M$ por temporada)": [eco.valor_gas(des["MMBtu"], p, E["dolar"]) for p in precios]}, index=precios)
     st.line_chart(df, x_label="Precio del gas (US$/MMBtu)", y_label="M$ por temporada")
 
-    AT.tabla("eco_bomba", "Bomba de calor frente a la cascada", 4, pmm=C.FUENTE_PMM,   # PAT 134: «?» de la tabla
+    AT.tabla("eco_bomba", "Bomba de calor frente a la cascada", 4, pmm=C.FUENTE_PMM,
              antes=f"COP {C.fmt(ss.cop, 1)} de la pestaña Recuperación de calor.")
     filas = []
     for n, p in C.PMM:
@@ -158,8 +166,7 @@ def mostrar_biomasa(r):
     """Rubros pellet, chip y leña: el generador de calor quema biomasa; la recuperación desplaza ese combustible."""
     ss = st.session_state; E = ss.economia; E.setdefault("precio_biomasa", C.PRECIO_BIOMASA)
     pl = C.planta(); k_alt, alt = _alternativa(pl, r)
-    # PAT 140: el precio de la biomasa, con su fuente, ya está en el «?» del campo del formulario de abajo
-    C.ayuda(C.esc("El volumen de la biomasa sale de la densidad a granel del combustible "   # PAT 134
+    C.ayuda(C.esc("El volumen de la biomasa sale de la densidad a granel del combustible "
                   "(parámetro del generador de calor). El CO2 de la biomasa es biogénico: se informa aparte y no suma al inventario nacional "
                   "(IPCC, 2006, vol. 2, sec. 2.3.3.4)."), "Precios y supuestos")
     with st.form("form_eco_bio"):
@@ -179,12 +186,12 @@ def mostrar_biomasa(r):
     casos = [("Caso base: todo el sumidero con el generador", r["biomasa_base"]), ("Ahorro de la cascada en serie", r["biomasa_cascada"]),
              ("Ahorro con el objetivo pinch", r["biomasa_pinch"]), ("Brecha remanente con la cascada", r["biomasa_remanente_cascada"])]
     filas = [dict(caso=n, mwh=g["MWh_pci"], t=g["t"], ts=g["t_seca"], m3=g["m3"], co2=g["co2_biogenico_t"], v=g["m3"] * precio / 1e6) for n, g in casos]
-    AT.tabla("eco_biomasa", "Biomasa combustible y emisiones por año", 4, bio=C.FUENTE_BIOMASA)   # PAT 134: «?» de la tabla
+    AT.tabla("eco_biomasa", "Biomasa combustible y emisiones por año", 4, bio=C.FUENTE_BIOMASA)
     C.mostrar_tabla(filas, [("caso", "Caso", "txt", 0), ("mwh", "Biomasa (MWh PCI)", "num", 0), ("t", "Biomasa húmeda (t)", "num", 0),
                             ("ts", "Biomasa seca (t)", "num", 0), ("m3", "Volumen (m³ estéreo)", "num", 0), ("co2", "CO2 biogénico (t)", "num", 0),
                             ("v", "Valor (M$)", "clp", 1)])
     des = r["biomasa_cascada"]; nom = "la cascada"
-    if alt is not None:                       # PAT 133: el ahorro es el de la alternativa evaluada
+    if alt is not None:
         from pat_sim.motor.resumen import _caldera
         des = _caldera(pl).consumo(alt["Q"], r["horas"]); nom = f"{k_alt} ({alt['nombre'].lower()})"
         st.info(C.esc(f"Se evalúa {nom}: {C.fmt(alt['Q'], 0)} kW recuperados e inversión estimada de ${C.fmt(alt['inv']['medio'], 1)} M. "
@@ -204,7 +211,7 @@ def mostrar_biomasa(r):
     e.metric("TIR", C.pct(ev["TIR"]) if ev["TIR"] is not None else "—")
     f.metric("Recuperación", (C.fmt(ev["recuperacion_anios"], 1) + " años") if ev["recuperacion_anios"] else "—")
     g.metric("Inversión máxima con VAN cero", C.esc("$" + C.fmt(neto * fa, 1) + " M"))
-    _flujo_impuestos(E, inv_eval, ahorro, "fcb")         # PAT 142
+    _flujo_impuestos(E, inv_eval, ahorro, "fcb")
     st.markdown("#### Sensibilidad al precio de la biomasa")
     precios = [x * 500.0 for x in range(0, 41)]
     df = pd.DataFrame({"Ahorro de la cascada (M$ por año)": [des["m3"] * p_ / 1e6 for p_ in precios]}, index=precios)
@@ -212,7 +219,7 @@ def mostrar_biomasa(r):
     _riesgo(pl, r, E, inv_eval)
 
 def _escenarios_gas() -> list:
-    """PAT 135: escenarios de precio del gas leídos del mantenedor (los mismos del modelo de los Capítulos 2 a 4)."""
+    """Escenarios de precio del gas leídos del mantenedor (los mismos del modelo de los Capítulos 2 a 4)."""
     out = []
     try:
         from pat_sim.datos import mantenedor as M
@@ -231,12 +238,12 @@ def _escenarios_gas() -> list:
 
 
 def _escenario_gas(E: dict):
-    """PAT 135: al cambiar el escenario se reemplaza el precio del gas del formulario; después se puede editar a mano."""
+    """Al cambiar el escenario se reemplaza el precio del gas del formulario; después se puede editar a mano."""
     esc = _escenarios_gas()
     if len(esc) < 2:
         return
     nombres = [n for n, _ in esc]
-    inicial = len(nombres) - 1 if nombres[-1].startswith("Industrial") else 0   # si existe el precio industrial, parte con él
+    inicial = len(nombres) - 1 if nombres[-1].startswith("Industrial") else 0
     elegido = st.radio(C.esc("Escenario de precio del gas"), nombres, index=inicial, horizontal=True, key="eco_esc_gas",
                        help=C.esc("Henry Hub es la referencia de Estados Unidos que la CNE usa para el GNL importado (piso). "
                                   "Importación FOB es el precio de importación del modelo económico de la planta basada en Agrozzi. "
@@ -247,7 +254,6 @@ def _escenario_gas(E: dict):
         E["gas_supuesto"] = False
 
 
-# ---------------------------------------------------------------- PAT 142: flujo de caja con impuestos e internación
 _MODOS_RENTA = {"ley": "Gradual de la Ley 21.850", "fija": "Tasa fija"}
 
 

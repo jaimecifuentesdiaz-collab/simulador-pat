@@ -1,4 +1,5 @@
-"""Pruebas del costeo de la planta (PAT 135, tarea T7.1): Williams, CEPCI, lista de equipos en los cuatro rubros, precios de
+# Título: Pruebas del costeo de la planta
+"""Pruebas del costeo de la planta: Williams, CEPCI, lista de equipos en los cuatro rubros, precios de
 internet con respuestas simuladas de Tavily (sin red), caché SQLite y modo sin clave. Valores recalculados a mano."""
 import io, json, os, sys
 import pytest
@@ -35,9 +36,8 @@ RESP_BOMBA = {"answer": "A 10 HP stainless centrifugal pump costs about US$ 9,50
                           {"title": "Bomba 7,5 kW", "url": "https://ejemplo.cl/bomba75", "content": "Bomba sanitaria 7,5 kW CLP $ 7.500.000"}]}
 
 
-# ---------------------------------------------------------------- Williams y CEPCI
 def test_williams_a_mano():
-    assert CT.williams(10000, 6, 7, 0.6) == pytest.approx(10000 * (7 / 6) ** 0.6)      # bomba de 6 HP → 7 HP (ejemplo del profesor)
+    assert CT.williams(10000, 6, 7, 0.6) == pytest.approx(10000 * (7 / 6) ** 0.6)
     assert CT.williams(10000, 6, 6, 0.6) == pytest.approx(10000)
     with pytest.raises(ValueError):
         CT.williams(10000, 0, 7, 0.6)
@@ -48,7 +48,7 @@ def test_exponente_tabla_y_seis_decimos():
     assert CT.exponente("intercambiador")[0] == pytest.approx(0.60)
     n, fuente, cat = CT.exponente("pelletizadora")
     assert n == pytest.approx(0.6) and cat == "Supuesto"
-    assert CT.exponente("pelletizadora", {"pelletizadora": 0.8})[0] == pytest.approx(0.8)          # editable
+    assert CT.exponente("pelletizadora", {"pelletizadora": 0.8})[0] == pytest.approx(0.8)
 
 
 def test_exponentes_profesor_sin_pdf():
@@ -76,21 +76,20 @@ def test_precio_bibliografia():
     p = CT.precio_bibliografia("intercambiador", 296.12)
     assert p["precio_usd"] == pytest.approx(costos.costo_equipo_partido_usd2020(296.12)) and p["cepci_ref"] == pytest.approx(596.2)
     assert p["exacto"]
-    q = CT.precio_bibliografia("caldera_gas", 22280.0)               # 124.000 + 10·(22.280·3.600/2.360)
+    q = CT.precio_bibliografia("caldera_gas", 22280.0)
     assert q["precio_usd"] == pytest.approx(124000 + 10 * 22280 * 3600 / 2360) and q["cepci_ref"] == pytest.approx(532.9)
     r = CT.precio_bibliografia("bomba_centrifuga", 5.0)
     assert r["precio_usd"] == pytest.approx(8000) and r["tamano"] == pytest.approx(7.5) and not r["exacto"]
 
 
-# ---------------------------------------------------------------- lista de equipos
 @pytest.mark.parametrize("modulo", [agrozzi, pellet, chip, lena])
 def test_lista_equipos_cuatro_rubros(modulo):
     p = modulo.crear().resolver()
     items = CT.lista_equipos(p)
     claves = {i["clave"] for i in items}
-    assert all(k in [i["equipo"] for i in items] for k in p.equipos)                 # cada equipo de la línea
-    assert claves & {"caldera_gas", "generador_biomasa"}                              # caldera o generador
-    assert claves & {"intercambiador", "bomba_calor"}                                 # recuperación de calor
+    assert all(k in [i["equipo"] for i in items] for k in p.equipos)
+    assert claves & {"caldera_gas", "generador_biomasa"}
+    assert claves & {"intercambiador", "bomba_calor"}
     assert any(i["clave"] == "valvula_control" for i in items)
 
 
@@ -100,10 +99,10 @@ def test_lista_agrozzi_bombas_canerias_y_valvulas(pl):
     bombas = [i for i in items if i["clave"] == "bomba_centrifuga"]
     assert len(bombas) == len(red) and bombas[0]["tamano"] == pytest.approx(red[0]["potencia_kW"])
     can = [i for i in items if i["clave"] == "caneria"]
-    assert sum(i["cantidad"] for i in can) == pytest.approx(HID.L_LINEA * len(red))     # sin layout: 30 m por línea
+    assert sum(i["cantidad"] for i in can) == pytest.approx(HID.L_LINEA * len(red))
     assert all("sin layout" in i["nota"] for i in can)
-    assert len([i for i in items if i["clave"] == "valvula_control"]) == 6             # TV-101 … PV-501
-    assert len([i for i in items if i["clave"] == "intercambiador"]) == 3              # A3 con U medio
+    assert len([i for i in items if i["clave"] == "valvula_control"]) == 6
+    assert len([i for i in items if i["clave"] == "intercambiador"]) == 3
 
 
 def test_lista_con_longitudes_del_layout(pl):
@@ -113,7 +112,6 @@ def test_lista_con_longitudes_del_layout(pl):
     assert total == pytest.approx(12 + 8 + HID.L_LINEA * (len(red) - 2))
 
 
-# ---------------------------------------------------------------- costeo
 def test_costear_totales_y_filas(pl):
     res = CT.costear(pl)
     t = res["totales"]
@@ -136,12 +134,11 @@ def test_costear_con_internet_simulado_y_cache(pl):
     items = [i for i in CT.lista_equipos(pl) if i["equipo"] == "P-101"]
     res = CT.costear(pl, bd=bd, buscar=True, clave="tvly-prueba", items=items, _abrir=_abridor(RESP_BOMBA, reg))
     f = res["filas"][0]
-    assert f["origen"] == "internet" and f["url"] == "https://ejemplo.cl/bomba75"           # 7,5 kW: más cercano a 5,4 kW que 5 HP (3,7 kW)
+    assert f["origen"] == "internet" and f["url"] == "https://ejemplo.cl/bomba75"
     usd = 7500000 / costos.DOLAR
     assert f["tamano_ref"] == pytest.approx(7.5) and f["precio_ref_usd"] == pytest.approx(usd)
     assert f["costo_usd"] == pytest.approx(usd * (f["tamano"] / 7.5) ** 0.67) and f["factor_cepci"] == pytest.approx(1.0)
     assert reg and reg[0]["cuerpo"]["search_depth"] == "basic" and reg[0]["cuerpo"]["max_results"] == 5 and reg[0]["timeout"] == 15
-    # sin clave: usa el último precio guardado y lo marca
     g = CT.costear(pl, bd=bd, buscar=True, clave=None, items=items)["filas"][0]
     assert g["origen"] == "internet (guardado)" and g["precio_ref_usd"] == pytest.approx(usd) and "Sin clave" in g["nota"]
 
@@ -153,7 +150,6 @@ def test_costear_sin_red_no_insiste(pl):
     assert any("Sin conexión" in a for a in res["avisos"])
 
 
-# ---------------------------------------------------------------- precios_web
 def test_leer_numero_formatos():
     assert PW.leer_numero("12,345.67") == pytest.approx(12345.67) and PW.leer_numero("12.345,67") == pytest.approx(12345.67)
     assert PW.leer_numero("1.234.567") == pytest.approx(1234567) and PW.leer_numero("7,5") == pytest.approx(7.5)
@@ -166,7 +162,7 @@ def test_extraer_precios_monedas():
     assert [x["moneda"] for x in p] == ["USD", "EUR", "CLP", "USD"]
     assert p[1]["precio_usd"] == pytest.approx(8000 * 1100 / 1000) and p[2]["precio_usd"] == pytest.approx(7500)
     assert p[3]["precio_usd"] == pytest.approx(2500)
-    assert PW.extraer_precios("only $5 shipping", d, e) == []                    # bajo la banda de un equipo
+    assert PW.extraer_precios("only $5 shipping", d, e) == []
     assert PW.a_usd(990.35, "CLP", 990.35, 1108.39) == pytest.approx(1.0)
     with pytest.raises(ValueError):
         PW.a_usd(1, "JPY", 1, 1)
@@ -216,10 +212,10 @@ def test_cache_guardar_ultimo_y_listar():
 
 def test_elegir_precio_tamano_mas_cercano():
     c = PW.elegir_precio(RESP_BOMBA, "kW", 7.0, 990.35, 1108.39)
-    assert c["url"] == "https://ejemplo.cl/bomba75" and c["moneda"] == "CLP"                       # 7,5 kW, el más cercano a 7
+    assert c["url"] == "https://ejemplo.cl/bomba75" and c["moneda"] == "CLP"
     assert PW.elegir_precio({"results": [{"content": "sin cifras"}]}, "kW", 7, 1, 1) is None
     d = PW.elegir_precio({"answer": "about US$ 9,500 for 10 HP", "results": [{"content": "sin cifras"}]}, "kW", 7, 1, 1)
-    assert d["url"] == "" and d["precio_usd"] == pytest.approx(9500)                              # respuesta resumida solo de respaldo
+    assert d["url"] == "" and d["precio_usd"] == pytest.approx(9500)
 
 
 def test_obtener_precio_sin_red_ni_clave_nunca_se_cae():

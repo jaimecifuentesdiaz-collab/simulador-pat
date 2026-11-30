@@ -1,4 +1,5 @@
-"""Temporada de la planta (PAT 133, mejoras 6 y 7): llegada de materia prima con su cola de camiones en el patio y
+# Título: Temporada de la planta
+"""Temporada de la planta: llegada de materia prima con su cola de camiones en el patio y
 programa de producción (Gantt) con arranque, limpiezas, paradas programadas y parada final.
 
 (6) llegadas_temporada: curva de llegada por día (tomate: campana alrededor del peak de cosecha; pellet, chip y leña:
@@ -17,6 +18,7 @@ import math
 import random
 from . import calculadoras as K
 from .operacion import Supuesto, S as S_OP, linea as _linea, _cl
+from ..datos import catalogos as _CAT, catalogos_adaptadores_etapa4a as _AD4
 
 _SD = "sin dato de la planta ni fuente segura"
 _CV = Supuesto("cv_servicio", "Coeficiente de variación del tiempo de descarga de un camión", 0.30, "—",
@@ -27,6 +29,7 @@ _SIN_DEG = ("La biomasa leñosa no se degrada en esperas de horas o días: el ac
 
 
 def _biomasa(materia: str, camion: float, arranque: float, limpieza_cada: float) -> list:
+    """Lista de supuestos de la temporada de una biomasa de la materia dada: carga del camión, variabilidad, sin pérdida por espera, duración del arranque, limpiezas cada limpieza_cada horas, paradas programadas y parada final."""
     return [
         Supuesto("camion", f"Carga de un camión de {materia}", camion, "t",
                  f"Carga útil típica de un camión con semirremolque que trae {materia}; {_SD}. Se puede cambiar en la pestaña"),
@@ -60,7 +63,7 @@ SUPUESTOS = {
                  "El tomate de industria se procesa el mismo día de la cosecha; sobre 6 h en el patio se considera que empieza a "
                  "ablandarse. " + _SD.capitalize()),
         Supuesto("tasa", "Pérdida de tomate por hora de espera sobre el umbral", S_OP["merma_patio"] / S_OP["horas_turno"], "fracción por h",
-                 "La misma pérdida del tomate que espera en la pestaña Operación (5 % por turno de 8 h, supuesto didáctico de PAT 130), "
+                 "La misma pérdida del tomate que espera en la pestaña Operación (5 % por turno de 8 h, supuesto didáctico), "
                  "expresada por hora"),
         Supuesto("arranque", "Duración del arranque de la temporada", 12.0, "h",
                  "Circulación con agua, vacío y calentamiento de los evaporadores y esterilización de la llenadora aséptica antes del "
@@ -78,7 +81,7 @@ SUPUESTOS = {
     "pellet": _biomasa("aserrín verde", 25.0, 4.0, 168.0),
     "chip": _biomasa("rollizos", 28.0, 2.0, 96.0),
     "lena": _biomasa("trozas", 25.0, 2.0, 168.0),
-    "agar": [   # PAT 143 b: planta de agar agar (escenarios/agar.py)
+    "agar": [
         Supuesto("camion", "Carga de un camión de alga seca en fardos", 10.0, "t",
                  "El alga seca se despacha en fardos prensados, livianos y voluminosos, así que el camión llena su volumen antes que su "
                  "carga útil; " + _SD + ". Se puede cambiar en la pestaña"),
@@ -103,12 +106,17 @@ NOMBRE_TIPO = {k: n for k, n, _c in TIPOS}
 COLOR_TIPO = {k: c for k, _n, c in TIPOS}
 
 
+def supuestos_por_rubro() -> dict[str, list]:
+    """SUPUESTOS desde cat_parametro_defecto (ámbito temporada): rubro a su lista de Supuesto; sin catálogo, la constante del código."""
+    return _CAT.catalogo(_AD4.TABLA_PARTIDA, _AD4.supuestos_de_temporada, lambda: SUPUESTOS)
+
+
 def supuestos(pl) -> dict:
     """Valores por defecto del rubro de la planta (los rubros que no están usan los de pellet)."""
-    return {s.clave: s.valor for s in SUPUESTOS.get(pl.rubro, SUPUESTOS["pellet"])}
+    todos = supuestos_por_rubro()
+    return {s.clave: s.valor for s in todos.get(pl.rubro, todos["pellet"])}
 
 
-# ----------------------------------------------------------------------------------------------- datos de la planta
 def datos_planta(pl) -> dict:
     """Días, horas por día, alimentación (t/h) y el primer equipo de la línea con su capacidad efectiva."""
     if not pl.resuelta:
@@ -168,12 +176,11 @@ def _restar(a: float, b: float, ocupados: list) -> list:
     return [(p, q) for p, q in partes if q - p > 1e-9]
 
 
-# ----------------------------------------------------------------------------------------------- (7) programa
 def programa_temporada(pl, arranque_h=None, cip_cada_h=None, cip_duracion_h=None, parada_cada_d=None, parada_duracion_h=None,
                        parada_final_h=None, paradas: list | None = None, resumen: dict | None = None) -> dict:
     """Programa de producción de la temporada en horas corridas (el día d va de 24·d a 24·d + 24 h).
 
-    paradas: lista de (inicio_h, duración_h, nombre) que reemplaza a las paradas periódicas. Las limpiezas se programan cada
+    Paradas: lista de (inicio_h, duración_h, nombre) que reemplaza a las paradas periódicas. Las limpiezas se programan cada
     cip_cada_h horas de producción; una parada programada o la parada final reinician la cuenta (se limpia en ellas).
     Devuelve las barras (actividad, inicio_h, fin_h, tipo), sin traslapes y cubriendo toda la temporada, y sus efectos."""
     d = datos_planta(pl); sp = supuestos(pl); D, H = d["D"], d["H"]
@@ -195,7 +202,7 @@ def programa_temporada(pl, arranque_h=None, cip_cada_h=None, cip_duracion_h=None
     candidatos += [(24.0 * k + H, 24.0 * k + 24.0, "fuera_turno", "Fuera de turno") for k in range(D) if H < 24]
     candidatos += [(max(0.0, fin_op - f), fin_op, "parada_final", "Parada final y limpieza de cierre")]
     candidatos += [(float(i), float(i) + float(du), "parada", n) for i, du, n in paradas if du > 0]
-    fijos = []                                   # se pintan en orden de prioridad para que no se traslapen
+    fijos = []
     for i, j, tipo, act in candidatos:
         for p, q in _restar(max(0.0, i), min(T, j), [(x[1], x[2]) for x in fijos]):
             fijos.append((act, p, q, tipo))
@@ -232,10 +239,10 @@ def programa_temporada(pl, arranque_h=None, cip_cada_h=None, cip_duracion_h=None
         from .resumen import resumen_planta
         try:
             resumen = resumen_planta(pl)
-        except Exception:                       # planta sin sumidero o sin caldera: el programa igual sirve
+        except Exception:
             resumen = {}
     casc = float(resumen.get("cascada") or 0.0)
-    detenida = h_diseno - h_ef                   # horas de diseño en que la línea no produce
+    detenida = h_diseno - h_ef
     perdida_tipo = {k: casc * horas[k] / 1000 for k in ("arranque", "limpieza", "parada", "parada_final")}
     frac = detenida / h_diseno if h_diseno else 0.0
     comb = {}
@@ -295,7 +302,6 @@ def svg_como_img(svg: str) -> str:
             + base64.b64encode(svg.encode("utf-8")).decode("ascii") + '">')
 
 
-# ----------------------------------------------------------------------------------------------- (6) llegadas y cola
 def _ventanas(pl, d: dict, programa: dict | None) -> list:
     """Horas en que la recepción atiende: las de producción del programa o, sin programa, las horas de operación de cada día."""
     if programa is not None:
@@ -314,6 +320,159 @@ def _repartir(acum: list, x: float, y: float, valor_por_h: float):
         k += 1
 
 
+def _capacidad_de_recepcion(pl, d, base, capacidad_t_h, avisos) -> tuple:
+    """(capacidad t/h, origen): la ingresada, la de la restricción de la línea o la del primer equipo; sin dato usa la carga de diseño con holgura y avisa."""
+    if capacidad_t_h:
+        cap = float(capacidad_t_h); origen = "Capacidad ingresada por el usuario"
+    elif base == "linea" and capacidad_linea(pl):
+        cap = capacidad_linea(pl); ln = _linea(pl)
+        origen = f"Recurso crítico de la línea ({(ln or {}).get('critico') or 'sin dato'}) expresado en materia prima"
+    elif d["cap_primero"]:
+        cap = float(d["cap_primero"]); origen = f"Capacidad efectiva de {d['nombre_primero']} ({d['primero']}), escenarios/capacidades.py"
+    else:
+        cap = d["carga"] * 1.10
+        origen = "Supuesto: el primer equipo no tiene capacidad declarada; se usa la carga de diseño × 1,10 (holgura de lienzo.asignar_capacidades)"
+        avisos.append("El primer equipo de la línea no tiene capacidad: se usó la carga de diseño con 10 % de holgura.")
+    return cap, origen
+
+
+def _distribucion_de_descarga(dist_descarga, m) -> tuple:
+    """(media te_d, capacidad, cv, origen) de la recepción implícitos en la distribución ajustada del tiempo de descarga para el camión medio de m t."""
+    from . import ajuste as AJ
+    te_d = AJ.media(dist_descarga)
+    if not te_d or te_d <= 0:
+        raise ValueError("La distribución del tiempo de descarga debe tener media positiva.")
+    cap = m / te_d; cv = AJ.desviacion(dist_descarga) / te_d
+    origen = (f"Distribución ajustada del tiempo de descarga ({AJ.expresion(dist_descarga)}): media de {_cl(te_d, 3)} h por camión de "
+              f"{_cl(m, 1)} t")
+    return te_d, cap, cv, origen
+
+
+def _llegadas_de_camiones(rng, curva, n_tot, D, H) -> tuple:
+    """Sortea el día de cada camión según la curva y su hora dentro de las H horas de operación; devuelve (llegadas ordenadas, camiones por día)."""
+    dia_camion = rng.choices(range(D), weights=curva, k=n_tot)
+    llegadas = sorted(24.0 * k + rng.random() * H for k in dia_camion)
+    n_dia = [0] * D
+    for k in dia_camion:
+        n_dia[k] += 1
+    return llegadas, n_dia
+
+
+def _factor_de_servicio(rng, cv, dist_descarga, te_d) -> float:
+    """Factor aleatorio del tiempo de descarga de un camión: gamma de media 1 y coeficiente de variación cv, o muestra de la distribución ajustada sobre su media te_d."""
+    if dist_descarga is None:
+        return rng.gammavariate(1 / cv ** 2, cv ** 2) if cv > 0 else 1.0
+    from . import ajuste as AJ
+    return max(0.0, AJ.muestrear(dist_descarga, rng)) / te_d
+
+
+def _descargar_en_ventanas(proc, w, j, inicio, s, neto) -> float:
+    """Reparte en proc las neto t que se descargan durante s h desde inicio, solo dentro de las ventanas w desde la j-ésima; devuelve cuándo queda libre la recepción (infinito si no alcanzó)."""
+    tasa_proc = neto / s; resto = s; k = j; x = inicio
+    while resto > 1e-12 and k < len(w):
+        x = max(x, w[k][0]); y = min(w[k][1], x + resto)
+        if y > x:
+            _repartir(proc, x, y, tasa_proc); resto -= y - x
+        if resto > 1e-12:
+            k += 1
+        x = y
+    if resto > 1e-12:
+        return math.inf
+    return x
+
+
+def _atender_camiones(llegadas, w, m, cap, T, D, tasa, umbral, cv, dist_descarga, te_d, rng) -> tuple:
+    """Atiende los camiones en orden de llegada dentro de las ventanas w; devuelve (procesado por día, degradado por día, esperas, eventos de cola)."""
+    proc = [0.0] * D; deg = [0.0] * D; esperas = []; ev = []; j = 0; libre = 0.0
+    for a in llegadas:
+        factor = _factor_de_servicio(rng, cv, dist_descarga, te_d)
+        t = max(a, libre)
+        while j < len(w) and w[j][1] <= t + 1e-12:
+            j += 1
+        inicio = max(t, w[j][0]) if j < len(w) else math.inf
+        if inicio >= T:
+            fr = min(1.0, tasa * max(0.0, T - a - umbral)); deg[D - 1] += m * fr
+            esperas.append(T - a); ev += [(a, 1), (T, -1)]
+            libre = math.inf; continue
+        espera = inicio - a; esperas.append(espera)
+        if espera > 1e-12:
+            ev += [(a, 1), (inicio, -1)]
+        fr = min(1.0, tasa * max(0.0, espera - umbral))
+        deg[min(D - 1, int(inicio // 24))] += m * fr
+        neto = m * (1 - fr); s = neto / cap * factor
+        if s <= 1e-12 or neto <= 0:
+            proc[min(D - 1, int(inicio // 24))] += max(0.0, neto)
+            libre = inicio; continue
+        libre = _descargar_en_ventanas(proc, w, j, inicio, s, neto)
+    return proc, deg, esperas, ev
+
+
+def _cola_en_patio(ev, T, D) -> tuple:
+    """Integra el número de camiones esperando: devuelve (camión-horas por día, máximo de camiones por día, camiones esperando en cada hora)."""
+    ev.sort(key=lambda e: (e[0], e[1]))
+    integ = [0.0] * D; maxd = [0] * D; hor = [0] * int(round(T)); n = 0; p = 0.0; ih = 0
+    for t, dl in ev + [(T, 0)]:
+        t = min(t, T)
+        if t > p:
+            _repartir(integ, p, t, n)
+            for k in range(int(p // 24), min(D, int(math.ceil(t / 24)))):
+                maxd[k] = max(maxd[k], n)
+            while ih < len(hor) and ih < t:
+                hor[ih] = n; ih += 1
+        n += dl; p = t
+    return integ, maxd, hor
+
+
+def _horas_de_recepcion(w, D) -> list:
+    """Horas de recepción disponibles en cada día según las ventanas w."""
+    disp = [0.0] * D
+    for x, y in w:
+        _repartir(disp, x, y, 1.0)
+    return disp
+
+
+def _resumen_por_dia(n_dia, esperas, m, proc, deg, curva, cap, cv, te, integ, maxd, disp) -> list:
+    """Una fila por día: camiones, toneladas esperadas, llegadas, procesadas, degradadas y en cola, espera, Kingman y utilización."""
+    dias, cola, i0 = [], 0.0, 0
+    for k in range(len(proc)):
+        nk = n_dia[k]; esp_k = esperas[i0:i0 + nk]; i0 += nk
+        lleg = nk * m; cola += lleg - proc[k] - deg[k]
+        u = curva[k] / cap / disp[k] if disp[k] > 0 else math.inf
+        wk = K.kingman(u, 1.0, cv, te) if nk else 0.0
+        dias.append(dict(dia=k + 1, camiones=nk, esperada_t=curva[k], llegada_t=lleg, procesado_t=proc[k], degradado_t=deg[k],
+                         cola_t=max(0.0, cola),
+                         camiones_espera_prom=integ[k] / 24.0, camiones_espera_max=maxd[k], espera_media_h=sum(esp_k) / nk if nk else 0.0,
+                         kingman_h=None if math.isinf(wk) else wk, utilizacion=u))
+    return dias
+
+
+def _espera_kingman(pl, curva, dias, u_med, cv, te):
+    """Espera de Kingman de la temporada: la de la utilización media (curva plana o rubro distinto de tomate) o el promedio de los días estables ponderado por camiones."""
+    if pl.rubro != "tomate" or len(set(round(x, 9) for x in curva)) == 1:
+        wk = K.kingman(u_med, 1.0, cv, te)
+        wk = None if math.isinf(wk) else wk
+    else:
+        estables = [x for x in dias if x["kingman_h"] is not None and x["camiones"]]
+        wk = sum(x["kingman_h"] * x["camiones"] for x in estables) / sum(x["camiones"] for x in estables) if estables else None
+    return wk
+
+
+def _avisos_de_cierre(dias, disp, cola_fin, avisos) -> float:
+    """Agrega los avisos de saturación del día pico, de días sin horas de recepción y de cola al cierre; devuelve la utilización máxima de los días con recepción."""
+    con_rec = [x for x, dk in zip(dias, disp) if dk > 0]
+    u_pk = max((x["utilizacion"] for x in con_rec), default=0.0)
+    sin_rec = sum(1 for x, dk in zip(dias, disp) if dk <= 0 and x["camiones"])
+    if u_pk >= 1:
+        avisos.append(f"En el día de más llegada la utilización esperada de la recepción es {_cl(100 * u_pk, 0)} %: ese día la cola crece "
+                      "sin límite y la ecuación de Kingman no aplica.")
+    if sin_rec:
+        avisos.append(("Un día con llegada de camiones no tiene" if sin_rec == 1 else f"{sin_rec} días con llegada de camiones no tienen")
+                      + " horas de recepción en el programa (paradas): los camiones esperan al día siguiente.")
+    if cola_fin > 1e-6:
+        avisos.append(f"Al cierre de la temporada quedan {_cl(cola_fin, 1)} t sin descargar en el patio.")
+    return u_pk
+
+
 def llegadas_temporada(pl, semilla: int = 0, camion_t=None, cv_servicio=None, pico=None, ancho=None, umbral_h=None, tasa_h=None,
                        capacidad_t_h=None, base: str = "recepcion", programa: dict | None = None, dist_descarga: dict | None = None) -> dict:
     """Simulación de eventos discretos de la cola de camiones en el patio durante la temporada.
@@ -327,7 +486,7 @@ def llegadas_temporada(pl, semilla: int = 0, camion_t=None, cv_servicio=None, pi
     tiene media carga/capacidad y coeficiente de variación cv_servicio. Con programa, la recepción solo atiende en las horas
     de producción. El tomate que espera más que el umbral pierde tasa_h por hora sobre el umbral (se descarta al descargar).
     Al cierre de la temporada, lo que no se alcanzó a descargar queda en cola.
-    PAT 134: dist_descarga (dict de motor/ajuste.py, en h para la carga media del camión) reemplaza la gamma con cv_servicio:
+    dist_descarga (dict de motor/ajuste.py, en h para la carga media del camión) reemplaza la gamma con cv_servicio:
     el tiempo de cada camión se muestrea de ella y se escala por la carga neta; la capacidad de recepción pasa a ser la carga
     media dividida por la media de la distribución y cs su coeficiente de variación. esperas_h trae la espera de cada camión."""
     d = datos_planta(pl); sp = supuestos(pl); D, H = d["D"], d["H"]; T = 24.0 * D
@@ -337,119 +496,28 @@ def llegadas_temporada(pl, semilla: int = 0, camion_t=None, cv_servicio=None, pi
     umbral = sp["umbral"] if umbral_h is None else float(umbral_h)
     tasa = sp["tasa"] if tasa_h is None else max(0.0, float(tasa_h))
     avisos = []
-    if capacidad_t_h:
-        cap = float(capacidad_t_h); origen = "Capacidad ingresada por el usuario"
-    elif base == "linea" and capacidad_linea(pl):
-        cap = capacidad_linea(pl); ln = _linea(pl)
-        origen = f"Recurso crítico de la línea ({(ln or {}).get('critico') or 'sin dato'}) expresado en materia prima"
-    elif d["cap_primero"]:
-        cap = float(d["cap_primero"]); origen = f"Capacidad efectiva de {d['nombre_primero']} ({d['primero']}), escenarios/capacidades.py"
-    else:
-        cap = d["carga"] * 1.10
-        origen = "Supuesto: el primer equipo no tiene capacidad declarada; se usa la carga de diseño × 1,10 (holgura de lienzo.asignar_capacidades)"
-        avisos.append("El primer equipo de la línea no tiene capacidad: se usó la carga de diseño con 10 % de holgura.")
+    cap, origen = _capacidad_de_recepcion(pl, d, base, capacidad_t_h, avisos)
     if cap <= 0 or camion <= 0:
         raise ValueError("La capacidad de recepción y la carga del camión deben ser positivas.")
     curva = curva_llegada(pl, pico, ancho)
     n_tot = max(1, int(round(d["total"] / camion))); m = d["total"] / n_tot
-    if dist_descarga is not None:                # PAT 134: tiempo de descarga ajustado a datos medidos
-        from . import ajuste as AJ
-        te_d = AJ.media(dist_descarga)
-        if not te_d or te_d <= 0:
-            raise ValueError("La distribución del tiempo de descarga debe tener media positiva.")
-        cap = m / te_d; cv = AJ.desviacion(dist_descarga) / te_d
-        origen = (f"Distribución ajustada del tiempo de descarga ({AJ.expresion(dist_descarga)}): media de {_cl(te_d, 3)} h por camión de "
-                  f"{_cl(m, 1)} t")
-    dia_camion = rng.choices(range(D), weights=curva, k=n_tot)
-    llegadas = sorted(24.0 * k + rng.random() * H for k in dia_camion)
-    n_dia = [0] * D
-    for k in dia_camion:
-        n_dia[k] += 1
+    te_d = None
+    if dist_descarga is not None:
+        te_d, cap, cv, origen = _distribucion_de_descarga(dist_descarga, m)
+    llegadas, n_dia = _llegadas_de_camiones(rng, curva, n_tot, D, H)
     w = _ventanas(pl, d, programa)
     te = m / cap
-    proc = [0.0] * D; deg = [0.0] * D; esperas = []; ev = []; j = 0; libre = 0.0
-    for a in llegadas:
-        if dist_descarga is None:
-            factor = rng.gammavariate(1 / cv ** 2, cv ** 2) if cv > 0 else 1.0
-        else:
-            factor = max(0.0, AJ.muestrear(dist_descarga, rng)) / te_d
-        t = max(a, libre)
-        while j < len(w) and w[j][1] <= t + 1e-12:
-            j += 1
-        inicio = max(t, w[j][0]) if j < len(w) else math.inf
-        if inicio >= T:                          # no alcanza a descargar en la temporada
-            fr = min(1.0, tasa * max(0.0, T - a - umbral)); deg[D - 1] += m * fr
-            esperas.append(T - a); ev += [(a, 1), (T, -1)]
-            libre = math.inf; continue
-        espera = inicio - a; esperas.append(espera)
-        if espera > 1e-12:
-            ev += [(a, 1), (inicio, -1)]
-        fr = min(1.0, tasa * max(0.0, espera - umbral))
-        deg[min(D - 1, int(inicio // 24))] += m * fr
-        neto = m * (1 - fr); s = neto / cap * factor
-        if s <= 1e-12 or neto <= 0:
-            proc[min(D - 1, int(inicio // 24))] += max(0.0, neto)
-            libre = inicio; continue
-        tasa_proc = neto / s; resto = s; k = j; x = inicio
-        while resto > 1e-12 and k < len(w):
-            x = max(x, w[k][0]); y = min(w[k][1], x + resto)
-            if y > x:
-                _repartir(proc, x, y, tasa_proc); resto -= y - x
-            if resto > 1e-12:
-                k += 1
-            x = y
-        if resto > 1e-12:                        # la temporada terminó durante la descarga: lo no descargado sigue en el patio
-            libre = math.inf
-        else:
-            libre = x
-    # barrido de la cola (camiones esperando, sin contar el que descarga): promedio y máximo por día y muestra hora a hora
-    ev.sort(key=lambda e: (e[0], e[1]))
-    integ = [0.0] * D; maxd = [0] * D; hor = [0] * int(round(T)); n = 0; p = 0.0; ih = 0
-    for t, dl in ev + [(T, 0)]:
-        t = min(t, T)
-        if t > p:                                # n camiones esperan en [p, t)
-            _repartir(integ, p, t, n)
-            for k in range(int(p // 24), min(D, int(math.ceil(t / 24)))):
-                maxd[k] = max(maxd[k], n)
-            while ih < len(hor) and ih < t:      # muestra hora a hora (al inicio de cada hora)
-                hor[ih] = n; ih += 1
-        n += dl; p = t
-    # resultado por día
-    dias, cola, i0 = [], 0.0, 0
-    disp = [0.0] * D
-    for x, y in w:
-        _repartir(disp, x, y, 1.0)
-    for k in range(D):
-        nk = n_dia[k]; esp_k = esperas[i0:i0 + nk]; i0 += nk
-        lleg = nk * m; cola += lleg - proc[k] - deg[k]
-        u = curva[k] / cap / disp[k] if disp[k] > 0 else math.inf      # utilización esperada del día (con la curva)
-        wk = K.kingman(u, 1.0, cv, te) if nk else 0.0
-        dias.append(dict(dia=k + 1, camiones=nk, esperada_t=curva[k], llegada_t=lleg, procesado_t=proc[k], degradado_t=deg[k],
-                         cola_t=max(0.0, cola),
-                         camiones_espera_prom=integ[k] / 24.0, camiones_espera_max=maxd[k], espera_media_h=sum(esp_k) / nk if nk else 0.0,
-                         kingman_h=None if math.isinf(wk) else wk, utilizacion=u))
+    proc, deg, esperas, ev = _atender_camiones(llegadas, w, m, cap, T, D, tasa, umbral, cv, dist_descarga, te_d, rng)
+    integ, maxd, hor = _cola_en_patio(ev, T, D)
+    disp = _horas_de_recepcion(w, D)
+    dias = _resumen_por_dia(n_dia, esperas, m, proc, deg, curva, cap, cv, te, integ, maxd, disp)
     tot_l = n_tot * m; tot_p = sum(proc); tot_d = sum(deg)
     W = sum(esperas) / len(esperas) if esperas else 0.0
     lam = len(llegadas) / T; L = sum(integ) / T
     u_med = tot_l / cap / sum(disp) if sum(disp) else math.inf
-    if pl.rubro != "tomate" or len(set(round(x, 9) for x in curva)) == 1:
-        wk = K.kingman(u_med, 1.0, cv, te)            # llegada pareja: Kingman con la utilización de la temporada
-        wk = None if math.isinf(wk) else wk
-    else:                                             # curva variable: Kingman de cada día, ponderado por los camiones
-        estables = [x for x in dias if x["kingman_h"] is not None and x["camiones"]]
-        wk = sum(x["kingman_h"] * x["camiones"] for x in estables) / sum(x["camiones"] for x in estables) if estables else None
-    con_rec = [x for x, dk in zip(dias, disp) if dk > 0]
-    u_pk = max((x["utilizacion"] for x in con_rec), default=0.0)
-    sin_rec = sum(1 for x, dk in zip(dias, disp) if dk <= 0 and x["camiones"])
-    if u_pk >= 1:
-        avisos.append(f"En el día de más llegada la utilización esperada de la recepción es {_cl(100 * u_pk, 0)} %: ese día la cola crece "
-                      "sin límite y la ecuación de Kingman no aplica.")
-    if sin_rec:
-        avisos.append(("Un día con llegada de camiones no tiene" if sin_rec == 1 else f"{sin_rec} días con llegada de camiones no tienen")
-                      + " horas de recepción en el programa (paradas): los camiones esperan al día siguiente.")
+    wk = _espera_kingman(pl, curva, dias, u_med, cv, te)
     cola_fin = tot_l - tot_p - tot_d
-    if cola_fin > 1e-6:
-        avisos.append(f"Al cierre de la temporada quedan {_cl(cola_fin, 1)} t sin descargar en el patio.")
+    u_pk = _avisos_de_cierre(dias, disp, cola_fin, avisos)
     return dict(dias=dias, por_hora=hor, camiones=n_tot, carga_camion_t=m, capacidad_t_h=cap, origen_capacidad=origen,
                 servicio_medio_h=te, total_llegada_t=tot_l, total_procesado_t=tot_p, total_degradado_t=tot_d, cola_final_t=cola_fin,
                 espera_media_h=W, espera_max_h=max(esperas) if esperas else 0.0, espera_kingman_h=wk, esperas_h=list(esperas),

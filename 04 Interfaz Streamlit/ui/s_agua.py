@@ -1,13 +1,15 @@
-"""Agua recuperable de los condensados (PAT 133, mejora 12): tabla por corriente y total por temporada."""
+# Título: Agua recuperable de los condensados
+"""Agua recuperable de los condensados: tabla por corriente y total por temporada."""
 from __future__ import annotations
 import streamlit as st
 from pat_sim.motor import agua as A
 from . import comun as C
-from . import ayudas_tablas as AT   # PAT 134: «?» de cada tabla
+from . import ayudas_tablas as AT
 
 
 def mostrar(pl, r=None):
-    AT.tabla("cal_agua", "Agua recuperable de los condensados", 4, fuente=A.FUENTE)   # PAT 134: «?» de la sección y de su tabla
+    """Muestra el agua recuperable de los condensados: total por temporada, caudal, corrientes que aportan y tabla por corriente."""
+    AT.tabla("cal_agua", "Agua recuperable de los condensados", 4, fuente=A.FUENTE)
     if not pl.resuelta:
         st.warning("Resuelva la planta para estimar el agua recuperable.")
         return

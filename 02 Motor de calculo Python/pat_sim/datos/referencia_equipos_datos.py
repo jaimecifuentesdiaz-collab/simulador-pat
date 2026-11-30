@@ -1,4 +1,5 @@
-"""Equipos reales de referencia por tipo (PAT 139, equipo E2, 14-11-2026; punto 3 de los comentarios del profesor Torres).
+# Título: Equipos reales de referencia por tipo
+"""Equipos reales de referencia por tipo.
 Ampliada el 16-11-2026: precios puntuales de equipos de 4 tipos (caldera, evaporador multiefecto, MVR y esterilizador; las filas nuevas
 llevan fecha_consulta 2026-11-16) y MTBF y MTTR de literatura genérica (bomba, esterilizador, llenadora; MTTR de caldera).
 
@@ -14,7 +15,7 @@ Lo que la página no dice queda en None («sin dato»): no se inventó ningún v
 - usar_en_ajuste = 1 solo si el precio es puntual y comparable con los demás puntos del tipo. Se pone 0 en precio puntual de otra clase
   (por ejemplo las bombas Alfa Laval, una serie premium con precio por kW diez veces mayor que el de la serie ATO).
 - capacidad y unidad son la unidad de trabajo del tipo (UNIDAD_TIPO, la misma de motor/costeo.py): se calculan desde cap_original y
-  unidad_original con convertir() y la conversión queda escrita en nota_conversion.
+  unidad_original con convertir y la conversión queda escrita en nota_conversion.
 - MTBF y MTTR: ninguna página de fabricante o vendedor los publica. Los valores numéricos que hay (mtbf_h, mttr_h) son de literatura
   genérica (otro equipo, otra planta o derivados de los datos del artículo), no del fabricante, y confiabilidad_texto dice la fuente
   completa y la salvedad. Donde no se encontró fuente abierta con cifras queda «sin dato». confiabilidad_texto guarda además lo que la
@@ -23,13 +24,14 @@ Lo que la página no dice queda en None («sin dato»): no se inventó ningún v
 """
 from __future__ import annotations
 
+from . import catalogos as _CAT, catalogos_adaptadores_etapa2 as _AD
+
 FECHA = "2026-11-14"
-FECHA2 = "2026-11-16"          # filas nuevas de la ampliación del 16-11-2026
+FECHA2 = "2026-11-16"
 ANIO = 2026
 MC = "Proveedor de Made-in-China.com (la página lo lista como fabricante y comercializador)"
 RM = "revelationmachinery.com (Revelation Machinery, vendedor de equipo industrial usado)"
 
-# unidad de trabajo de cada tipo: la de motor/costeo.py (_LINEA) y, en los auxiliares, la magnitud de su costeo
 UNIDAD_TIPO = {
     "recepcion_seleccion": "t/h", "trituradora": "t/h", "hot_break": "kW", "refinadora": "t/h", "evaporador_mvr": "kg/h",
     "evaporador_multiefecto": "kg/h", "esterilizador": "kW", "enfriamiento_flash": "t/h", "llenadora_aseptica": "t/h",
@@ -44,7 +46,6 @@ NOMBRE_TIPO = {
     "bomba_centrifuga": "Bomba centrífuga sanitaria", "intercambiador": "Intercambiador de tubo y carcasa",
     "torre_enfriamiento": "Torre de enfriamiento", "estanque_pulmon": "Estanque pulmón de acero inoxidable",
 }
-# clave de motor/costeo.py (EXPONENTES, REFERENCIAS) de cada tipo; sin clave propia se usa «generico» (n = 0,6 Supuesto)
 CLAVE_COSTEO = {
     "recepcion_seleccion": "lavado_seleccion", "trituradora": "trituradora", "hot_break": "hot_break", "refinadora": "refinadora",
     "evaporador_mvr": "evaporador_mvr", "evaporador_multiefecto": "evaporador_multiefecto", "esterilizador": "esterilizador",
@@ -96,7 +97,6 @@ _LKH_CONF = (f"Hoja del fabricante ({_LKH_HOJA}): garantía extendida de 3 años
              "«Maximized uptime and reduced maintenance costs»; vida útil e intervalos de mantención: sin dato. " + _SIN_FAB + _LIT_BOMBA)
 
 FILAS: list[dict] = [
-    # ------------------------------------------------------------------ bomba centrífuga sanitaria (kW de motor)
     _f("bomba_centrifuga", "minimo", "ATO (marca del vendedor ato.com; la página no nombra fabricante)",
        "Sanitary Stainless Steel Centrifugal Pump 3/4 hp (sin número de modelo en la página)", 0.55, "kW", _ATO,
        proveedor="ato.com", precio_texto="US$ 471,53", precio_usd=471.53, precio_puntual=1, usar_en_ajuste=1,
@@ -127,7 +127,6 @@ FILAS: list[dict] = [
        material="Acero inoxidable 316L", mtbf_h=21900.0, confiabilidad_texto=_LKH_CONF,
        nota="Serie premium, motor Baldor, impulsor de 140 mm. Peso publicado 301,46 (sin unidad en la página)."),
 
-    # ------------------------------------------------------------------ caldera a gas (kW térmicos = t/h de vapor × 655,6 kW por t/h)
     _f("caldera_gas", "minimo", "Taikang Yinyu Boiler Manufacturing Co., Ltd.", "WNS0.5 (0,5 t/h de vapor)", 0.5, "t/h vapor",
        "https://tkyyboiler.en.made-in-china.com/product/RrpUOoiYOVcm/China-CE-Certified-10t-H-Wns-Model-Horizontal-Natural-Gas-Boiler-for-Food-Processing-Automatic-Fire-Tube-Water-Tube-Steam.html",
        nombre_pagina="CE Certified 10t/H Wns Model Horizontal Natural Gas Boiler for Food Processing", proveedor=MC,
@@ -165,7 +164,6 @@ FILAS: list[dict] = [
        largo_m=8.6, ancho_m=3.46, alto_m=3.58, peso_kg=38300.0, garantia_meses=12.0, plazo_entrega_semanas=13.0,
        mttr_h=2.06, confiabilidad_texto="Garantía de 12 meses contra defectos. " + _SIN_FAB + _LIT_CALD, nota="Dimensiones de la pieza mayor. Plazo de 60 a 90 días."),
 
-    # ------------------------------------------------------------------ torre de enfriamiento (m3/h de agua)
     _f("torre_enfriamiento", "minimo", "Dongguan Naser Machinery Co., Ltd.", "NCT-80H (80 RT)", 62.64, "m3/h",
        "https://naserland.en.made-in-china.com/product/vKomFzdylRWn/China-80rt-Round-Counter-Flow-Type-FRP-Cooling-Tower.html",
        nombre_pagina="80rt Round Counter Flow Type FRP Cooling Tower", proveedor=MC, precio_texto="US$ 3.700,00 por pieza",
@@ -196,7 +194,6 @@ FILAS: list[dict] = [
        garantia_meses=12.0, confiabilidad_texto=_SIN_MTBF,
        nota="Motor de 7,5 x 4 kW (4 motores). Peso neto 6.520 kg y en operación 13.300 kg. Dimensiones: sin dato."),
 
-    # ------------------------------------------------------------------ intercambiador de tubo y carcasa (m2)
     _f("intercambiador", "minimo", "Sin dato (la página dice «Manufacturer: Not Specified»)", "Shell and Tube Heat Exchanger 7,85 sq ft (stock 8.BR-398.2)",
        7.85, "sq ft", "https://genemco.com/products/shell-and-tube-heat-exchanger-785-sq-ft", proveedor="genemco.com (equipo industrial, stock)",
        precio_texto="US$ 5.000 (antes US$ 5.500, «Save 9 %»)", precio_usd=5000.0, precio_puntual=0, usar_en_ajuste=0,
@@ -220,7 +217,6 @@ FILAS: list[dict] = [
        garantia_meses=12.0, confiabilidad_texto="Proveedor con auditoría SGS/BV y certificados ISO y SGS (la página). " + _SIN_MTBF,
        nota="Los 10 m2 salen solo del título: la ficha técnica no trae el área ni el modelo («heat exchanger»)."),
 
-    # ------------------------------------------------------------------ trituradora de tomate (t/h)
     _f("trituradora", "minimo", "Henan Topp Machinery Co., Ltd.", "TPP-PS1", 1.0, "t/h",
        "https://toppmachine.en.made-in-china.com/product/RdGaFCpOlNYk/China-Fruit-Vegetable-Tomato-Crusher-Crushing-Machine-Pineapple-Crusher.html",
        nombre_pagina="Fruit Vegetable Tomato Crusher Crushing Machine Pineapple Crusher", proveedor=MC, precio_texto="US$ 860,00 por equipo",
@@ -248,7 +244,6 @@ FILAS: list[dict] = [
        nota="Página contradictoria: capacidad «5-20TPH» en la ficha, «1-5 t/h» en la descripción y 10, 45 y 55 T/H en la tabla (con "
             "potencias de 37, 45 y 55 kW). Se toma 20 t/h; la potencia es la del FHJ-10."),
 
-    # ------------------------------------------------------------------ refinadora o despulpadora (t/h)
     _f("refinadora", "minimo", "Antler Automation Equipment (Suzhou) Co., Ltd.", "DJJ-1", 500.0, "kg/h",
        "https://antlermachine.en.made-in-china.com/product/htYULRcVVgWp/China-Fruit-Seed-Separation-Equipment-Automatic-Tomato-Pulp-Machine.html",
        nombre_pagina="Fruit Seed Separation Equipment Automatic Tomato Pulp Machine", proveedor=MC, precio_texto="US$ 4.000,00 por equipo",
@@ -271,7 +266,6 @@ FILAS: list[dict] = [
        alto_m=1.70, material="Acero inoxidable 304 en las partes en contacto", garantia_meses=24.0, plazo_entrega_semanas=3.0,
        confiabilidad_texto=_SIN_MTBF, nota="Peso: sin dato (solo el bruto de embalaje del modelo menor)."),
 
-    # ------------------------------------------------------------------ hot break (kW térmicos = t/h × 71,9 kW por t/h)
     _f("hot_break", "minimo", "Shanghai ChenFei Machinery Technology Co., Ltd.", "Customized (precalentador hot break, sin número de modelo)", 2.0, "t/h",
        "https://cfmachine.en.made-in-china.com/product/vygEdUkbMFhl/China-Tomato-Paste-Pre-Heater-Pre-heater-Equipment-Thermo-break-or-hot-break-.html",
        nombre_pagina="Tomato Paste Pre-Heater (Pre-heater Equipment, Thermo break or hot-break)", proveedor=MC,
@@ -283,7 +277,6 @@ FILAS: list[dict] = [
        material="Acero inoxidable", confiabilidad_texto="Usado, «excelente» y «completamente funcional» (el vendedor). " + _SIN_MTBF,
        nota="Capacidad, año, potencia y medidas: sin dato en la página."),
 
-    # ------------------------------------------------------------------ esterilizador tubular (kW térmicos = t/h × 44,5 kW por t/h)
     _f("esterilizador", "minimo", "Shanghai Benyoud Machinery Group Co., Ltd.", "TG-UHT-1.5", 1500.0, "L/h",
        "https://beyond-machinery.en.made-in-china.com/product/DCdQqlgcHxkE/China-tube-in-tube-sterilizer-for-tomato-paste-sterilizing.html",
        nombre_pagina="tube-in-tube sterilizer for tomato paste sterilizing", proveedor=MC,
@@ -308,7 +301,6 @@ FILAS: list[dict] = [
        garantia_meses=12.0, mtbf_h=439.2, mttr_h=0.5, confiabilidad_texto="Certificados CE e ISO 9001; «equipment stability relatively high» (proveedor). " + _SIN_FAB + _LIT_ESTER,
        nota="Potencia escrita como «9kw» bajo el rótulo «Power(W)»: dato dudoso."),
 
-    # ------------------------------------------------------------------ evaporador de múltiple efecto (kg/h de agua evaporada)
     _f("evaporador_multiefecto", "minimo", "Zhejiang Shuangzi Intelligent Equipment Co., Ltd.", "SJM2-800 (doble efecto)", 600.0, "kg/h",
        "https://zjshuangzi.en.made-in-china.com/product/AfCUhGJDqPkq/China-New-Arrivals-2024-Products-Falling-Film-Evaporators-Double-Effect-Evaporator-for-Tomato-Paste-Making-Machine.html",
        nombre_pagina="Falling Film Evaporators Double Effect Evaporator for Tomato Paste Making Machine", proveedor=MC,
@@ -329,7 +321,6 @@ FILAS: list[dict] = [
        confiabilidad_texto="Certificado CE; auditoría SGS (la página). " + _SIN_MTBF,
        nota="Vapor 12.000 kg/h (0,2 kg de vapor por kg evaporado). Plazo de 6 a 12 meses en temporada alta."),
 
-    # ------------------------------------------------------------------ evaporador MVR (kg/h)
     _f("evaporador_mvr", "minimo", "Qingdao Conqinphi Environmental Technology Group Co., Ltd.", "KJH-JUI-8410", 500.0, "kg/h",
        "https://mvrevaporator.en.made-in-china.com/product/KfHRDgUYvlre/China-Mvr-Evaporator-for-Fruit-Juice-Tomato-Paste-Concentrated.html",
        nombre_pagina="Mvr Evaporator for Fruit Juice Tomato Paste Concentrated", proveedor=MC,
@@ -339,7 +330,6 @@ FILAS: list[dict] = [
        nota="La página da «Processing Capacity ≥0.5 t/H», que no es evaporación: se usa como cota inferior de 500 kg/h. Potencia «690kw/H» con "
             "unidad ambigua, no se usa. Plazo de entrega 100 días. Faltan el tamaño medio y el máximo."),
 
-    # ------------------------------------------------------------------ lavado y selección (lavadora de burbujas de aire, t/h)
     _f("recepcion_seleccion", "minimo", "Zhengzhou Angtuo Machinery Equipment Co., Ltd.", "ATQP-2500", 500.0, "kg/h",
        "https://atmachine.en.made-in-china.com/product/HwDfqlrPnFUo/China-Air-Bubble-Washer-Tomato-Apple-Cleaning-Washer-Vegetable-Fruit-Washing-Machine.html",
        nombre_pagina="Air Bubble Washer Tomato Apple Cleaning Washer Vegetable Fruit Washing Machine", proveedor=MC,
@@ -365,7 +355,6 @@ FILAS: list[dict] = [
        material="Acero inoxidable 304", plazo_entrega_semanas=4.3, confiabilidad_texto=_SIN_MTBF,
        nota="La capacidad más grande de la ficha es 5.000 kg/h; potencia y medidas son las de la ficha básica."),
 
-    # ------------------------------------------------------------------ estanque pulmón de acero inoxidable (m3)
     _f("estanque_pulmon", "minimo", "Wenzhou Xusheng Machinery Industry and Trading Co., Ltd.", "TANK027 (300 L, camisa doble)", 300.0, "L",
        "https://xushengvalves.en.made-in-china.com/product/cnmUKweOETkN/China-Stainless-Steel-Sanitary-Steam-Electrical-Heating-and-Cooling-Double-Jacket-Storage-Tank.html",
        nombre_pagina="300L SS304 Food Grade Stainless Steel Sanitary Steam Heating and Water Cooling Double Jacketed Storage Mixing Tank",
@@ -387,14 +376,12 @@ FILAS: list[dict] = [
        garantia_meses=12.0, plazo_entrega_semanas=4.3, confiabilidad_texto=_SIN_MTBF,
        nota="Tamaño máximo del listado (5.000 L); la página dice que fabrica de 50 L a 20 t. Plazo de unos 30 días en cantidades grandes."),
 
-    # ------------------------------------------------------------------ llenadora aséptica (t/h)
     _f("llenadora_aseptica", "minimo", "Manzini", "F-20 (llenadora aséptica usada)", 10000.0, "L/h",
        "https://maquinariatomasguillen.com/en/products/fillers-dosers/aseptic/s-s-manzini-f20-aseptic-filler", proveedor="maquinariatomasguillen.com",
        precio_texto="«Request a quote»: sin precio publicado", largo_m=4.2, alto_m=4.3, material="Acero inoxidable",
        mtbf_h=132.0, mttr_h=1.0, confiabilidad_texto="Usada, «excelente condición» (el vendedor). " + _SIN_FAB + _LIT_LLEN,
        nota="Ancho y peso: sin dato (la página trae 0 como relleno). Faltan el tamaño medio y el máximo, y todos los precios."),
 
-    # ------------------------------------------------------------------ enfriamiento flash al vacío (t/h)
     _f("enfriamiento_flash", "minimo", "Wenzhou Longwan Wanyuan Food Machinery Factory", "WY-05 (desaireador al vacío, equipo afín)", 5.0, "t/h",
        "https://wanyuanqiye.en.made-in-china.com/product/HKZxYnXlaRhf/China-Fruit-Juice-Vacuum-Deaerator-Vacuum-Degasser.html",
        nombre_pagina="Fruit Juice Vacuum Deaerator Vacuum Degasser", proveedor=MC,
@@ -404,8 +391,6 @@ FILAS: list[dict] = [
        nota="Es un desaireador al vacío, no un enfriador flash: se guarda como equipo afín. La ficha da 5 t/h en la tabla y 500 L/h en la "
             "descripción (contradicción). Vacío de 6,4 a 8,7 x 10^4 Pa. Faltan los otros dos tamaños."),
 
-    # ------------------------------------------------------------------ ampliación del 16-11-2026 (fecha_consulta 2026-11-16)
-    # caldera a gas usada, tres precios puntuales de Revelation Machinery (no entran al ajuste: edades de 2021, 2005 y 1965)
     _f("caldera_gas", "adicional", "Fulton Steam Solutions, Inc.", "FC80 (caldera vertical a gas, 800.000 BTU/h)", 234.457, "kW",
        "https://revelationmachinery.com/product/fulton-fc80-gas-fired-vertical-steam-boiler-system-800000-btu-hr-100-psi-2021-build-ul-certified/",
        proveedor=RM, precio_texto="US$ 79.900 (la página escribe $79,900.00 sin nombrar la moneda; se lee como dólar)", precio_usd=79900.0,
@@ -429,7 +414,6 @@ FILAS: list[dict] = [
        confiabilidad_texto=_SIN_FAB + _LIT_CALD,
        nota="Usada, año 1965, tres pasos, a gas natural. Capacidad de la página 11.716.250 BTU/h (350 hp): x 0,000293071 = 3.433,74 kW; "
             "no da caudal de vapor. Precio de equipo de 61 años: no es comparable con uno nuevo y no entra al ajuste."),
-    # evaporador multiefecto usado de Revelation Machinery
     _f("evaporador_multiefecto", "adicional", "Buflovac / Hebeler", "12-04878 (doble efecto, película ascendente y descendente, 2017)",
        1877.8, "kg/h",
        "https://revelationmachinery.com/product/buflovac-hebeler-12-04878-double-effect-rising-falling-film-evaporator-system-2017-6500-lb-hr-316l-ss-food-protein-concentrator/",
@@ -451,7 +435,6 @@ FILAS: list[dict] = [
        nota="Capacidad de la línea: 150 t de tomate por 24 h y 1.000 kg/h de producto a 28-30 °Brix; la página no da la evaporación en "
             "kg/h, por eso la capacidad queda sin dato. Año 1998. El precio está en euros y no se convierte a dólares (sin tipo de cambio de la "
             "fecha), por eso no es precio puntual en US$."),
-    # evaporador MVR
     _f("evaporador_mvr", "adicional", "Zhejiang Shuangzi Intelligent Equipment Co., Ltd.",
        "Full-Automatic Fall Film Honey MVR Evaporation System (1000 L/H)", 1000.0, "L/h",
        "https://www.madeinchina.com/mall/show-Full-Automatic-Fall-Film-Honey-Mvr-Evaporation-System_288879.html",
@@ -464,7 +447,6 @@ FILAS: list[dict] = [
        nota="Capacidad 1000 L/h del nombre del modelo (a kg/h con densidad 1, Supuesto); la columna de evaporación de la ficha viene vacía. "
             "«25-35 kW para evaporar» sin unidad clara y «3000 kg» sin rótulo: no se usan. Es un sistema general: el título dice miel y la "
             "ficha no menciona tomate. Único punto con precio de este tipo: el ajuste usa el exponente de costeo.py."),
-    # esterilizador tubular
     _f("esterilizador", "adicional", "Suzhou Ellison Packing Machinery Co., Ltd.", "UHT (esterilizador tubular de 6.000 L/h)", 6000.0, "L/h",
        "https://www.madeinchina.com/mall/show-Stainless-Steel-Tubular-Sterilizer-Machine-Fruit-Juice-Pasteurized-Machine-Uht-Sterilizer-Equipment_978489.html",
        nombre_pagina="Stainless Steel Tubular Sterilizer Machine/ Fruit Juice Pasteurized Machine / Uht Sterilizer Equipment",
@@ -476,3 +458,23 @@ FILAS: list[dict] = [
             "más; esterilización a 95-105 °C por 30 s. Modelo «UHT» sin número. Garantía y plazo: sin dato. Único punto con precio de "
             "este tipo: el ajuste usa el exponente de costeo.py."),
 ]
+
+
+def unidad_tipo() -> dict[str, str]:
+    """Unidad de trabajo de la capacidad de cada tipo con equipos reales, desde cat_equipo; sin catálogo, UNIDAD_TIPO del código."""
+    return _CAT.catalogo("cat_equipo", _AD.unidad_tipo_referencia, lambda: UNIDAD_TIPO)
+
+
+def nombre_tipo() -> dict[str, str]:
+    """Nombre del equipo de referencia de cada tipo con equipos reales, desde cat_equipo; sin catálogo, NOMBRE_TIPO del código."""
+    return _CAT.catalogo("cat_equipo", _AD.nombre_tipo_referencia, lambda: NOMBRE_TIPO)
+
+
+def clave_costeo() -> dict[str, str]:
+    """Clave de costeo de cada tipo con equipos reales, desde cat_equipo; sin catálogo, CLAVE_COSTEO del código."""
+    return _CAT.catalogo("cat_equipo", _AD.clave_costeo_referencia, lambda: CLAVE_COSTEO)
+
+
+def filas() -> list[dict]:
+    """Equipos reales consultados en internet, desde cat_equipo_referencia; sin catálogo, FILAS del código."""
+    return _CAT.catalogo("cat_equipo_referencia", _AD.datos_referencia, lambda: FILAS)

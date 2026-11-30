@@ -1,31 +1,32 @@
-"""Pantalla Planta real: selección de equipos comerciales (PAT 135, tarea T14, 05-11-2026; PAT 136, tarea T23, 13-11-2026).
+# Título: Pantalla Planta real
+"""Pantalla Planta real: selección de equipos comerciales.
 
 Paso 2 a 4 del proceso iterativo del profesor Torres (correo del 04-11-2026): después del diseño teórico se eligen equipos
 comerciales (un equipo más grande o varios en paralelo que sumen al menos la capacidad), cada uno con su MTBF y MTTR; con la
 disponibilidad resultante se vuelve al flujo para la teoría de restricciones y el costo de ineficiencia, que se compara con el costo
 de una redundancia. Motor: pat_sim/motor/seleccion.py; catálogo: tabla catalogo_comercial del mantenedor.
-PAT 136, T23 (punto 10b de los comentarios del 13-11-2026): es la segunda de las tres pantallas de construcción (Planta ficticia =
+T23 (punto 10b de los comentarios del 13-11-2026): es la segunda de las tres pantallas de construcción (Planta ficticia =
 Diseño, Planta real = esta, Equipos auxiliares). Para cada equipo se buscan fichas de máquinas reales con Tavily (motor/fichas.py,
 guardadas en la base con su precio y su URL) o, sin clave o sin red, se usa el catálogo Supuesto de 99 modelos; se muestran las
 fichas y se comparan combinaciones (una máquina grande contra varias chicas) en costo, disponibilidad k de n, espacio y energía.
 Claves de widgets con prefijo «sel_».
-PAT 138 (13-11-2026): arriba de las tablas, el mismo lienzo de la Planta ficticia con la selección comercial de cada equipo
+arriba de las tablas, el mismo lienzo de la Planta ficticia con la selección comercial de cada equipo
 (ui/lienzo.mostrar_vista, vista «real», clave sel_lienzo, solo lectura).
-PAT 139 (punto 6 de los comentarios del profesor Torres del 14-11-2026): elección en vivo. Arriba, el estado de Tavily, la disponibilidad
+elección en vivo. Arriba, el estado de Tavily, la disponibilidad
 del sistema A_sist, la capacidad y el costo total C de la planta, y los botones «Generar automáticamente» (aplica la de menor C en cada etapa),
 «Deshacer» y «Quitar las elecciones». En el lienzo, a la izquierda, los candidatos reales de cada etapa (motor/costo_total.py,
 candidatos_etapa, ordenados por C) se arrastran y se sueltan sobre su etapa; los equipos se pueden mover y Ctrl+Z deshace. Debajo, el
 mismo panel en Streamlit (etapa y candidato, se aplica al tiro). La pila de deshacer es la de la Planta ficticia (motor/eleccion_viva.py).
-Lo de PAT 135 y 136 (fichas, combinaciones, teoría de restricciones y redundancia) sigue en «Análisis detallado»."""
+Lo 136 (fichas, combinaciones, teoría de restricciones y redundancia) sigue en «Análisis detallado»."""
 from __future__ import annotations
 import streamlit as st
 from pat_sim.motor import seleccion as S, fichas as FI, costos, costo_total as CT, eleccion_viva as EV, tres_opciones as T3
 from pat_sim.datos import mantenedor as M, precios_web as PW, genericos as GE
 from . import comun as C, lienzo as LV, eleccion_comun as EC
-from . import validacion as VAL     # PAT 143: validador del diseño y botón «Pista»
+from . import validacion as VAL
 
 AYUDA = """
-**Elección en vivo (PAT 139).** Cada etapa de la planta ficticia tiene su lista de candidatos reales (fabricante, modelo, unidades en
+**Elección en vivo.** Cada etapa de la planta ficticia tiene su lista de candidatos reales (fabricante, modelo, unidades en
 paralelo n, origen Tavily, Respaldo o Williams) con su costo anual total C = C_inv + C_op + C_inef, su disponibilidad A, la eficiencia η
 en operación y la fuente. La planta real se arma de uno en uno y arriba se recalculan al tiro A_sist, la capacidad y el C total.
 «Generar automáticamente» pone en todas las etapas la opción de menor C (un criterio entre varios, no un juicio sobre las demás). Cómo
@@ -72,6 +73,7 @@ el equipo de la planta (Supuesto declarado más abajo).
 
 
 def _catalogo():
+    """Catálogo comercial de la base de datos o, si no se puede leer, su catálogo semilla."""
     try:
         return M.catalogo_comercial(C.obtener_bd())
     except Exception:
@@ -79,6 +81,7 @@ def _catalogo():
 
 
 def _desafio(pl):
+    """Desafío vigente con precios: el de la sesión o el que guarda la planta; None si no hay."""
     d = st.session_state.get("desafio")
     if isinstance(d, dict) and d.get("precios"):
         return d
@@ -87,10 +90,12 @@ def _desafio(pl):
 
 
 def _cap(v, u):
+    """Texto de una capacidad con su unidad: un decimal bajo 100 y ninguno desde 100."""
     return f"{C.fmt(v, 1 if v < 100 else 0)} {u}"
 
 
 def _grafico(L):
+    """Dibuja como barras la capacidad efectiva esperada de cada etapa de la línea, resalta el cuello de botella y marca la producción planificada si existe."""
     filas = [dict(Etapa=f["equipo"], Orden=i, Capacidad=f["efectiva_producto"], Tipo="Cuello de botella" if f["cuello"] else "Etapa")
              for i, f in enumerate(L["etapas"])]
     capas = [{"mark": {"type": "bar", "tooltip": True},
@@ -112,9 +117,8 @@ def _grafico(L):
                    "En rojo, el cuello de botella con la capacidad efectiva (instalada × disponibilidad).")
 
 
-
-# ---------------------------------------------------------------- PAT 136, T23: fichas de máquinas
 def _genericos():
+    """Datos genéricos de la base de datos; None si no se pueden leer."""
     try:
         return GE.genericos(C.obtener_bd())
     except Exception:
@@ -122,10 +126,12 @@ def _genericos():
 
 
 def _clave_ficha(f: dict) -> str:
+    """Clave de una ficha de equipo: su URL más su modelo o, si no tiene, su nombre."""
     return (f.get("url") or "") + "|" + str(FI.valor(f, "modelo") or FI.valor(f, "nombre") or "")
 
 
 def _etiqueta_ficha(f: dict) -> str:
+    """Etiqueta legible de una ficha: fabricante, modelo o nombre (hasta 60 caracteres) y sitio de origen."""
     fab = FI.valor(f, "fabricante")
     nom = str(FI.valor(f, "modelo") or FI.valor(f, "nombre") or "sin nombre")[:60]
     host = (f.get("url") or "").split("//")[-1].split("/")[0]
@@ -148,6 +154,7 @@ def _pool(rubro: str, req: dict) -> list[dict]:
 
 
 def _usadas(rubro: str, req: dict, pool: list[dict]) -> list[dict]:
+    """Fichas del conjunto que el usuario dejó marcadas para ese equipo; todas si no hay selección."""
     claves = [_clave_ficha(f) for f in pool]
     sel = st.session_state.get(f"sel_usar_{rubro}_{req['equipo']}")
     if sel is None:
@@ -172,7 +179,7 @@ def _filas_fichas(rubro: str, reqs: list[dict], dolar: float) -> tuple[dict, set
 def _buscar(pl, req: dict, clave: str, dolar: float) -> None:
     """Busca fichas con Tavily, las guarda en la base (con su precio) y deja las marcadas para la comparación."""
     ss = st.session_state
-    with C.cargando(C.TXT_BUSCANDO_FICHAS):             # PAT 140: círculo que gira con el motivo
+    with C.cargando(C.TXT_BUSCANDO_FICHAS):
         r = FI.buscar_fichas(req["tipo"], req["requerida"], req["unidad"], clave, nombre=req["nombre"], dolar=dolar)
     for a in r["avisos"]:
         st.warning(a)
@@ -244,11 +251,12 @@ def _bloque_fichas(pl, reqs: list[dict], E: dict) -> dict | None:
 
 
 def _txt(v, d=1, u=""):
+    """Texto de un valor con d decimales y su unidad; «sin dato» si es None."""
     return "sin dato" if v is None else (C.fmt(v, d) + (" " + u if u else ""))
 
 
 def _comparacion(pl, req: dict, filas: list[dict], P: dict, E: dict) -> None:
-    """Combinaciones de máquinas del equipo en estudio: tabla, una grande contra varias chicas y aplicar (PAT 139b: sin recomendación)."""
+    """Combinaciones de máquinas del equipo en estudio: tabla, una grande contra varias chicas y aplicar."""
     st.markdown(f"#### Combinaciones de máquinas para {req['equipo']} · {req['nombre']}")
     a, b, c = st.columns(3)
     amax = a.number_input("Área máxima de planta (m², 0 = sin límite)", 0.0, 1e6, 0.0, 10.0, key=f"sel_area_max_{pl.rubro}")
@@ -301,10 +309,7 @@ def _comparacion(pl, req: dict, filas: list[dict], P: dict, E: dict) -> None:
               help="Se aplica con un paso de «Deshacer», como una elección en el lienzo.")
 
 
-
-
-# ---------------------------------------------------------------- PAT 139 (punto 6): elección en vivo
-AYUDA_LIENZO = ("- A la izquierda del lienzo están las 3 opciones de instalación de cada etapa (PAT 140 c): 3 números de unidades n distintos, "
+AYUDA_LIENZO = ("- A la izquierda del lienzo están las 3 opciones de instalación de cada etapa: 3 números de unidades n distintos, "
                 "para cada n la de menor C y de esas las 3 de menor C, con el equipo real más cercano a la capacidad por unidad o, si no hay, la "
                 "estimación de Williams. Cada una muestra C_inv, C_op, C_inef, C, A, η en operación y origen; se ordenan por la columna que elija, "
                 "sin marcar ninguna. Arrástrela al lienzo: su etapa queda marcada con un borde punteado verde y las del mismo tipo con capacidad "
@@ -322,6 +327,7 @@ AYUDA_LIENZO = ("- A la izquierda del lienzo están las 3 opciones de instalaci�
 
 
 def _firma(pl, E: dict, en_linea: bool):
+    """Firma de los requerimientos de equipos, la economía y el estado en línea, para detectar si hay que recalcular; devuelve (firma, requerimientos)."""
     reqs = S.requerimientos(pl)
     f = (pl.rubro, tuple((r["equipo"], r["tipo"], round(r["requerida"], 6), r["unidad"], round(r["carga_t_h"], 6)) for r in reqs),
          tuple(sorted((k, str(v)) for k, v in (E or {}).items())), bool(en_linea))
@@ -330,7 +336,7 @@ def _firma(pl, E: dict, en_linea: bool):
 
 def _cache_candidatos(pl, en_linea: bool) -> tuple[dict, list[str], dict]:
     """(candidatos, avisos, tres) de cada etapa, guardados en la sesión mientras la planta pida lo mismo: así Tavily no se consulta en
-    cada clic. PAT 140 c: los candidatos son los de costo_total más las divisiones en 1, 2 y 3 unidades (motor/tres_opciones.py) y
+    cada clic. los candidatos son los de costo_total más las divisiones en 1, 2 y 3 unidades (motor/tres_opciones.py) y
     «tres» son las 3 opciones de distinto n de cada etapa."""
     ss = st.session_state
     E = dict(ss.get("economia") or {})
@@ -338,11 +344,11 @@ def _cache_candidatos(pl, en_linea: bool) -> tuple[dict, list[str], dict]:
     cache = ss.setdefault("sel_cand_cache", {})
     if firma not in cache or len(cache[firma]) < 3:
         cands, avisos, tres = {}, [], {}
-        with C.cargando(C.TXT_BUSCANDO_EQUIPOS if en_linea else C.TXT_BUSCANDO_RESPALDO):    # PAT 140: círculo que gira con el motivo
+        with C.cargando(C.TXT_BUSCANDO_EQUIPOS if en_linea else C.TXT_BUSCANDO_RESPALDO):
             for r in reqs:
                 try:
                     res = T3.candidatos_tres(pl, r["equipo"], E, en_linea)
-                except Exception as e:                      # una etapa mala no bota la pantalla
+                except Exception as e:
                     res = dict(candidatos=[], tres=[], avisos=[f"no se pudieron calcular los candidatos ({e})."])
                 cands[r["equipo"]] = res["candidatos"]
                 tres[r["equipo"]] = res.get("tres") or []
@@ -359,66 +365,57 @@ def _candidatos(pl, en_linea: bool) -> tuple[dict, list[str]]:
 
 
 def _tres(pl, en_linea: bool) -> dict:
-    """PAT 140 c: las 3 opciones de distinto n de cada etapa."""
+    """Las 3 opciones de distinto n de cada etapa."""
     return _cache_candidatos(pl, en_linea)[2]
 
 
 def _fichas(pl, tres: dict) -> dict:
-    """PAT 140 c: ficha comparativa de las 3 opciones de cada etapa (resultados con la planta tal como está ahora)."""
+    """Ficha comparativa de las 3 opciones de cada etapa (resultados con la planta tal como está ahora)."""
     reqs = {r["equipo"]: r for r in S.requerimientos(pl)}
     tr = T3.restricciones(pl)
     out = {}
     for eid, ops in (tres or {}).items():
         try:
             out[eid] = T3.ficha_etapa(pl, eid, ops, reqs.get(eid), tr)
-        except Exception:                                    # una ficha mala no bota la pantalla
+        except Exception:
             out[eid] = None
     return out
 
 
 def _cb_elegir(c: dict):
-    pl = C.planta()
-    r = EV.aplicar_candidato(pl, EC.historial(pl), c)
-    C.marcar_cambio(); EC.anotar("sel", r)
+    """Aplica a la planta el candidato elegido, con historial para deshacer, y anota el resultado."""
+    EC.cb_elegir(EV, "sel", c)
 
 
 def _cb_generar():
-    pl = C.planta()
-    r = EV.generar_automaticamente(pl, EC.historial(pl), st.session_state.get("sel_cands_vigentes") or {})
-    C.marcar_cambio(); EC.anotar("sel", r)
+    """Elige automáticamente los equipos de la planta entre los candidatos vigentes y anota el resultado."""
+    EC.cb_generar(EV, "sel", st.session_state.get("sel_cands_vigentes") or {})
 
 
 def _cb_deshacer():
+    """Deshace el último cambio de la elección de equipos y anota el resultado."""
     EC.anotar("sel", EC.deshacer(C.planta(), EV.deshacer))
 
 
 def _cb_quitar():
-    pl = C.planta()
-    r = EV.quitar_todo(pl, EC.historial(pl))
-    C.marcar_cambio(); EC.anotar("sel", r)
+    """Quita todos los equipos elegidos de la planta y anota el resultado."""
+    EC.cb_quitar(EV, "sel")
 
 
 def _cb_elegir_select(eid: str):
-    ss = st.session_state
-    cid = ss.get(f"sel_viva_{eid}")
-    pl = C.planta()
-    if not cid:
-        r = EV.con_historial(pl, EC.historial(pl), f"quitar el equipo elegido en {eid}", lambda p: S.quitar(p, [eid]))
-        r["mensaje"] = f"{eid}: sin equipo elegido." if r["cambio"] else None
-        C.marcar_cambio(); EC.anotar("sel", r)
-        return
-    c = EV.buscar_candidato(ss.get("sel_cands_vigentes") or {}, cid)
-    if c is not None:
-        _cb_elegir(c)
+    """Aplica la elección del selector de un equipo: si queda vacío quita el equipo elegido; si no, aplica el candidato elegido."""
+    EC.cb_elegir_select(EV, "sel", eid, st.session_state.get("sel_cands_vigentes") or {}, f"quitar el equipo elegido en {eid}",
+                        lambda p: S.quitar(p, [eid]))
 
 
 def _prec():
-    """PAT 143: tabla de precedencia de la Planta ficticia, para que el validador revise también esa pantalla."""
+    """Tabla de precedencia de la Planta ficticia, para que el validador revise también esa pantalla."""
     from . import p_diseno as PD
     return PD._precedencia()
 
 
 def mostrar():
+    """Dibuja la pestaña Planta real: elección de equipos reales por costo total, con un análisis detallado desplegable."""
     pl = C.planta()
     st.subheader("Planta real: elección de equipos reales por costo total")
     st.caption("Segunda pantalla de construcción: Planta ficticia (Diseño), Planta real (esta pantalla) y Equipos auxiliares.")
@@ -428,38 +425,39 @@ def mostrar():
     if hay:
         with st.expander("Análisis detallado: fichas de Tavily, combinaciones, teoría de restricciones y redundancia"):
             _seleccion(pl)
-    VAL.redibujar_si_cambio("real")          # PAT 143: la franja del proceso se pone al día si cambió el bloqueo
+    VAL.redibujar_si_cambio("real")
 
 
-def _vivo(pl) -> bool:
-    """Estado de Tavily, indicadores, botones, lienzo con los candidatos y panel de elección. Devuelve True si hay etapas."""
+def _preparar_vivo(pl):
+    """Estado de Tavily, resolución de la planta y candidatos vigentes; devuelve (estado, historial, candidatos, avisos) o None si no hay nada que elegir."""
     ss = st.session_state
     EC.mostrar_aviso("sel")
     t = EC.mostrar_estado_tavily()
     if not pl.equipos:
         st.info("La planta está vacía: arme la planta en Planta ficticia (Diseño) y vuelva aquí para elegir sus equipos reales.")
-        return False                 # PAT 140 d: sin lienzo vacío, que repetía «La planta está vacía»
+        return None
     EC.resolver_si_hace_falta(pl)
-    if not pl.resuelta:                   # PAT 143: si la Planta ficticia tiene errores, la advertencia lo explica
+    if not pl.resuelta:
         res = VAL.revisar("real", precedencia=_prec())
         VAL.panel("real", res)
         if not res["errores"]:
             C.exigir_resuelta()
-        return False
+        return None
     hist = EC.historial(pl)
     cands, avisos = _candidatos(pl, t["en_linea"])
-    # PAT 143: conexión libre (un candidato se aplica aunque no calce en la etapa donde se suelta; lo marca el validador)
     if EC.procesar_eventos(pl, "sel_lienzo", lambda ev: EV.procesar_evento(pl, hist, ev, cands, dict(ss.get("economia") or {}), libre=True)):
         if not C.exigir_resuelta():
-            return False
-        cands, avisos = _candidatos(pl, t["en_linea"])          # deshacer pudo devolver otra planta
+            return None
+        cands, avisos = _candidatos(pl, t["en_linea"])
     ss["sel_cands_vigentes"] = cands
     if not cands:
         st.info("La planta no tiene etapas con capacidad que elegir. Agregue equipos en Diseño y resuelva la planta; después vuelva aquí.")
-        return False
+        return None
+    return t, hist, cands, avisos
 
-    # ------------------------------------------------ botones e indicadores (se recalculan con cada elección)
-    h = hist.resumen()
+
+def _barra_acciones(h: dict) -> None:
+    """Botones de generar, deshacer y quitar las elecciones, con el último cambio y los pasos para deshacer."""
     b1, b2, b3, b4 = st.columns([1.3, 1, 1.1, 2.2])
     b1.button("Generar automáticamente", type="primary", key="sel_generar", on_click=_cb_generar,
               help="Aplica en cada etapa el candidato de menor costo anual total C (un solo paso de «Deshacer»). Es un criterio de "
@@ -468,6 +466,11 @@ def _vivo(pl) -> bool:
               help=(f"Deshace: {h['etiqueta_deshacer']} ({h['deshacer']} pasos guardados)." if h["deshacer"] else "No hay cambios que deshacer."))
     b3.button("Quitar las elecciones", key="sel_quitar_todo", on_click=_cb_quitar, help="La planta vuelve a los equipos teóricos (se puede deshacer).")
     b4.caption((f"Último cambio: {h['etiqueta_deshacer']}. " if h["deshacer"] else "") + f"{h['deshacer']} pasos para deshacer.")
+
+
+def _indicadores_planta(pl, cands: dict) -> dict:
+    """Indicadores de la planta real armada (etapas elegidas, disponibilidad, capacidad y costo total); devuelve el estado de la planta."""
+    ss = st.session_state
     try:
         plan = S.parametros(pl, dict(ss.get("economia") or {}))["plan"]
     except Exception:
@@ -484,13 +487,16 @@ def _vivo(pl) -> bool:
                          + "Capacidad en t/h de producto (instalada × disponibilidad, teoría de restricciones)."))
     else:
         st.caption("Todavía no hay equipos elegidos: arrastre un candidato al lienzo o use «Generar automáticamente».")
+    return est
 
-    # ------------------------------------------------ lienzo con la lista de candidatos para arrastrar
-    # PAT 140 c: en el lienzo, las 3 opciones de distinto n de cada etapa y su ficha comparativa (al pinchar la etapa)
+
+def _lienzo_candidatos(pl, h: dict, est: dict, cands: dict, t: dict):
+    """Revisa la planta, arma los objetivos con sus candidatos y dibuja el lienzo de elección; devuelve las tres mejores opciones y las fichas."""
+    ss = st.session_state
     tres = _tres(pl, t["en_linea"])
     fichas = _fichas(pl, tres)
     objetivos = []
-    tipos = {r["equipo"]: f"{r.get('tipo_catalogo')}|{r.get('unidad')}" for r in S.requerimientos(pl)}   # PAT 140 g: misma clase = mismo tipo
+    tipos = {r["equipo"]: f"{r.get('tipo_catalogo')}|{r.get('unidad')}" for r in S.requerimientos(pl)}
     for f in est["filas"]:
         cs = cands.get(f["equipo"]) or []
         tr = tres.get(f["equipo"]) or cs[:3]
@@ -500,13 +506,17 @@ def _vivo(pl) -> bool:
                               dianas=[f["equipo"]], elegido=(f["elegido"] or {}).get("id"),
                               etq_elegido=(f["elegido"] or {}).get("etiqueta") or "", n_todos=len(cs),
                               candidatos=[EC.para_lienzo(c) for c in tr], comparacion=EC.para_lienzo_ficha(fichas.get(f["equipo"]))))
-    res = VAL.revisar("real", precedencia=_prec())          # PAT 143: advertencia que no deja avanzar y botón «Pista»
+    res = VAL.revisar("real", precedencia=_prec())
     VAL.panel("real", res, avisos=True)
     LV.mostrar_eleccion("real", "sel_lienzo", dict(modo="real", titulo="Candidatos reales", objetivos=objetivos, moneda="US$/año"),
                         int(ss.get("sel_lienzo_seq", 0)), ss.get("sel_lienzo_mensajes", []), h, libre=True, validacion=res)
     C.ayuda(AYUDA_LIENZO)
+    return tres, fichas
 
-    # ------------------------------------------------ el mismo panel en Streamlit (sin arrastrar)
+
+def _elegir_por_etapa(est: dict, cands: dict, tres: dict, fichas: dict) -> None:
+    """Sección Elegir por etapa: selector de etapa y de candidato, comparativa de fichas y tabla de todas las opciones."""
+    ss = st.session_state
     st.markdown("#### Elegir por etapa")
     ids = [f["equipo"] for f in est["filas"]]
     nombre = {f["equipo"]: f"{f['equipo']} · {f['nombre']}" for f in est["filas"]}
@@ -519,7 +529,6 @@ def _vivo(pl) -> bool:
                         help="Ordena la lista; ninguna posición significa que el candidato convenga más. Compare los valores y decida.")
     cs = EC.ordenar(cands.get(eid) or [], orden)
     el_id = (fila["elegido"] or {}).get("id")
-    # PAT 140 d: la comparación de las 3 opciones vive solo en la ficha (lienzo o este botón), sin repetir la tabla en la página
     if fichas.get(eid) and tres.get(eid):
         EC.boton_ficha("sel_ficha", eid, nombre.get(eid, eid),
                        lambda ka: EC.mostrar_comparativa(fichas.get(eid), tres.get(eid) or [], el_id, _cb_elegir, "sel_cmp",
@@ -527,7 +536,7 @@ def _vivo(pl) -> bool:
                                                          "la tabla «Todas las opciones» de la página", ka))
     st.markdown(f"##### Todas las opciones de {eid} ({len(cs)})")
     k = f"sel_viva_{eid}"
-    ss[k] = (fila["elegido"] or {}).get("id") or ""            # muestra lo aplicado (también después de deshacer)
+    ss[k] = (fila["elegido"] or {}).get("id") or ""
     etq = {c["id"]: f"{c['etiqueta']} · C = {C.fmt(c['C'], 0)} US$/año · A {C.pct(c.get('A'), 2)}" for c in cs}
     b.selectbox(f"Candidato para {eid} (se aplica al tiro)", [""] + [c["id"] for c in cs], key=k, on_change=_cb_elegir_select, args=(eid,),
                 format_func=lambda x: "(sin elegir)" if not x else etq.get(x, x))
@@ -537,6 +546,9 @@ def _vivo(pl) -> bool:
     if cs:
         st.caption(C.esc(f"Requiere {_cap(fila['requerida'], fila['unidad'])}."))
 
+
+def _planta_armada(est: dict, avisos: list) -> None:
+    """Tabla de la planta real armada con el equipo elegido por etapa y el desplegable de avisos de los candidatos."""
     st.markdown("#### Planta real armada")
     C.mostrar_tabla([dict(eq=f"{f['equipo']} · {f['nombre']}", req=_cap(f["requerida"], f["unidad"]) if f["requerida"] else "",
                           el=(f["elegido"] or {}).get("etiqueta") or "(sin elegir)", fab=(f["elegido"] or {}).get("fabricante") or "",
@@ -550,11 +562,25 @@ def _vivo(pl) -> bool:
         with st.expander(f"Avisos de los candidatos ({len(avisos)})"):
             for x in avisos[:40]:
                 st.caption(C.esc(x))
+
+
+def _vivo(pl) -> bool:
+    """Estado de Tavily, indicadores, botones, lienzo con los candidatos y panel de elección. Devuelve True si hay etapas."""
+    prep = _preparar_vivo(pl)
+    if prep is None:
+        return False
+    t, hist, cands, avisos = prep
+    h = hist.resumen()
+    _barra_acciones(h)
+    est = _indicadores_planta(pl, cands)
+    tres, fichas = _lienzo_candidatos(pl, h, est, cands, t)
+    _elegir_por_etapa(est, cands, tres, fichas)
+    _planta_armada(est, avisos)
     return True
 
 
 def _seleccion(pl):
-    """Análisis detallado de PAT 135 y 136 con la elección vigente (la aplicada o, si la etapa no tiene, la de menor costo anual total)."""
+    """Análisis detallado 136 con la elección vigente (la aplicada o, si la etapa no tiene, la de menor costo anual total)."""
     ss = st.session_state
     if not C.exigir_resuelta():
         return
@@ -574,7 +600,7 @@ def _seleccion(pl):
                                 help="Costo instalado / costo del equipo: 1/0,40, Danish Energy Agency (2026), hoja 2.a (Supuesto de motor/costos.py).")
     E["margen"] = float(mg)
     catalogo = _catalogo()
-    req_sel = _bloque_fichas(pl, reqs, E)                                   # PAT 136, T23: fichas de máquinas reales
+    req_sel = _bloque_fichas(pl, reqs, E)
     f_fichas, solo, _malas = _filas_fichas(pl.rubro, reqs, float(E.get("dolar", costos.DOLAR)))
     r = S.seleccionar(pl, catalogo, E, des, f_inst=float(f_inst), fichas=f_fichas, solo_fichas=solo)
     P = r["parametros"]
@@ -590,7 +616,6 @@ def _seleccion(pl):
         st.warning("El catálogo comercial no tiene modelos para estos equipos. Agréguelos en el Mantenedor (pestaña Catálogo comercial).")
         return
 
-    # ------------------------------------------------ elección vigente por equipo (PAT 139: se elige arriba, en vivo)
     st.markdown("#### Alternativas del catálogo con la elección vigente")
     elegidas = {e["equipo"]: (S.elegida_actual(e) or e["recomendada"] or e["alternativas"][0]) for e in etapas}
     filas = []
@@ -619,9 +644,7 @@ def _seleccion(pl):
                              ("ce", "Capacidad efectiva (t/h de carga)", "num", 2), ("pu", "Precio por unidad (US$)", "mm", 0),
                              ("an", "Anualidad (M$/año)", "mm", 1), ("inef", "Ineficiencia (M$/año)", "mm", 1),
                              ("tot", "Costo anual total (M$/año)", "mm", 1)])
-        # PAT 140 g (pedido de Jaime, 17-11-2026): sin la línea «Fuentes del catálogo … MTBF y MTTR …» bajo las alternativas
 
-    # ------------------------------------------------ teoría de restricciones con la capacidad efectiva
     st.markdown("#### Teoría de restricciones con la capacidad efectiva")
     L = S.analizar_linea([elegidas[e["equipo"]] for e in etapas], P["plan"])
     m1, m2, m3, m4 = st.columns(4)
@@ -636,7 +659,6 @@ def _seleccion(pl):
                      ("ef", "Efectiva esperada (t/h de producto)", "num", 2), ("ae", "Disponibilidad de la etapa", "pct", 2),
                      ("u", "Utilización con la demanda", "pct", 1), ("c", "Cuello de botella", "cen", 0)])
 
-    # ------------------------------------------------ ineficiencia contra redundancia
     st.markdown("#### Costo de ineficiencia contra costo de redundancia")
     filas = []
     for e in etapas:

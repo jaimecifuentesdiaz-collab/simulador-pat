@@ -1,4 +1,5 @@
-"""Modo dinámico simplificado (PAT 133, mejora 20): integración explícita (Euler hacia adelante) con paso de tiempo declarado.
+# Título: Modo dinámico simplificado
+"""Modo dinámico simplificado: integración explícita (Euler hacia adelante) con paso de tiempo declarado.
 
 1) Arranque y parada del calentamiento que es el sumidero del mapa: el hot break en el tomate y el aire de secado en la
    biomasa. Se modela como un sistema de primer orden con la masa térmica del equipo (Supuesto declarado):
@@ -18,13 +19,12 @@ Unidades: tiempo en minutos en las series, energía en kWh, potencia en kW, hume
 from __future__ import annotations
 import math
 from .propiedades import latente
+from ..datos import catalogos as _CAT, catalogos_adaptadores_etapa4a as _AD4
 
-# PAT 133: calor específico del acero (Incropera et al., 2007, Tabla A.1, a 300 K)
-CP_ACERO_INOX = 0.477      # kJ/kg·K, acero inoxidable AISI 304
-CP_ACERO_CARBONO = 0.434   # kJ/kg·K, acero al carbono simple
+CP_ACERO_INOX = 0.477
+CP_ACERO_CARBONO = 0.434
 FUENTE_ACERO = "Incropera et al. (2007, Tabla A.1, 300 K): AISI 304, 477 J/kg·K; acero al carbono simple, 434 J/kg·K"
 
-# Supuestos declarados de cada rubro (no hay placa de los equipos ni visita a la planta)
 SUPUESTOS = {
     "tomate": dict(
         masa_acero_t=12.0, cp_acero=CP_ACERO_INOX, residencia_min=3.0, tau_fuentes_min=15.0, ganancia=4.0, sobrecapacidad=1.25,
@@ -47,11 +47,23 @@ SUPUESTOS = {
 }
 
 
+def supuestos_por_rubro() -> dict[str, dict]:
+    """SUPUESTOS desde cat_parametro_defecto (ámbito dinamico, tomate y biomasa); sin catálogo, la constante del código."""
+    return _CAT.catalogo(_AD4.TABLA_PARTIDA, _AD4.supuestos_dinamicos, lambda: SUPUESTOS)
+
+
+def supuestos_cargas() -> dict:
+    """SUPUESTOS_CARGAS del secado por cargas desde cat_parametro_defecto (ámbito dinamico, dueño cargas); sin catálogo, la constante."""
+    return _CAT.catalogo(_AD4.TABLA_PARTIDA, _AD4.supuestos_de_cargas, lambda: SUPUESTOS_CARGAS)
+
+
 def supuestos(pl) -> dict:
-    return dict(SUPUESTOS["tomate" if pl.rubro == "tomate" else "biomasa"])
+    """Copia del diccionario de supuestos del modo dinámico para el rubro de la planta: el de tomate o, en cualquier otro caso, el de biomasa."""
+    return dict(supuestos_por_rubro()["tomate" if pl.rubro == "tomate" else "biomasa"])
 
 
 def _sumidero(pl, r: dict | None):
+    """Resumen de la planta (calculado si no se entrega r) y su sumidero de calor; levanta ValueError si la planta no tiene sumidero."""
     if r is None:
         from .resumen import resumen_planta
         r = resumen_planta(pl)
@@ -107,7 +119,7 @@ def arranque_parada(pl, r: dict | None = None, dt_s: float | None = None, t_para
     K = float(s["CP"]); T0 = float(s["T_in"]); Tsp = float(s["T_out"])
     C = sp["masa_acero_t"] * 1000 * sp["cp_acero"] + K * sp["residencia_min"] * 60
     tau = C / K
-    dt = float(dt_s) if dt_s else tau / (1 + sp["ganancia"]) / 100           # paso declarado: 1 % de la constante de lazo cerrado
+    dt = float(dt_s) if dt_s else tau / (1 + sp["ganancia"]) / 100
     tp = float(t_parada_min) * 60 if t_parada_min is not None else max(12 * tau, 8 * sp["tau_fuentes_min"] * 60)
     tf = float(t_fin_min) * 60 if t_fin_min is not None else tp + 8 * tau
     if tp > tf:
@@ -115,7 +127,6 @@ def arranque_parada(pl, r: dict | None = None, dt_s: float | None = None, t_para
     Qcasc = float(r.get("cascada") or 0.0)
     o = primer_orden(C, K, T0, Tsp, dt, tp, tf, sp["ganancia"], sp["sobrecapacidad"], Qcasc, sp["tau_fuentes_min"] * 60)
     S = o["series"]; Ei = o["integrales_kJ"]
-    # tiempo para llegar al 95 % del cambio de temperatura
     i95 = next((i for i, y in enumerate(S["y"]) if y >= 0.95 and S["t"][i] < tp), None)
     t95 = S["t"][i95] if i95 is not None else None
     a95 = sum(S["Q"][i] for i in range(i95)) * dt if i95 else 0.0
@@ -140,12 +151,13 @@ def arranque_parada(pl, r: dict | None = None, dt_s: float | None = None, t_para
     )
 
 
-# ------------------------------------------------------------------------------------------------ secado por cargas
 def bs(M_bh: float) -> float:
+    """Convierte la humedad en base húmeda M_bh en humedad en base seca."""
     return M_bh / (1 - M_bh)
 
 
 def bh(X_bs: float) -> float:
+    """Convierte la humedad en base seca X_bs en humedad en base húmeda."""
     return X_bs / (1 + X_bs)
 
 
@@ -162,11 +174,12 @@ def secado_cargas(X0: float, Xf: float, Xc: float, Xe: float, Nc: float, dt_h: f
     if Xc < X0 and dt_h * Nc / (Xc - Xe) >= 1.0:
         raise ValueError("Paso de tiempo demasiado grande para el periodo decreciente")
     def vel(X):
+        """Velocidad de secado a la humedad X: constante (Nc) sobre la humedad crítica Xc y lineal hasta cero en la humedad de equilibrio Xe bajo ella."""
         return Nc if X > Xc else Nc * (X - Xe) / (Xc - Xe)
     t1 = max(X0 - max(Xc, Xf), 0.0) / Nc
     t2 = (Xc - Xe) / Nc * math.log((min(Xc, X0) - Xe) / (Xf - Xe)) if Xf < Xc else 0.0
     t_max = t_max_h or 1.5 * (t1 + t2) + 10 * dt_h
-    lam = latente(T_bulbo)                           # kJ/kg, a la temperatura de bulbo húmedo del periodo constante (IAPWS-IF97)
+    lam = latente(T_bulbo)
     S = dict(t_h=[], X=[], M_bh=[], velocidad=[], calor_kW=[]); X = X0; t = 0.0; agua = 0.0; t_fin = None
     while True:
         v = vel(X) if X > Xf else 0.0
@@ -198,7 +211,7 @@ def secado_cargas_planta(pl, dt_h: float | None = None, **cambios) -> dict:
     if not seca:
         raise ValueError("La planta no tiene un secador de biomasa resuelto")
     e = seca[0]; d = e.resultado.detalle
-    sp = dict(SUPUESTOS_CARGAS); just = sp.pop("justificacion")
+    sp = dict(supuestos_cargas()); just = sp.pop("justificacion")
     for k, v in cambios.items():
         if k not in sp:
             raise KeyError(f"Supuesto desconocido: {k}")

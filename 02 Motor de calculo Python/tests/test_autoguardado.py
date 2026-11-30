@@ -1,4 +1,5 @@
-"""PAT 140 g (17-11-2026): guardado automático tipo «partida» en la base. Una sola ranura de autoguardado por proyecto (no agrega
+# Título: Guardado automático tipo «partida» en la base
+"""Guardado automático tipo «partida» en la base. Una sola ranura de autoguardado por proyecto (no agrega
 versiones numeradas), proyecto nuevo con el nombre automático, dueño con acceso controlado, la última partida por usuario o por
 computador, la base real anterior que recibe la tabla nueva sin perder nada y el archivo de partida (.json) de ida y vuelta."""
 import shutil, sqlite3
@@ -47,7 +48,7 @@ def test_sobrescribe_una_sola_fila_y_no_toca_las_versiones(bd, agro):
     assert bd.contar_proyectos_usuario() == dict(proyectos=1, versiones=1)
     d = bd.cargar_autoguardado(g["id"])
     assert d["estado"]["temporada"] == dict(dias=104) and d["version"] == 1 and d["autoguardado"]
-    assert bd.cargar_proyecto_usuario(g["id"])["estado"].get("temporada") is None    # la versión numerada no cambió
+    assert bd.cargar_proyecto_usuario(g["id"])["estado"].get("temporada") is None
 
 
 def test_cifras_de_agrozzi_vuelven_del_autoguardado(bd, agro):
@@ -65,7 +66,7 @@ def test_proyecto_sin_persona_toma_el_nombre_despues(bd, agro):
     assert g2["id"] == g["id"] and g2["nombre"] == "Proyecto de Luis 1" and not g2["nuevo"]
     bd.guardar_proyecto_usuario(agro, proyecto_id=g["id"], persona="Luis")
     g3 = bd.autoguardar_proyecto_usuario(agro, _estado(), proyecto_id=g["id"], persona="Otro")
-    assert g3["nombre"] == "Proyecto de Luis 1"        # con versiones numeradas el nombre ya no cambia solo
+    assert g3["nombre"] == "Proyecto de Luis 1"
 
 
 def test_dueno_con_acceso_controlado(bd, agro):
@@ -80,7 +81,7 @@ def test_dueno_con_acceso_controlado(bd, agro):
 def test_ultima_partida_por_usuario_y_por_computador(bd, agro):
     a = bd.autoguardar_proyecto_usuario(agro, _estado(), persona="Ana", usuario="ana", equipo="PC1")
     b = bd.autoguardar_proyecto_usuario(agro, _estado(), persona="Luis", usuario="luis", equipo="PC2")
-    with sqlite3.connect(bd.ruta) as con:           # fechas distintas (en la misma segunda quedan iguales)
+    with sqlite3.connect(bd.ruta) as con:
         con.execute("UPDATE proyectos_usuario_autoguardado SET fecha = '2026-11-17T10:00:00' WHERE proyecto_id = ?", (a["id"],))
         con.execute("UPDATE proyectos_usuario_autoguardado SET fecha = '2026-11-17T11:00:00' WHERE proyecto_id = ?", (b["id"],))
     assert bd.ultimo_autoguardado()["proyecto_id"] == b["id"]
@@ -117,11 +118,11 @@ def test_base_real_anterior_recibe_la_tabla_sin_perder_nada(tmp_path, agro):
         tablas1 = {r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type='table'")}
         n1 = {t: con.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0] for t in n0}
     assert "proyectos_usuario_autoguardado" in tablas1 and n1 == n0
-    for p in b.listar_proyectos_usuario():          # los proyectos que ya estaban siguen cargando
+    for p in b.listar_proyectos_usuario():
         assert b.cargar_proyecto_usuario(p["id"])["planta"] is not None
     g = b.autoguardar_proyecto_usuario(agro, _estado())
     assert b.cargar_autoguardado(g["id"])["planta"].equipos.keys() == agro.equipos.keys()
-    BaseDatos(copia)                                # abrirla de nuevo no cambia nada
+    BaseDatos(copia)
     assert b.obtener_autoguardado(g["id"]) is not None
 
 

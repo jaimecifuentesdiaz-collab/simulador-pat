@@ -1,0 +1,6436 @@
+{
+"agar": {
+"alcali_fuerte|chica": "d735aa51df02bb8f50d586394efdcc8721c8644186ac3d39702fbc697302127b",
+"alcali_fuerte|grande": "98e5d7474b394319664752337da8e96155369b369d7e374cefc0822cd233a406",
+"alcali_fuerte|mediana": "adeacbfcf7630b1bcca7b92626e33eed86afd5f0e8068f7ec1acc6dbd46fe634",
+"alcali_suave|chica": "36e02ffb0da4f5637c5d125ab087f453849bff4b703293e37e5392c69be86c8a",
+"alcali_suave|grande": "e0550a052b480c1f9ec884adf68821bda7d0c961c2f2f10c4d07872f801685d1",
+"alcali_suave|mediana": "3b6e58dcfc98c6402be4e739246edced75f912150822286734e52e8d0347b7e8",
+"alga_gracilis|chica": "4ec578ed5f1bf13aa6cbb5cee1d9f65ac1ec76027721b781667582095305331b",
+"alga_gracilis|grande": "422adb4d1744635f42a4262c031e4b7eec514dc486c60ba87d2c87bf5dfa47a7",
+"alga_gracilis|mediana": "c1de8a2980df970a27591006024c6a7074b7ec5f07503d7d473a7eca884ad8ae",
+"base": {
+"A1": "8ed5876f0f470ac74977bdad6d82bc4ddc4614161d43ffc231a981a359500bfd",
+"B1": "5ec43cb11a5e820664c5311d56d3cf13a5379a9bb96298fcef99348ec6d57408",
+"C1": "71bf2e747d68c176ebe6e56c325dbf94f7f91b73d20bfca13833f168f79e4014",
+"D1": "4b10087c72c338231f5155c25fbd83b954e371d529a3bf900ee20ccaa416c0d7",
+"F1": "224a8526da962f251ae83cb1fbf6a53363e59b46b647c8fa59abe5c7f2981800",
+"F2": "58d70e07113c9718c83d100365effd113b0fa53c586a90fde69020c36c6e56a9",
+"R1": "c1fb9fa06df5774fe2e0e32fc8cec94dece15665f6ecd409153ce37f90be6c2c",
+"R2": "05855adbfbae3736d8f6c83496cb0e95be5c344f6a1da9dbf68d90782201f668",
+"T1": "026a6bd88b72b560db11316d1d61f1c6723a3c292371b73403cdb06beddb2ef8",
+"W1": "2baff541afadd0e6d7b76392666c71b6fa760ac053b048622ed50c78def8618c",
+"W2": "129162eb1c5ad6803d3056b790d2eb874d5fcc7b72a6c64216b5a14951e3c702",
+"Z1": "81b95852bac895c94ae7897f2f99062c789226aa2d97431a2046899c6f73883c"
+},
+"base|chica": "53bbca1c0329e03d3a493fb71ccddebff29a8e8a7385467e6b502b40b8a47c3e",
+"base|grande": "e410f4f5b4bf9d1953b87bf837e743fb51410966b3383faba6a5decf638fd5ba",
+"base|mediana": "2233490ea9d3ca1519d1fbba045200f101f376303c971016617833b4e37dfb69",
+"eficiente|chica": "6af3d5eeba8aa346a5e54fc197e073a2bef59e73b0b201598e6cdbf560b88ae3",
+"eficiente|grande": "3088c2618a06cce9334661e97448c51c7d4d5c0fb0da8a83adc0735e797087eb",
+"eficiente|mediana": "c964c1c858314604b14a35b80ff3fe02ca661b252fd6399ab13bcdfa5d8e9476",
+"extraccion_100|chica": "8dfb075ff0d3714d38d9e8abe7a071a0f28f33f5d4886a7f0293b4450f9875b8",
+"extraccion_100|grande": "4fd171085e4eeebd35dce2b222ac6313ac4fe360ba6d5b6448be882e047425cc",
+"extraccion_100|mediana": "94d25fbf7f2074fe311906f2d70612b41420087c31cb16a5270ec307a7012f15",
+"extracto_concentrado|chica": "590d1e102ddd9501c9dd521c6aa18fb14f769163329f931914b6a92521b4a854",
+"extracto_concentrado|grande": "55888d13154bd9408795db5de07620daf6210202a451194c8c46a0dae046dba9",
+"extracto_concentrado|mediana": "6a07e02341c6daaaa65c5bfb30ea80a12cc5096f66c1ef6cf4620ab014d68936",
+"extracto_diluido|chica": "9abeb0fc264b083226e3c6306ae2621635c74655ca8234418a6ecccc4cb842db",
+"extracto_diluido|grande": "a9731a1abcc9ac99cf0ea7d36dcc9d8fbf929f95718cd97be070ebaab005caf2",
+"extracto_diluido|mediana": "d4598681c055fae103e92977fbe2a9ff22192a9a3a66b1970f84b27da1b9263f",
+"intensivo|chica": "98d39291c4899e9d7df322870e07a2bb37170c91ed83f3d19155b24d8b7d9e26",
+"intensivo|grande": "0c73a94d96e5d7659758e31d6862ff7644db3965f2e74dc817ff6a6a784f80de",
+"intensivo|mediana": "85adaf4290722a664941020b4ae906b3c06152b247485e52d7474a2d6b96f470",
+"prensado_intenso|chica": "06c3a331216482878c806fba84685449ad40b202753bc50c9215c53e58dedfad",
+"prensado_intenso|grande": "7b38add140e7350634d737fa61eca803ee6a14d49b3bbb6776a323d4fa501d73",
+"prensado_intenso|mediana": "c12a81fcf64b12939a49996ff307b1d888b3af061226c2f438fdb1f72f3a199a",
+"sin_capacidades": {
+"A1": "fc0cebe9c2fb28c6d30907fd4205dfb2b5f588ac2efbb054b30e2da58c970e68",
+"B1": "5ec43cb11a5e820664c5311d56d3cf13a5379a9bb96298fcef99348ec6d57408",
+"C1": "b2988b48a5f7ef291129db8d2107b8ca855faa2a1641e0e7d06baffcca259397",
+"D1": "4b10087c72c338231f5155c25fbd83b954e371d529a3bf900ee20ccaa416c0d7",
+"F1": "a7a81b0d6975338bb0f5e2832b1a168a1e56de922c326a43c279218253b135e4",
+"F2": "05ba94df3188a3f9e40348c89cfc68c7cc093eb044852f33bf15e758c5448a18",
+"R1": "43921cacd14a22f3bb778241359b190f8677cde74b3822a6df990b0bcaaa7114",
+"R2": "92a630b6380674721a648f6db13bbdf49a8ba048c740d763a8695e5b9dc41c57",
+"T1": "bc1862bf6bf993bb161042b68556d50f1c0ce79e29c63f66fe6bcc8940d766a8",
+"W1": "8b2634e1fca23e137773702ba7078ecdb48e086f6461f5ef51de5835718dc520",
+"W2": "24641c573ba2b0c332515cd365fbe386a3f593bb85e5a0c59d34c67a393dffdc",
+"Z1": "a7494f6b2d71953b33c7bc6848b500eea806fa2be304b9ef895afe1f74a28ce0"
+}
+},
+"agrozzi": {
+"arrastre_05": {
+"equipos": {
+"A1": "4116fa3d5f4723309bf46a3fe7dd075a03986df4841f9bcab87adea0b368b10e",
+"B1": "93d381195cdc721c9cbe29b0baa400bbd23a9f25c913841b17e36da77622c91b",
+"B2": "9434cd252a3bf522d12dc1963625b3661cd422898b8eb4d7777465a66ffd686e",
+"D1": "33f11f8ecd5acdf0f5b3e2c12ef3541b26333b80aff0847db388eb21ac9af85b",
+"F1": "1475fed36dee0b6fbe3309ce643cf3c066213c39f9e6c89c5c6b9f4a85f5d1b3",
+"F2": "83ccd15a88288031bd745695c4244695845a3344725c75a20f0550df0159edc8",
+"W1": "79d98ac97eb9bd02447193e3bcd06d9b15f66dd05bf39a6a281ffc636e0704cf",
+"W2": "1662afeda93f956f5c046ef0a0162ede25f5256d0501a83632260efa15d2f0f5",
+"W3": "ccdab54e9613af40370755f92033012b7994640e26d8d8ef8f03b4e5bd677d88",
+"W4": "6503da46ebc7a8c5064245516d2e9dcbbdac8e1468be23facff06538636addd3",
+"W5": "2709a8b3625bdfa53b5a1fe4b5cbcc7031eef6dcc0ba4c86735c0ced60e6e290",
+"Z1": "3ad7b25af13c85cb9bab3401d04ff3fb6333a3d55fbaeb516a7d656e88baa348"
+},
+"especs": [
+"list",
+[
+[
+"equipo_var",
+"W4"
+],
+[
+"param",
+"brix_salida"
+],
+[
+"equipo_obj",
+"A1"
+],
+[
+"propiedad",
+"x"
+],
+[
+"valor",
+[
+"float",
+"0.3"
+]
+],
+[
+"descripcion",
+"°Brix de la pasta envasada"
+]
+]
+],
+"globales": [
+[
+"T_final_residual",
+[
+"float",
+"30.0"
+]
+],
+[
+"dT_min",
+[
+"float",
+"5.0"
+]
+]
+],
+"p": [
+[
+"season",
+[
+"float",
+"450000.0"
+]
+],
+[
+"days",
+[
+"int",
+76
+]
+],
+[
+"hpd",
+[
+"int",
+24
+]
+],
+[
+"rej",
+[
+"float",
+"0.1"
+]
+],
+[
+"tom",
+[
+"float",
+"0.04"
+]
+],
+[
+"xF",
+[
+"float",
+"0.05"
+]
+],
+[
+"xA",
+[
+"float",
+"0.085"
+]
+],
+[
+"xB",
+[
+"float",
+"0.15"
+]
+],
+[
+"xP",
+[
+"float",
+"0.3"
+]
+],
+[
+"Tin",
+[
+"float",
+"25.0"
+]
+],
+[
+"Thb",
+[
+"float",
+"90.0"
+]
+],
+[
+"cpt",
+[
+"float",
+"3.98"
+]
+],
+[
+"cps",
+[
+"float",
+"1.5"
+]
+],
+[
+"N",
+[
+"int",
+3
+]
+],
+[
+"T1",
+[
+"float",
+"75.0"
+]
+],
+[
+"TN",
+[
+"float",
+"55.57"
+]
+],
+[
+"Ts",
+[
+"float",
+"129.08"
+]
+],
+[
+"TbMVR",
+[
+"float",
+"70.0"
+]
+],
+[
+"TcMVR",
+[
+"float",
+"75.0"
+]
+],
+[
+"Tst",
+[
+"float",
+"103.0"
+]
+],
+[
+"Tcool",
+[
+"float",
+"40.0"
+]
+],
+[
+"Tfin",
+[
+"float",
+"30.0"
+]
+],
+[
+"dT",
+[
+"float",
+"5.0"
+]
+],
+[
+"tvr",
+[
+"bool",
+true
+]
+],
+[
+"Ra",
+[
+"float",
+"0.5"
+]
+],
+[
+"dTtvr",
+[
+"float",
+"10.0"
+]
+],
+[
+"flash",
+[
+"bool",
+true
+]
+],
+[
+"etaMVR",
+[
+"float",
+"0.8"
+]
+]
+],
+"planta": "3099d4bda8d34c061e688c887eaad2ce0a190712fc1e5331f5e973d45217fdbc",
+"resumen": "3fbf88a140a36a6dade638ae2cf43717052a7de71d049c9f018a1bc9bcb1c920"
+},
+"base": {
+"equipos": {
+"A1": "4116fa3d5f4723309bf46a3fe7dd075a03986df4841f9bcab87adea0b368b10e",
+"B1": "93d381195cdc721c9cbe29b0baa400bbd23a9f25c913841b17e36da77622c91b",
+"B2": "9434cd252a3bf522d12dc1963625b3661cd422898b8eb4d7777465a66ffd686e",
+"D1": "4193cd4b29ff64886573403676d6d587a301e8db1311c91c23cedb5091340179",
+"F1": "1475fed36dee0b6fbe3309ce643cf3c066213c39f9e6c89c5c6b9f4a85f5d1b3",
+"F2": "83ccd15a88288031bd745695c4244695845a3344725c75a20f0550df0159edc8",
+"W1": "79d98ac97eb9bd02447193e3bcd06d9b15f66dd05bf39a6a281ffc636e0704cf",
+"W2": "1662afeda93f956f5c046ef0a0162ede25f5256d0501a83632260efa15d2f0f5",
+"W3": "ccdab54e9613af40370755f92033012b7994640e26d8d8ef8f03b4e5bd677d88",
+"W4": "b7b8480b8c8c7d66cbe5cb4c6a9876af4381b07bd2c69e4e25141df124142139",
+"W5": "2709a8b3625bdfa53b5a1fe4b5cbcc7031eef6dcc0ba4c86735c0ced60e6e290",
+"Z1": "3ad7b25af13c85cb9bab3401d04ff3fb6333a3d55fbaeb516a7d656e88baa348"
+},
+"especs": [
+"list",
+[
+[
+"equipo_var",
+"W4"
+],
+[
+"param",
+"brix_salida"
+],
+[
+"equipo_obj",
+"A1"
+],
+[
+"propiedad",
+"x"
+],
+[
+"valor",
+[
+"float",
+"0.3"
+]
+],
+[
+"descripcion",
+"°Brix de la pasta envasada"
+]
+]
+],
+"globales": [
+[
+"T_final_residual",
+[
+"float",
+"30.0"
+]
+],
+[
+"dT_min",
+[
+"float",
+"5.0"
+]
+]
+],
+"p": [
+[
+"season",
+[
+"float",
+"450000.0"
+]
+],
+[
+"days",
+[
+"int",
+76
+]
+],
+[
+"hpd",
+[
+"int",
+24
+]
+],
+[
+"rej",
+[
+"float",
+"0.1"
+]
+],
+[
+"tom",
+[
+"float",
+"0.04"
+]
+],
+[
+"xF",
+[
+"float",
+"0.05"
+]
+],
+[
+"xA",
+[
+"float",
+"0.085"
+]
+],
+[
+"xB",
+[
+"float",
+"0.15"
+]
+],
+[
+"xP",
+[
+"float",
+"0.3"
+]
+],
+[
+"Tin",
+[
+"float",
+"25.0"
+]
+],
+[
+"Thb",
+[
+"float",
+"90.0"
+]
+],
+[
+"cpt",
+[
+"float",
+"3.98"
+]
+],
+[
+"cps",
+[
+"float",
+"1.5"
+]
+],
+[
+"N",
+[
+"int",
+3
+]
+],
+[
+"T1",
+[
+"float",
+"75.0"
+]
+],
+[
+"TN",
+[
+"float",
+"55.57"
+]
+],
+[
+"Ts",
+[
+"float",
+"129.08"
+]
+],
+[
+"TbMVR",
+[
+"float",
+"70.0"
+]
+],
+[
+"TcMVR",
+[
+"float",
+"75.0"
+]
+],
+[
+"Tst",
+[
+"float",
+"103.0"
+]
+],
+[
+"Tcool",
+[
+"float",
+"40.0"
+]
+],
+[
+"Tfin",
+[
+"float",
+"30.0"
+]
+],
+[
+"dT",
+[
+"float",
+"5.0"
+]
+],
+[
+"tvr",
+[
+"bool",
+true
+]
+],
+[
+"Ra",
+[
+"float",
+"1.0"
+]
+],
+[
+"dTtvr",
+[
+"float",
+"10.0"
+]
+],
+[
+"flash",
+[
+"bool",
+true
+]
+],
+[
+"etaMVR",
+[
+"float",
+"0.8"
+]
+]
+],
+"planta": "29ee4f28152cfba9d84142ff2af50cf590c64af83eb7f52687b2beb121eced13",
+"resumen": "45c6054a73b55202551fbcb0e2bb48a7792a97ab2cd12780da0bf2fa0d3872c8"
+},
+"base_constante": [
+[
+"season",
+[
+"float",
+"450000.0"
+]
+],
+[
+"days",
+[
+"int",
+76
+]
+],
+[
+"hpd",
+[
+"int",
+24
+]
+],
+[
+"rej",
+[
+"float",
+"0.1"
+]
+],
+[
+"tom",
+[
+"float",
+"0.04"
+]
+],
+[
+"xF",
+[
+"float",
+"0.05"
+]
+],
+[
+"xA",
+[
+"float",
+"0.085"
+]
+],
+[
+"xB",
+[
+"float",
+"0.15"
+]
+],
+[
+"xP",
+[
+"float",
+"0.3"
+]
+],
+[
+"Tin",
+[
+"float",
+"25.0"
+]
+],
+[
+"Thb",
+[
+"float",
+"90.0"
+]
+],
+[
+"cpt",
+[
+"float",
+"3.98"
+]
+],
+[
+"cps",
+[
+"float",
+"1.5"
+]
+],
+[
+"N",
+[
+"int",
+3
+]
+],
+[
+"T1",
+[
+"float",
+"75.0"
+]
+],
+[
+"TN",
+[
+"float",
+"55.57"
+]
+],
+[
+"Ts",
+[
+"float",
+"129.08"
+]
+],
+[
+"TbMVR",
+[
+"float",
+"70.0"
+]
+],
+[
+"TcMVR",
+[
+"float",
+"75.0"
+]
+],
+[
+"Tst",
+[
+"float",
+"103.0"
+]
+],
+[
+"Tcool",
+[
+"float",
+"40.0"
+]
+],
+[
+"Tfin",
+[
+"float",
+"30.0"
+]
+],
+[
+"dT",
+[
+"float",
+"5.0"
+]
+],
+[
+"tvr",
+[
+"bool",
+true
+]
+],
+[
+"Ra",
+[
+"float",
+"1.0"
+]
+],
+[
+"dTtvr",
+[
+"float",
+"10.0"
+]
+],
+[
+"flash",
+[
+"bool",
+true
+]
+],
+[
+"etaMVR",
+[
+"float",
+"0.8"
+]
+]
+],
+"cifras": [
+[
+"cascada",
+[
+"float",
+"9073.824584680478"
+]
+],
+[
+"pinch",
+[
+"float",
+"9722.906015069313"
+]
+],
+[
+"Qhb",
+[
+"float",
+"15956.003289473683"
+]
+],
+[
+"gas_base",
+[
+[
+"gas_MWh",
+[
+"float",
+"38006.07352941177"
+]
+],
+[
+"kg",
+[
+"float",
+"2465258.823529412"
+]
+],
+[
+"m3",
+[
+"float",
+"3679490.781387182"
+]
+],
+[
+"co2_t",
+[
+"float",
+"6779.461764705883"
+]
+],
+[
+"MMBtu",
+[
+"float",
+"129682.13685220225"
+]
+]
+]
+],
+[
+"gas_cascada",
+[
+[
+"gas_MWh",
+[
+"float",
+"21613.2096554441"
+]
+],
+[
+"kg",
+[
+"float",
+"1401937.923596374"
+]
+],
+[
+"m3",
+[
+"float",
+"2092444.66208414"
+]
+],
+[
+"co2_t",
+[
+"float",
+"3855.3292898900286"
+]
+],
+[
+"MMBtu",
+[
+"float",
+"73747.35014874928"
+]
+]
+]
+]
+],
+"compresor_075": {
+"equipos": {
+"A1": "4116fa3d5f4723309bf46a3fe7dd075a03986df4841f9bcab87adea0b368b10e",
+"B1": "93d381195cdc721c9cbe29b0baa400bbd23a9f25c913841b17e36da77622c91b",
+"B2": "9434cd252a3bf522d12dc1963625b3661cd422898b8eb4d7777465a66ffd686e",
+"D1": "4193cd4b29ff64886573403676d6d587a301e8db1311c91c23cedb5091340179",
+"F1": "1475fed36dee0b6fbe3309ce643cf3c066213c39f9e6c89c5c6b9f4a85f5d1b3",
+"F2": "83ccd15a88288031bd745695c4244695845a3344725c75a20f0550df0159edc8",
+"W1": "79d98ac97eb9bd02447193e3bcd06d9b15f66dd05bf39a6a281ffc636e0704cf",
+"W2": "b823b5a7afcc1286c8f674817c324b2ce0c750433bfcf01aa54768bd665ea08a",
+"W3": "0314433ed99236f32625a6329470c8c93c3f477489d074845a11ded16b2d1534",
+"W4": "b7b8480b8c8c7d66cbe5cb4c6a9876af4381b07bd2c69e4e25141df124142139",
+"W5": "2709a8b3625bdfa53b5a1fe4b5cbcc7031eef6dcc0ba4c86735c0ced60e6e290",
+"Z1": "3ad7b25af13c85cb9bab3401d04ff3fb6333a3d55fbaeb516a7d656e88baa348"
+},
+"especs": [
+"list",
+[
+[
+"equipo_var",
+"W4"
+],
+[
+"param",
+"brix_salida"
+],
+[
+"equipo_obj",
+"A1"
+],
+[
+"propiedad",
+"x"
+],
+[
+"valor",
+[
+"float",
+"0.3"
+]
+],
+[
+"descripcion",
+"°Brix de la pasta envasada"
+]
+]
+],
+"globales": [
+[
+"T_final_residual",
+[
+"float",
+"30.0"
+]
+],
+[
+"dT_min",
+[
+"float",
+"5.0"
+]
+]
+],
+"p": [
+[
+"season",
+[
+"float",
+"450000.0"
+]
+],
+[
+"days",
+[
+"int",
+76
+]
+],
+[
+"hpd",
+[
+"int",
+24
+]
+],
+[
+"rej",
+[
+"float",
+"0.1"
+]
+],
+[
+"tom",
+[
+"float",
+"0.04"
+]
+],
+[
+"xF",
+[
+"float",
+"0.05"
+]
+],
+[
+"xA",
+[
+"float",
+"0.085"
+]
+],
+[
+"xB",
+[
+"float",
+"0.15"
+]
+],
+[
+"xP",
+[
+"float",
+"0.3"
+]
+],
+[
+"Tin",
+[
+"float",
+"25.0"
+]
+],
+[
+"Thb",
+[
+"float",
+"90.0"
+]
+],
+[
+"cpt",
+[
+"float",
+"3.98"
+]
+],
+[
+"cps",
+[
+"float",
+"1.5"
+]
+],
+[
+"N",
+[
+"int",
+3
+]
+],
+[
+"T1",
+[
+"float",
+"75.0"
+]
+],
+[
+"TN",
+[
+"float",
+"55.57"
+]
+],
+[
+"Ts",
+[
+"float",
+"129.08"
+]
+],
+[
+"TbMVR",
+[
+"float",
+"70.0"
+]
+],
+[
+"TcMVR",
+[
+"float",
+"75.0"
+]
+],
+[
+"Tst",
+[
+"float",
+"103.0"
+]
+],
+[
+"Tcool",
+[
+"float",
+"40.0"
+]
+],
+[
+"Tfin",
+[
+"float",
+"30.0"
+]
+],
+[
+"dT",
+[
+"float",
+"5.0"
+]
+],
+[
+"tvr",
+[
+"bool",
+true
+]
+],
+[
+"Ra",
+[
+"float",
+"1.0"
+]
+],
+[
+"dTtvr",
+[
+"float",
+"10.0"
+]
+],
+[
+"flash",
+[
+"bool",
+true
+]
+],
+[
+"etaMVR",
+[
+"float",
+"0.75"
+]
+]
+],
+"planta": "dc8a49cec9872eb675988f521b0a8b33d96551facf6f6b61e74efb04c9061e53",
+"resumen": "cc08543c701c2c2d74d331732522401d1b625c38b01c09bd625e17d40019937f"
+},
+"cuatro_efectos": {
+"equipos": {
+"A1": "4116fa3d5f4723309bf46a3fe7dd075a03986df4841f9bcab87adea0b368b10e",
+"B1": "93d381195cdc721c9cbe29b0baa400bbd23a9f25c913841b17e36da77622c91b",
+"B2": "9434cd252a3bf522d12dc1963625b3661cd422898b8eb4d7777465a66ffd686e",
+"D1": "191658e1ba019a41c1b42f3b3406c31b9e073f5507cd89965ba47ded7868cd94",
+"F1": "1475fed36dee0b6fbe3309ce643cf3c066213c39f9e6c89c5c6b9f4a85f5d1b3",
+"F2": "83ccd15a88288031bd745695c4244695845a3344725c75a20f0550df0159edc8",
+"W1": "79d98ac97eb9bd02447193e3bcd06d9b15f66dd05bf39a6a281ffc636e0704cf",
+"W2": "1662afeda93f956f5c046ef0a0162ede25f5256d0501a83632260efa15d2f0f5",
+"W3": "ccdab54e9613af40370755f92033012b7994640e26d8d8ef8f03b4e5bd677d88",
+"W4": "b7830b42da1b8288a7677525c9121be21ec143501fa2f9665f6f8b650aea0775",
+"W5": "2709a8b3625bdfa53b5a1fe4b5cbcc7031eef6dcc0ba4c86735c0ced60e6e290",
+"Z1": "3ad7b25af13c85cb9bab3401d04ff3fb6333a3d55fbaeb516a7d656e88baa348"
+},
+"especs": [
+"list",
+[
+[
+"equipo_var",
+"W4"
+],
+[
+"param",
+"brix_salida"
+],
+[
+"equipo_obj",
+"A1"
+],
+[
+"propiedad",
+"x"
+],
+[
+"valor",
+[
+"float",
+"0.3"
+]
+],
+[
+"descripcion",
+"°Brix de la pasta envasada"
+]
+]
+],
+"globales": [
+[
+"T_final_residual",
+[
+"float",
+"30.0"
+]
+],
+[
+"dT_min",
+[
+"float",
+"5.0"
+]
+]
+],
+"p": [
+[
+"season",
+[
+"float",
+"450000.0"
+]
+],
+[
+"days",
+[
+"int",
+76
+]
+],
+[
+"hpd",
+[
+"int",
+24
+]
+],
+[
+"rej",
+[
+"float",
+"0.1"
+]
+],
+[
+"tom",
+[
+"float",
+"0.04"
+]
+],
+[
+"xF",
+[
+"float",
+"0.05"
+]
+],
+[
+"xA",
+[
+"float",
+"0.085"
+]
+],
+[
+"xB",
+[
+"float",
+"0.15"
+]
+],
+[
+"xP",
+[
+"float",
+"0.3"
+]
+],
+[
+"Tin",
+[
+"float",
+"25.0"
+]
+],
+[
+"Thb",
+[
+"float",
+"90.0"
+]
+],
+[
+"cpt",
+[
+"float",
+"3.98"
+]
+],
+[
+"cps",
+[
+"float",
+"1.5"
+]
+],
+[
+"N",
+[
+"int",
+4
+]
+],
+[
+"T1",
+[
+"float",
+"75.0"
+]
+],
+[
+"TN",
+[
+"float",
+"55.57"
+]
+],
+[
+"Ts",
+[
+"float",
+"129.08"
+]
+],
+[
+"TbMVR",
+[
+"float",
+"70.0"
+]
+],
+[
+"TcMVR",
+[
+"float",
+"75.0"
+]
+],
+[
+"Tst",
+[
+"float",
+"103.0"
+]
+],
+[
+"Tcool",
+[
+"float",
+"40.0"
+]
+],
+[
+"Tfin",
+[
+"float",
+"30.0"
+]
+],
+[
+"dT",
+[
+"float",
+"5.0"
+]
+],
+[
+"tvr",
+[
+"bool",
+true
+]
+],
+[
+"Ra",
+[
+"float",
+"1.0"
+]
+],
+[
+"dTtvr",
+[
+"float",
+"10.0"
+]
+],
+[
+"flash",
+[
+"bool",
+true
+]
+],
+[
+"etaMVR",
+[
+"float",
+"0.8"
+]
+]
+],
+"planta": "af4bf8baf8894b0461354636b51789a629ce69cbb01b6cde5cd85956ca8e592f",
+"resumen": "0eea83a0801b7498170cf2615157ed553a3ddf28e52ed9764ecc0b7b0f63ce8b"
+},
+"otra_temporada": {
+"equipos": {
+"A1": "c03340566b43f9876d737707b16a17ef67188ca64d70ba9fa3cd36d3582d505e",
+"B1": "769a3e2bf8fa4fc6890df5afe2cef462e170e761a92aa1d1db63f70fc8e386f4",
+"B2": "3be79a74d0d9319b8d59c67332ecaaf8cb0dd38b8a307d2288defb4477d4e460",
+"D1": "51f93be4089ce0926665df8c5943ef4bb9b897d29f6a768ad59fd96f19af69c6",
+"F1": "0a821268937ca3069181cbc5eda835ff7ae21b2147ba1388038d405ff3df3137",
+"F2": "5ec145a8187b8d57fb045c72ef6a0895d11dba8d850d2ea42fe224671a029190",
+"W1": "3da183ad796ae92c193c1c9cfa1a9a03201333dd5174bd4a100e53caeaac5098",
+"W2": "d946dd1556573c80827407c0eaf50d26b896a86f80fa12eb74cf4114a8779e87",
+"W3": "d83c84eedc78141380d8c27f4f0f0fba66af0f5519285cb708af6bf4ee35d7cc",
+"W4": "357dbe90e1e368da1b82461185cfccadb9019b720e4f6caac7377a3ef1b416dd",
+"W5": "885810c8691e58173186600696e754e6f660ff5cc509763681881680b25403e0",
+"Z1": "c6a4225556e5d69a3ac56cfc786cc38ac773a65e6462a2b0e3e1c583a209f78b"
+},
+"especs": [
+"list",
+[
+[
+"equipo_var",
+"W4"
+],
+[
+"param",
+"brix_salida"
+],
+[
+"equipo_obj",
+"A1"
+],
+[
+"propiedad",
+"x"
+],
+[
+"valor",
+[
+"float",
+"0.3"
+]
+],
+[
+"descripcion",
+"°Brix de la pasta envasada"
+]
+]
+],
+"globales": [
+[
+"T_final_residual",
+[
+"float",
+"30.0"
+]
+],
+[
+"dT_min",
+[
+"float",
+"5.0"
+]
+]
+],
+"p": [
+[
+"season",
+[
+"float",
+"500000.0"
+]
+],
+[
+"days",
+[
+"int",
+80
+]
+],
+[
+"hpd",
+[
+"int",
+24
+]
+],
+[
+"rej",
+[
+"float",
+"0.1"
+]
+],
+[
+"tom",
+[
+"float",
+"0.04"
+]
+],
+[
+"xF",
+[
+"float",
+"0.05"
+]
+],
+[
+"xA",
+[
+"float",
+"0.085"
+]
+],
+[
+"xB",
+[
+"float",
+"0.15"
+]
+],
+[
+"xP",
+[
+"float",
+"0.3"
+]
+],
+[
+"Tin",
+[
+"float",
+"25.0"
+]
+],
+[
+"Thb",
+[
+"float",
+"90.0"
+]
+],
+[
+"cpt",
+[
+"float",
+"3.98"
+]
+],
+[
+"cps",
+[
+"float",
+"1.5"
+]
+],
+[
+"N",
+[
+"int",
+3
+]
+],
+[
+"T1",
+[
+"float",
+"75.0"
+]
+],
+[
+"TN",
+[
+"float",
+"55.57"
+]
+],
+[
+"Ts",
+[
+"float",
+"129.08"
+]
+],
+[
+"TbMVR",
+[
+"float",
+"70.0"
+]
+],
+[
+"TcMVR",
+[
+"float",
+"75.0"
+]
+],
+[
+"Tst",
+[
+"float",
+"103.0"
+]
+],
+[
+"Tcool",
+[
+"float",
+"40.0"
+]
+],
+[
+"Tfin",
+[
+"float",
+"30.0"
+]
+],
+[
+"dT",
+[
+"float",
+"5.0"
+]
+],
+[
+"tvr",
+[
+"bool",
+true
+]
+],
+[
+"Ra",
+[
+"float",
+"1.0"
+]
+],
+[
+"dTtvr",
+[
+"float",
+"10.0"
+]
+],
+[
+"flash",
+[
+"bool",
+true
+]
+],
+[
+"etaMVR",
+[
+"float",
+"0.8"
+]
+]
+],
+"planta": "630e1963dfd5f77b757af2adf5e2ca8b3f3c92bf6f395469e7fc9d6e1260d7e4",
+"resumen": "737f1641ff2ebfbf21c1a932314f793321ba79df6479a963db6253c3b9a426b6"
+},
+"pasta_28": {
+"equipos": {
+"A1": "9d8693f37dc1ffbc2c448ee32b27347b044bb95a4446ae20b80b2019882963ff",
+"B1": "93d381195cdc721c9cbe29b0baa400bbd23a9f25c913841b17e36da77622c91b",
+"B2": "64c616b3dd77e08a634b4429538ab997aed3a24bceec1dee8cef2e820af4cb9c",
+"D1": "8615074267017cda3ca0186a4dfaae8e07a32056ad813581dbeabb9e4867bf0f",
+"F1": "1475fed36dee0b6fbe3309ce643cf3c066213c39f9e6c89c5c6b9f4a85f5d1b3",
+"F2": "83ccd15a88288031bd745695c4244695845a3344725c75a20f0550df0159edc8",
+"W1": "79d98ac97eb9bd02447193e3bcd06d9b15f66dd05bf39a6a281ffc636e0704cf",
+"W2": "1662afeda93f956f5c046ef0a0162ede25f5256d0501a83632260efa15d2f0f5",
+"W3": "ccdab54e9613af40370755f92033012b7994640e26d8d8ef8f03b4e5bd677d88",
+"W4": "6436e31e0d0da53196b6ddc92a4fa17232300f946d967b8e4ed17c8622ede56d",
+"W5": "5db7535f3173af80d79de60ba9b7cab6435b93b51f1e79ca03187be1295d7d85",
+"Z1": "3ad7b25af13c85cb9bab3401d04ff3fb6333a3d55fbaeb516a7d656e88baa348"
+},
+"especs": [
+"list",
+[
+[
+"equipo_var",
+"W4"
+],
+[
+"param",
+"brix_salida"
+],
+[
+"equipo_obj",
+"A1"
+],
+[
+"propiedad",
+"x"
+],
+[
+"valor",
+[
+"float",
+"0.28"
+]
+],
+[
+"descripcion",
+"°Brix de la pasta envasada"
+]
+]
+],
+"globales": [
+[
+"T_final_residual",
+[
+"float",
+"30.0"
+]
+],
+[
+"dT_min",
+[
+"float",
+"5.0"
+]
+]
+],
+"p": [
+[
+"season",
+[
+"float",
+"450000.0"
+]
+],
+[
+"days",
+[
+"int",
+76
+]
+],
+[
+"hpd",
+[
+"int",
+24
+]
+],
+[
+"rej",
+[
+"float",
+"0.1"
+]
+],
+[
+"tom",
+[
+"float",
+"0.04"
+]
+],
+[
+"xF",
+[
+"float",
+"0.05"
+]
+],
+[
+"xA",
+[
+"float",
+"0.085"
+]
+],
+[
+"xB",
+[
+"float",
+"0.15"
+]
+],
+[
+"xP",
+[
+"float",
+"0.28"
+]
+],
+[
+"Tin",
+[
+"float",
+"25.0"
+]
+],
+[
+"Thb",
+[
+"float",
+"90.0"
+]
+],
+[
+"cpt",
+[
+"float",
+"3.98"
+]
+],
+[
+"cps",
+[
+"float",
+"1.5"
+]
+],
+[
+"N",
+[
+"int",
+3
+]
+],
+[
+"T1",
+[
+"float",
+"75.0"
+]
+],
+[
+"TN",
+[
+"float",
+"55.57"
+]
+],
+[
+"Ts",
+[
+"float",
+"129.08"
+]
+],
+[
+"TbMVR",
+[
+"float",
+"70.0"
+]
+],
+[
+"TcMVR",
+[
+"float",
+"75.0"
+]
+],
+[
+"Tst",
+[
+"float",
+"103.0"
+]
+],
+[
+"Tcool",
+[
+"float",
+"40.0"
+]
+],
+[
+"Tfin",
+[
+"float",
+"30.0"
+]
+],
+[
+"dT",
+[
+"float",
+"5.0"
+]
+],
+[
+"tvr",
+[
+"bool",
+true
+]
+],
+[
+"Ra",
+[
+"float",
+"1.0"
+]
+],
+[
+"dTtvr",
+[
+"float",
+"10.0"
+]
+],
+[
+"flash",
+[
+"bool",
+true
+]
+],
+[
+"etaMVR",
+[
+"float",
+"0.8"
+]
+]
+],
+"planta": "e6b2c0412869cc73cd740b439a767e058c18c6b6bf56fa20ac65608420017fa6",
+"resumen": "0e3eeff28c67ed1b9ff4288320a3e38136bf3424b428742bd6bb565808548c15"
+},
+"quiebre_95": {
+"equipos": {
+"A1": "4116fa3d5f4723309bf46a3fe7dd075a03986df4841f9bcab87adea0b368b10e",
+"B1": "93d381195cdc721c9cbe29b0baa400bbd23a9f25c913841b17e36da77622c91b",
+"B2": "9434cd252a3bf522d12dc1963625b3661cd422898b8eb4d7777465a66ffd686e",
+"D1": "51d24673a1ce888ca9660083863afb4224b695877c3ad8ff8d0ff22f9f157cba",
+"F1": "1475fed36dee0b6fbe3309ce643cf3c066213c39f9e6c89c5c6b9f4a85f5d1b3",
+"F2": "552d1f94a2f0c96246a0602387d70871a04cd5bfb40ae32400d31ac3fbb58abe",
+"W1": "50f563195cce95dcb62aeb9d319f22d3fc2f12bd7b038dc5d9b5d49df4174327",
+"W2": "499bc3062326960b1199c9ec26dead3f17ff0196f42a2427453300c4c558ce5b",
+"W3": "ccdab54e9613af40370755f92033012b7994640e26d8d8ef8f03b4e5bd677d88",
+"W4": "b7b8480b8c8c7d66cbe5cb4c6a9876af4381b07bd2c69e4e25141df124142139",
+"W5": "2709a8b3625bdfa53b5a1fe4b5cbcc7031eef6dcc0ba4c86735c0ced60e6e290",
+"Z1": "3ad7b25af13c85cb9bab3401d04ff3fb6333a3d55fbaeb516a7d656e88baa348"
+},
+"especs": [
+"list",
+[
+[
+"equipo_var",
+"W4"
+],
+[
+"param",
+"brix_salida"
+],
+[
+"equipo_obj",
+"A1"
+],
+[
+"propiedad",
+"x"
+],
+[
+"valor",
+[
+"float",
+"0.3"
+]
+],
+[
+"descripcion",
+"°Brix de la pasta envasada"
+]
+]
+],
+"globales": [
+[
+"T_final_residual",
+[
+"float",
+"30.0"
+]
+],
+[
+"dT_min",
+[
+"float",
+"5.0"
+]
+]
+],
+"p": [
+[
+"season",
+[
+"float",
+"450000.0"
+]
+],
+[
+"days",
+[
+"int",
+76
+]
+],
+[
+"hpd",
+[
+"int",
+24
+]
+],
+[
+"rej",
+[
+"float",
+"0.1"
+]
+],
+[
+"tom",
+[
+"float",
+"0.04"
+]
+],
+[
+"xF",
+[
+"float",
+"0.05"
+]
+],
+[
+"xA",
+[
+"float",
+"0.085"
+]
+],
+[
+"xB",
+[
+"float",
+"0.15"
+]
+],
+[
+"xP",
+[
+"float",
+"0.3"
+]
+],
+[
+"Tin",
+[
+"float",
+"25.0"
+]
+],
+[
+"Thb",
+[
+"float",
+"95.0"
+]
+],
+[
+"cpt",
+[
+"float",
+"3.98"
+]
+],
+[
+"cps",
+[
+"float",
+"1.5"
+]
+],
+[
+"N",
+[
+"int",
+3
+]
+],
+[
+"T1",
+[
+"float",
+"75.0"
+]
+],
+[
+"TN",
+[
+"float",
+"55.57"
+]
+],
+[
+"Ts",
+[
+"float",
+"129.08"
+]
+],
+[
+"TbMVR",
+[
+"float",
+"70.0"
+]
+],
+[
+"TcMVR",
+[
+"float",
+"75.0"
+]
+],
+[
+"Tst",
+[
+"float",
+"103.0"
+]
+],
+[
+"Tcool",
+[
+"float",
+"40.0"
+]
+],
+[
+"Tfin",
+[
+"float",
+"30.0"
+]
+],
+[
+"dT",
+[
+"float",
+"5.0"
+]
+],
+[
+"tvr",
+[
+"bool",
+true
+]
+],
+[
+"Ra",
+[
+"float",
+"1.0"
+]
+],
+[
+"dTtvr",
+[
+"float",
+"10.0"
+]
+],
+[
+"flash",
+[
+"bool",
+true
+]
+],
+[
+"etaMVR",
+[
+"float",
+"0.8"
+]
+]
+],
+"planta": "fb9df6e1dec37e016b972d3c558d2e67500887e84422303457b52ee010ba78da",
+"resumen": "6e2463f75f65a053c7d0f72494a56d7ebb37b41cb72d5483b518e8afa8889851"
+},
+"sin_capacidades": {
+"equipos": {
+"A1": "ff230e5280854af8b876556fcd5b86b60eb94e3546cce166fd2f463a1d7d4a27",
+"B1": "93d381195cdc721c9cbe29b0baa400bbd23a9f25c913841b17e36da77622c91b",
+"B2": "ce6b0870bd272232c32f55d30eab28c8c89504c77761002747b16eb638992db2",
+"D1": "4193cd4b29ff64886573403676d6d587a301e8db1311c91c23cedb5091340179",
+"F1": "d7acf25f53eed252da2c021fd08626055ce888ab1d6326ee3d9129a77a48c34c",
+"F2": "159297b0ff904fdd75de73ead3501beac19327dce1e0a1238da826a0d19cbe8f",
+"W1": "3aeae42655c0b69414bfeffbc59fd1cf4cfa0a095c2c41a2e2b3f0dc52de2b1e",
+"W2": "dbcf18da6a1e2140d35088321b569c19377ce59b1c8b9d03e326eb01a8b5302c",
+"W3": "9f788ddae29f6ffbab8d6dbcbf680f01dec428e2e37d6343fd76ba04963a3a16",
+"W4": "e0a4f1696ef5004d8d49aca1411fca2d92347cae3763fd58cae58b56a35635fd",
+"W5": "057f076c4180afe511e9968a996f0f7e1337e119a0816cbe10b2c79ac4e7328c",
+"Z1": "b18fb0caad25038a4b8b0265768fd19607c22636e58888c96b3fb903ea4df042"
+},
+"especs": [
+"list",
+[
+[
+"equipo_var",
+"W4"
+],
+[
+"param",
+"brix_salida"
+],
+[
+"equipo_obj",
+"A1"
+],
+[
+"propiedad",
+"x"
+],
+[
+"valor",
+[
+"float",
+"0.3"
+]
+],
+[
+"descripcion",
+"°Brix de la pasta envasada"
+]
+]
+],
+"globales": [
+[
+"T_final_residual",
+[
+"float",
+"30.0"
+]
+],
+[
+"dT_min",
+[
+"float",
+"5.0"
+]
+]
+],
+"p": [
+[
+"season",
+[
+"float",
+"450000.0"
+]
+],
+[
+"days",
+[
+"int",
+76
+]
+],
+[
+"hpd",
+[
+"int",
+24
+]
+],
+[
+"rej",
+[
+"float",
+"0.1"
+]
+],
+[
+"tom",
+[
+"float",
+"0.04"
+]
+],
+[
+"xF",
+[
+"float",
+"0.05"
+]
+],
+[
+"xA",
+[
+"float",
+"0.085"
+]
+],
+[
+"xB",
+[
+"float",
+"0.15"
+]
+],
+[
+"xP",
+[
+"float",
+"0.3"
+]
+],
+[
+"Tin",
+[
+"float",
+"25.0"
+]
+],
+[
+"Thb",
+[
+"float",
+"90.0"
+]
+],
+[
+"cpt",
+[
+"float",
+"3.98"
+]
+],
+[
+"cps",
+[
+"float",
+"1.5"
+]
+],
+[
+"N",
+[
+"int",
+3
+]
+],
+[
+"T1",
+[
+"float",
+"75.0"
+]
+],
+[
+"TN",
+[
+"float",
+"55.57"
+]
+],
+[
+"Ts",
+[
+"float",
+"129.08"
+]
+],
+[
+"TbMVR",
+[
+"float",
+"70.0"
+]
+],
+[
+"TcMVR",
+[
+"float",
+"75.0"
+]
+],
+[
+"Tst",
+[
+"float",
+"103.0"
+]
+],
+[
+"Tcool",
+[
+"float",
+"40.0"
+]
+],
+[
+"Tfin",
+[
+"float",
+"30.0"
+]
+],
+[
+"dT",
+[
+"float",
+"5.0"
+]
+],
+[
+"tvr",
+[
+"bool",
+true
+]
+],
+[
+"Ra",
+[
+"float",
+"1.0"
+]
+],
+[
+"dTtvr",
+[
+"float",
+"10.0"
+]
+],
+[
+"flash",
+[
+"bool",
+true
+]
+],
+[
+"etaMVR",
+[
+"float",
+"0.8"
+]
+]
+],
+"planta": "29ee4f28152cfba9d84142ff2af50cf590c64af83eb7f52687b2beb121eced13",
+"resumen": "45c6054a73b55202551fbcb0e2bb48a7792a97ab2cd12780da0bf2fa0d3872c8"
+},
+"sin_flash": {
+"equipos": {
+"A1": "fab102025f7263dace9ef04064a2fd01fe3ca0d08acfcfdc0afe89b3d7f5bd13",
+"B1": "93d381195cdc721c9cbe29b0baa400bbd23a9f25c913841b17e36da77622c91b",
+"B2": "bf125d96cd975c4ee59981ac5e8baff5274013a1d42733d82d2008c488d6dacc",
+"D1": "1e79df31f1e9fb9cd7596e2c019f6c33e65807caa46d16613914f57e1056a0ce",
+"F1": "1475fed36dee0b6fbe3309ce643cf3c066213c39f9e6c89c5c6b9f4a85f5d1b3",
+"F2": "83ccd15a88288031bd745695c4244695845a3344725c75a20f0550df0159edc8",
+"W1": "79d98ac97eb9bd02447193e3bcd06d9b15f66dd05bf39a6a281ffc636e0704cf",
+"W2": "1662afeda93f956f5c046ef0a0162ede25f5256d0501a83632260efa15d2f0f5",
+"W3": "ccdab54e9613af40370755f92033012b7994640e26d8d8ef8f03b4e5bd677d88",
+"W4": "a16038520fbbcc2e687c073deebde210165e9de2e97d17876225849bb0375aa5",
+"W5": "d66a85b98541c3079f4c32170685f6292a489a4321f89ca4d5b3f1066664f5f1",
+"Z1": "3ad7b25af13c85cb9bab3401d04ff3fb6333a3d55fbaeb516a7d656e88baa348"
+},
+"especs": [
+"list",
+[
+[
+"equipo_var",
+"W4"
+],
+[
+"param",
+"brix_salida"
+],
+[
+"equipo_obj",
+"A1"
+],
+[
+"propiedad",
+"x"
+],
+[
+"valor",
+[
+"float",
+"0.3"
+]
+],
+[
+"descripcion",
+"°Brix de la pasta envasada"
+]
+]
+],
+"globales": [
+[
+"T_final_residual",
+[
+"float",
+"30.0"
+]
+],
+[
+"dT_min",
+[
+"float",
+"5.0"
+]
+]
+],
+"p": [
+[
+"season",
+[
+"float",
+"450000.0"
+]
+],
+[
+"days",
+[
+"int",
+76
+]
+],
+[
+"hpd",
+[
+"int",
+24
+]
+],
+[
+"rej",
+[
+"float",
+"0.1"
+]
+],
+[
+"tom",
+[
+"float",
+"0.04"
+]
+],
+[
+"xF",
+[
+"float",
+"0.05"
+]
+],
+[
+"xA",
+[
+"float",
+"0.085"
+]
+],
+[
+"xB",
+[
+"float",
+"0.15"
+]
+],
+[
+"xP",
+[
+"float",
+"0.3"
+]
+],
+[
+"Tin",
+[
+"float",
+"25.0"
+]
+],
+[
+"Thb",
+[
+"float",
+"90.0"
+]
+],
+[
+"cpt",
+[
+"float",
+"3.98"
+]
+],
+[
+"cps",
+[
+"float",
+"1.5"
+]
+],
+[
+"N",
+[
+"int",
+3
+]
+],
+[
+"T1",
+[
+"float",
+"75.0"
+]
+],
+[
+"TN",
+[
+"float",
+"55.57"
+]
+],
+[
+"Ts",
+[
+"float",
+"129.08"
+]
+],
+[
+"TbMVR",
+[
+"float",
+"70.0"
+]
+],
+[
+"TcMVR",
+[
+"float",
+"75.0"
+]
+],
+[
+"Tst",
+[
+"float",
+"103.0"
+]
+],
+[
+"Tcool",
+[
+"float",
+"40.0"
+]
+],
+[
+"Tfin",
+[
+"float",
+"30.0"
+]
+],
+[
+"dT",
+[
+"float",
+"5.0"
+]
+],
+[
+"tvr",
+[
+"bool",
+true
+]
+],
+[
+"Ra",
+[
+"float",
+"1.0"
+]
+],
+[
+"dTtvr",
+[
+"float",
+"10.0"
+]
+],
+[
+"flash",
+[
+"bool",
+false
+]
+],
+[
+"etaMVR",
+[
+"float",
+"0.8"
+]
+]
+],
+"planta": "6203cfdaef209e6ed7f914187c9c5167cc38b0412fa469f9031d7d5ef60f2741",
+"resumen": "42e4a1b039485331553bdcd0d9dd08c8b4229664ad6f14f3580385633d2b051b"
+},
+"sin_tvr": {
+"equipos": {
+"A1": "4116fa3d5f4723309bf46a3fe7dd075a03986df4841f9bcab87adea0b368b10e",
+"B1": "93d381195cdc721c9cbe29b0baa400bbd23a9f25c913841b17e36da77622c91b",
+"B2": "9434cd252a3bf522d12dc1963625b3661cd422898b8eb4d7777465a66ffd686e",
+"D1": "8a173bc804151bd8294d2952c4d0a88b5d1871e89bc273cec115c25174795319",
+"F1": "1475fed36dee0b6fbe3309ce643cf3c066213c39f9e6c89c5c6b9f4a85f5d1b3",
+"F2": "83ccd15a88288031bd745695c4244695845a3344725c75a20f0550df0159edc8",
+"W1": "79d98ac97eb9bd02447193e3bcd06d9b15f66dd05bf39a6a281ffc636e0704cf",
+"W2": "1662afeda93f956f5c046ef0a0162ede25f5256d0501a83632260efa15d2f0f5",
+"W3": "ccdab54e9613af40370755f92033012b7994640e26d8d8ef8f03b4e5bd677d88",
+"W4": "90487968ff175e9332b0ec4872520572de7770056e8a58b22190922d12705a97",
+"W5": "2709a8b3625bdfa53b5a1fe4b5cbcc7031eef6dcc0ba4c86735c0ced60e6e290",
+"Z1": "3ad7b25af13c85cb9bab3401d04ff3fb6333a3d55fbaeb516a7d656e88baa348"
+},
+"especs": [
+"list",
+[
+[
+"equipo_var",
+"W4"
+],
+[
+"param",
+"brix_salida"
+],
+[
+"equipo_obj",
+"A1"
+],
+[
+"propiedad",
+"x"
+],
+[
+"valor",
+[
+"float",
+"0.3"
+]
+],
+[
+"descripcion",
+"°Brix de la pasta envasada"
+]
+]
+],
+"globales": [
+[
+"T_final_residual",
+[
+"float",
+"30.0"
+]
+],
+[
+"dT_min",
+[
+"float",
+"5.0"
+]
+]
+],
+"p": [
+[
+"season",
+[
+"float",
+"450000.0"
+]
+],
+[
+"days",
+[
+"int",
+76
+]
+],
+[
+"hpd",
+[
+"int",
+24
+]
+],
+[
+"rej",
+[
+"float",
+"0.1"
+]
+],
+[
+"tom",
+[
+"float",
+"0.04"
+]
+],
+[
+"xF",
+[
+"float",
+"0.05"
+]
+],
+[
+"xA",
+[
+"float",
+"0.085"
+]
+],
+[
+"xB",
+[
+"float",
+"0.15"
+]
+],
+[
+"xP",
+[
+"float",
+"0.3"
+]
+],
+[
+"Tin",
+[
+"float",
+"25.0"
+]
+],
+[
+"Thb",
+[
+"float",
+"90.0"
+]
+],
+[
+"cpt",
+[
+"float",
+"3.98"
+]
+],
+[
+"cps",
+[
+"float",
+"1.5"
+]
+],
+[
+"N",
+[
+"int",
+3
+]
+],
+[
+"T1",
+[
+"float",
+"75.0"
+]
+],
+[
+"TN",
+[
+"float",
+"55.57"
+]
+],
+[
+"Ts",
+[
+"float",
+"129.08"
+]
+],
+[
+"TbMVR",
+[
+"float",
+"70.0"
+]
+],
+[
+"TcMVR",
+[
+"float",
+"75.0"
+]
+],
+[
+"Tst",
+[
+"float",
+"103.0"
+]
+],
+[
+"Tcool",
+[
+"float",
+"40.0"
+]
+],
+[
+"Tfin",
+[
+"float",
+"30.0"
+]
+],
+[
+"dT",
+[
+"float",
+"5.0"
+]
+],
+[
+"tvr",
+[
+"bool",
+false
+]
+],
+[
+"Ra",
+[
+"float",
+"1.0"
+]
+],
+[
+"dTtvr",
+[
+"float",
+"10.0"
+]
+],
+[
+"flash",
+[
+"bool",
+true
+]
+],
+[
+"etaMVR",
+[
+"float",
+"0.8"
+]
+]
+],
+"planta": "eedb1902c9e32f37420117379066e11db8f8ad74688a7f5163e5a6599777ddf7",
+"resumen": "e041bb2cd727d907fe232ca52bec6d2d7c57f7585d53a489ab52133694dd9ec5"
+}
+},
+"caldera": {
+"0.0": {
+"balance": [
+"list",
+[
+[
+"vapor",
+[
+"Corriente",
+[
+[
+"nombre",
+"Vapor"
+],
+[
+"tipo",
+"vapor"
+],
+[
+"m",
+[
+"float",
+"0.0"
+]
+],
+[
+"s",
+[
+"float",
+"0.0"
+]
+],
+[
+"T",
+[
+"float",
+"25.0"
+]
+],
+[
+"fase",
+"vapor"
+],
+[
+"cp",
+null
+],
+[
+"cps",
+[
+"float",
+"1.5"
+]
+],
+[
+"humedad",
+null
+],
+[
+"extra",
+[
+[
+"Q_kW",
+[
+"float",
+"0.0"
+]
+]
+]
+]
+]
+]
+],
+[
+"humos",
+[
+"Corriente",
+[
+[
+"nombre",
+"Humos"
+],
+[
+"tipo",
+"humos"
+],
+[
+"m",
+[
+"float",
+"0.0"
+]
+],
+[
+"s",
+[
+"float",
+"0.0"
+]
+],
+[
+"T",
+[
+"float",
+"0.0"
+]
+],
+[
+"fase",
+"vapor"
+],
+[
+"cp",
+null
+],
+[
+"cps",
+[
+"float",
+"1.5"
+]
+],
+[
+"humedad",
+null
+],
+[
+"extra",
+[
+[
+"CO2",
+[
+"float",
+"0.0"
+]
+],
+[
+"H2O",
+[
+"float",
+"0.0"
+]
+],
+[
+"O2",
+[
+"float",
+"0.0"
+]
+],
+[
+"N2",
+[
+"float",
+"0.0"
+]
+]
+]
+]
+]
+]
+]
+],
+[],
+[
+"list"
+],
+[
+"list"
+],
+[
+"list",
+[
+"tuple",
+"Gas natural (poder calorífico superior)",
+[
+"float",
+"0.0"
+]
+]
+],
+[
+"list",
+[
+"tuple",
+"Calor entregado al vapor",
+[
+"float",
+"0.0"
+]
+],
+[
+"tuple",
+"Pérdidas y humos",
+[
+"float",
+"0.0"
+]
+]
+],
+[
+[
+"Q_vapor_kW",
+[
+"float",
+"0.0"
+]
+],
+[
+"gas_kW_pcs",
+[
+"float",
+"0.0"
+]
+],
+[
+"gas_kgh",
+[
+"float",
+"0.0"
+]
+],
+[
+"gas_m3h",
+[
+"float",
+"0.0"
+]
+],
+[
+"aire_kgh",
+[
+"float",
+"0.0"
+]
+],
+[
+"humos_kgh",
+[
+"float",
+"0.0"
+]
+],
+[
+"co2_kgh",
+[
+"float",
+"0.0"
+]
+],
+[
+"eta_pcs",
+[
+"float",
+"0.7657657657657657"
+]
+],
+[
+"masa_entra",
+[
+"float",
+"0.0"
+]
+],
+[
+"masa_sale",
+[
+"float",
+"0.0"
+]
+]
+],
+[
+"list"
+]
+],
+"eta": [
+"float",
+"0.7657657657657657"
+],
+"gas": [
+[
+"gas_MWh",
+[
+"float",
+"0.0"
+]
+],
+[
+"kg",
+[
+"float",
+"0.0"
+]
+],
+[
+"m3",
+[
+"float",
+"0.0"
+]
+],
+[
+"co2_t",
+[
+"float",
+"0.0"
+]
+],
+[
+"MMBtu",
+[
+"float",
+"0.0"
+]
+]
+]
+},
+"1000.0": {
+"balance": [
+"list",
+[
+[
+"vapor",
+[
+"Corriente",
+[
+[
+"nombre",
+"Vapor"
+],
+[
+"tipo",
+"vapor"
+],
+[
+"m",
+[
+"float",
+"0.0"
+]
+],
+[
+"s",
+[
+"float",
+"0.0"
+]
+],
+[
+"T",
+[
+"float",
+"25.0"
+]
+],
+[
+"fase",
+"vapor"
+],
+[
+"cp",
+null
+],
+[
+"cps",
+[
+"float",
+"1.5"
+]
+],
+[
+"humedad",
+null
+],
+[
+"extra",
+[
+[
+"Q_kW",
+[
+"float",
+"1000.0"
+]
+]
+]
+]
+]
+]
+],
+[
+"humos",
+[
+"Corriente",
+[
+[
+"nombre",
+"Humos"
+],
+[
+"tipo",
+"humos"
+],
+[
+"m",
+[
+"float",
+"1691.1967545638947"
+]
+],
+[
+"s",
+[
+"float",
+"0.0"
+]
+],
+[
+"T",
+[
+"float",
+"0.0"
+]
+],
+[
+"fase",
+"vapor"
+],
+[
+"cp",
+null
+],
+[
+"cps",
+[
+"float",
+"1.5"
+]
+],
+[
+"humedad",
+null
+],
+[
+"extra",
+[
+[
+"CO2",
+[
+"float",
+"232.94117647058826"
+]
+],
+[
+"H2O",
+[
+"float",
+"190.58823529411768"
+]
+],
+[
+"O2",
+[
+"float",
+"33.88235294117648"
+]
+],
+[
+"N2",
+[
+"float",
+"1233.7849898580123"
+]
+]
+]
+]
+]
+]
+]
+],
+[],
+[
+"list"
+],
+[
+"list"
+],
+[
+"list",
+[
+"tuple",
+"Gas natural (poder calorífico superior)",
+[
+"float",
+"1305.8823529411766"
+]
+]
+],
+[
+"list",
+[
+"tuple",
+"Calor entregado al vapor",
+[
+"float",
+"1000.0"
+]
+],
+[
+"tuple",
+"Pérdidas y humos",
+[
+"float",
+"305.8823529411766"
+]
+]
+],
+[
+[
+"Q_vapor_kW",
+[
+"float",
+"1000.0"
+]
+],
+[
+"gas_kW_pcs",
+[
+"float",
+"1305.8823529411766"
+]
+],
+[
+"gas_kgh",
+[
+"float",
+"84.70588235294119"
+]
+],
+[
+"gas_m3h",
+[
+"float",
+"126.4266900790167"
+]
+],
+[
+"aire_kgh",
+[
+"float",
+"1606.4908722109535"
+]
+],
+[
+"humos_kgh",
+[
+"float",
+"1691.1967545638947"
+]
+],
+[
+"co2_kgh",
+[
+"float",
+"232.94117647058826"
+]
+],
+[
+"eta_pcs",
+[
+"float",
+"0.7657657657657657"
+]
+],
+[
+"masa_entra",
+[
+"float",
+"1691.1967545638947"
+]
+],
+[
+"masa_sale",
+[
+"float",
+"1691.1967545638947"
+]
+]
+],
+[
+"list"
+]
+],
+"eta": [
+"float",
+"0.7657657657657657"
+],
+"gas": [
+[
+"gas_MWh",
+[
+"float",
+"2381.929411764706"
+]
+],
+[
+"kg",
+[
+"float",
+"154503.52941176473"
+]
+],
+[
+"m3",
+[
+"float",
+"230602.28270412644"
+]
+],
+[
+"co2_t",
+[
+"float",
+"424.884705882353"
+]
+],
+[
+"MMBtu",
+[
+"float",
+"8127.482459078878"
+]
+]
+]
+},
+"15956.003289473681": {
+"balance": [
+"list",
+[
+[
+"vapor",
+[
+"Corriente",
+[
+[
+"nombre",
+"Vapor"
+],
+[
+"tipo",
+"vapor"
+],
+[
+"m",
+[
+"float",
+"0.0"
+]
+],
+[
+"s",
+[
+"float",
+"0.0"
+]
+],
+[
+"T",
+[
+"float",
+"25.0"
+]
+],
+[
+"fase",
+"vapor"
+],
+[
+"cp",
+null
+],
+[
+"cps",
+[
+"float",
+"1.5"
+]
+],
+[
+"humedad",
+null
+],
+[
+"extra",
+[
+[
+"Q_kW",
+[
+"float",
+"15956.003289473681"
+]
+]
+]
+]
+]
+]
+],
+[
+"humos",
+[
+"Corriente",
+[
+[
+"nombre",
+"Humos"
+],
+[
+"tipo",
+"humos"
+],
+[
+"m",
+[
+"float",
+"26984.74097896872"
+]
+],
+[
+"s",
+[
+"float",
+"0.0"
+]
+],
+[
+"T",
+[
+"float",
+"0.0"
+]
+],
+[
+"fase",
+"vapor"
+],
+[
+"cp",
+null
+],
+[
+"cps",
+[
+"float",
+"1.5"
+]
+],
+[
+"humedad",
+null
+],
+[
+"extra",
+[
+[
+"CO2",
+[
+"float",
+"3716.8101780185757"
+]
+],
+[
+"H2O",
+[
+"float",
+"3041.0265092879254"
+]
+],
+[
+"O2",
+[
+"float",
+"540.6269349845201"
+]
+],
+[
+"N2",
+[
+"float",
+"19686.2773566777"
+]
+]
+]
+]
+]
+]
+]
+],
+[],
+[
+"list"
+],
+[
+"list"
+],
+[
+"list",
+[
+"tuple",
+"Gas natural (poder calorífico superior)",
+[
+"float",
+"20836.663119195044"
+]
+]
+],
+[
+"list",
+[
+"tuple",
+"Calor entregado al vapor",
+[
+"float",
+"15956.003289473681"
+]
+],
+[
+"tuple",
+"Pérdidas y humos",
+[
+"float",
+"4880.659829721362"
+]
+]
+],
+[
+[
+"Q_vapor_kW",
+[
+"float",
+"15956.003289473681"
+]
+],
+[
+"gas_kW_pcs",
+[
+"float",
+"20836.663119195044"
+]
+],
+[
+"gas_kgh",
+[
+"float",
+"1351.5673374613002"
+]
+],
+[
+"gas_m3h",
+[
+"float",
+"2017.26468277806"
+]
+],
+[
+"aire_kgh",
+[
+"float",
+"25633.17364150742"
+]
+],
+[
+"humos_kgh",
+[
+"float",
+"26984.74097896872"
+]
+],
+[
+"co2_kgh",
+[
+"float",
+"3716.8101780185757"
+]
+],
+[
+"eta_pcs",
+[
+"float",
+"0.7657657657657657"
+]
+],
+[
+"masa_entra",
+[
+"float",
+"26984.74097896872"
+]
+],
+[
+"masa_sale",
+[
+"float",
+"26984.74097896872"
+]
+]
+],
+[
+"list"
+]
+],
+"eta": [
+"float",
+"0.7657657657657657"
+],
+"gas": [
+[
+"gas_MWh",
+[
+"float",
+"38006.07352941176"
+]
+],
+[
+"kg",
+[
+"float",
+"2465258.8235294116"
+]
+],
+[
+"m3",
+[
+"float",
+"3679490.781387181"
+]
+],
+[
+"co2_t",
+[
+"float",
+"6779.461764705881"
+]
+],
+[
+"MMBtu",
+[
+"float",
+"129682.13685220222"
+]
+]
+]
+}
+},
+"otros": {
+"desafio": "8b346d2ad6c5ff6c1b095d9cc93ed37253be691e54710292572478e6f47989be",
+"dict_planta": "92f9a16e19d89f988954ccc08fb3494e816fdb92f056a5012b59737c6fb77a00",
+"kw": [
+[
+"hot_break",
+[
+"float",
+"71.86111111111111"
+]
+],
+[
+"esterilizador",
+[
+"float",
+"44.4788"
+]
+],
+[
+"caldera_gas",
+[
+"float",
+"655.5555555555555"
+]
+],
+[
+"refinadora",
+null
+]
+],
+"plantillas": {
+"ejemplo_agrozzi": "1ee026088cfe8da8c5988145f87e90a4eb2dbf4ad7ccf563dc7457327bc876fd",
+"ejemplo_agrozzi_sin_tvr": "0befe2e1a5d44d4ac9c58d089cf3c670b7ab9fbb4efc46e4e620d679c8bcc2a5",
+"plantilla_tomate": "e8f0f3e2b0ba1ff45e98c65baddecf7a72666e77c3cbfcf3f77ad9311242f6d8"
+},
+"vuelta": {
+"A1": "e4e5027e444435a789c472bf50d6bac90bf9de765cf30a5eebb7d7c3f1a73355",
+"B1": "93d381195cdc721c9cbe29b0baa400bbd23a9f25c913841b17e36da77622c91b",
+"B2": "e5333d6841cc34e425a3dd96c3db3d56ba3829da29d4d2abb714015e469250c1",
+"D1": "ca310cdc56339c91e547e5f8a4cdf7a4995fc5fc6748142dcd1c2c7b77063e53",
+"F1": "68b3d1276c989c79726b220a789895e1b7ac04307636d325ea14464e446a8bd5",
+"F2": "acf29ae6ada8d9844c337034ceb8a4175643e94bb0b8c464a7cb5b7b108fa50c",
+"W1": "a1490055fcb93f70b44fa1dc09a95e8b33d6e1c5ff5d44b17a3d55a26064aead",
+"W2": "c0c3eabf293f9f984ab9f16dcf03645c670cd887ad17d133f3f89cba1defa97c",
+"W3": "60152ef8bc649183a9353ee03ff743d8a90ab5634261e35bcb3af8e18e8d8d6f",
+"W4": "b0ab8f88da9a0934c9b148a0c94e3988fe75f34f1ab21ef1576dd5d85631de6d",
+"W5": "54a130ec17594bbd9c190563f05b807612ec77c61ceebce72796dd8e2601d92c",
+"Z1": "6e9d5ce2280e0cc134e38e9fecc9c16e331873a6fd8eaebfe9d89bfd0a3fc3d8"
+}
+},
+"sintesis": {
+"agar": {
+"con": "823f41bebe279eb10bae52b78c37389e36dee9ef0e5b88fa49d0477fe8aca55d",
+"sin": "823f41bebe279eb10bae52b78c37389e36dee9ef0e5b88fa49d0477fe8aca55d"
+},
+"chip": {
+"con": "86dd6002c80e8d88457e9e871560df781e194a1f999db48debd1c66ccc4d00af",
+"sin": "c64955951fef8619d3302578ca575ddef000871cf95e35212894edec2cbe7787"
+},
+"ciruela_deshidratada": {
+"con": "f9d4e8b60dc61690f9b4cbdcb6c11d1b3f0927d0dfc780cdabf6aa80b6dee391",
+"sin": "f9d4e8b60dc61690f9b4cbdcb6c11d1b3f0927d0dfc780cdabf6aa80b6dee391"
+},
+"harina_pescado": {
+"con": "45fb59a7ad7da8f3c43b56c1da73f0a68268556e76a766bcc58fa4a33f15967e",
+"sin": "45fb59a7ad7da8f3c43b56c1da73f0a68268556e76a766bcc58fa4a33f15967e"
+},
+"jugo_manzana": {
+"con": "110c7c2df112ba2a7d139ae51ee3f340913d84494b5fa72825808d7bbe7ff8c9",
+"sin": "110c7c2df112ba2a7d139ae51ee3f340913d84494b5fa72825808d7bbe7ff8c9"
+},
+"leche_polvo": {
+"con": "ce843b58189ea552f8f001be27cce60dabad65c96dd75bdb4c91c4d8d7c9bbf6",
+"sin": "9a82035d0330e66884fc7d36a612fcda78a51dba615c3fd9e6090e08930cd24e"
+},
+"lena": {
+"con": "b76d6cd66f89eb1acb8d9b8eb3925e359fd1f40a63f765c67d0dc98f4cdfe07e",
+"sin": "b76d6cd66f89eb1acb8d9b8eb3925e359fd1f40a63f765c67d0dc98f4cdfe07e"
+},
+"pellet": {
+"con": "470ee7eea6c0704a8726df2dc61c4f426e70e5eb4b0f85937d33a8030b70c966",
+"sin": "a3bbe4652bdf5cee3488d4194ed137b5aa7a02e793d1feead02060a03d84c016"
+},
+"tomate": {
+"con": "1496e11e04737b60c3da60f15db444aba1d283f40506a3e033e71619cdbed08c",
+"sin": "1496e11e04737b60c3da60f15db444aba1d283f40506a3e033e71619cdbed08c"
+},
+"vino_granel": {
+"con": "1b533462b78800b10157c1d406e13e9a7259e62325da409b584508ee09af23d1",
+"sin": "1b533462b78800b10157c1d406e13e9a7259e62325da409b584508ee09af23d1"
+}
+},
+"tipos": {
+"alimentacion_tomate": [
+"list",
+[
+"list",
+"temporada_t",
+[
+"list",
+"float",
+"450000.0"
+],
+"Tomate fresco procesado por temporada",
+"t",
+"Agrozzi",
+"DIA_Agrozzi_rev0.pdf, p. 47",
+"",
+null,
+null
+],
+[
+"list",
+"dias",
+[
+"list",
+"int",
+[
+"int",
+76
+]
+],
+"Días de operación de la temporada",
+"d",
+"Derivado",
+"Balance de Masa_Rev0.pdf, p. 6: febrero a abril, lunes a sábado",
+"La energía de la temporada es proporcional a los días",
+[
+"list",
+"int",
+[
+"int",
+1
+]
+],
+[
+"list",
+"int",
+[
+"int",
+366
+]
+]
+],
+[
+"list",
+"horas_dia",
+[
+"list",
+"int",
+[
+"int",
+24
+]
+],
+"Horas de operación por día",
+"h/d",
+"Agrozzi",
+"Tres turnos, Balance de Masa_Rev0.pdf, p. 6",
+"",
+[
+"list",
+"int",
+[
+"int",
+1
+]
+],
+[
+"list",
+"int",
+[
+"int",
+24
+]
+]
+],
+[
+"list",
+"T",
+[
+"list",
+"float",
+"25.0"
+],
+"Temperatura del tomate en recepción",
+"°C",
+"Supuesto",
+"Amon et al. (2015, p. 530) usan 26,7 °C",
+"Cercano al valor de la literatura",
+[
+"list",
+"int",
+[
+"int",
+5
+]
+],
+[
+"list",
+"int",
+[
+"int",
+40
+]
+]
+],
+[
+"list",
+"cp",
+[
+"list",
+"float",
+"3.98"
+],
+"Calor específico del tomate",
+"kJ/kg·K",
+"Literatura",
+"Amon et al. (2015, p. 529)",
+"",
+null,
+null
+]
+],
+"caldera_gas": [
+"list",
+[
+"list",
+"HHV",
+[
+"list",
+"float",
+"55.5"
+],
+"Poder calorífico superior del gas",
+"MJ/kg",
+"Literatura",
+"Engineering ToolBox (2003), metano",
+"",
+null,
+null
+],
+[
+"list",
+"LHV",
+[
+"list",
+"float",
+"50.0"
+],
+"Poder calorífico inferior del gas",
+"MJ/kg",
+"Literatura",
+"Engineering ToolBox (2003), metano",
+"",
+null,
+null
+],
+[
+"list",
+"eta_pci",
+[
+"list",
+"float",
+"0.85"
+],
+"Rendimiento de la caldera sobre el poder calorífico inferior",
+"—",
+"Supuesto",
+"Valor de referencia",
+"",
+[
+"list",
+"float",
+"0.6"
+],
+[
+"list",
+"float",
+"0.98"
+]
+],
+[
+"list",
+"densidad",
+[
+"list",
+"float",
+"0.67"
+],
+"Densidad del gas",
+"kg/m³",
+"Agrozzi",
+"Densidad declarada en el Anexo 10 de la DIA (metano a temperatura ambiente)",
+"",
+null,
+null
+],
+[
+"list",
+"co2_kg_kg",
+[
+"list",
+"float",
+"2.75"
+],
+"CO2 por kg de gas",
+"kg/kg",
+"Literatura",
+"Engineering ToolBox (2003), combustión del metano",
+"",
+null,
+null
+],
+[
+"list",
+"exceso_aire",
+[
+"list",
+"float",
+"0.1"
+],
+"Exceso de aire",
+"—",
+"Literatura",
+"Engineering ToolBox (2003): 5 a 10 % para gas natural",
+"",
+[
+"list",
+"int",
+[
+"int",
+0
+]
+],
+[
+"list",
+"float",
+"0.5"
+]
+]
+],
+"enfriamiento_flash": [
+"list",
+[
+"list",
+"T_final",
+[
+"list",
+"float",
+"40.0"
+],
+"Temperatura de la pasta enfriada",
+"°C",
+"Agrozzi",
+"Bajo 40 °C, DIA_Agrozzi_rev0.pdf, p. 48",
+"",
+[
+"list",
+"int",
+[
+"int",
+20
+]
+],
+[
+"list",
+"int",
+[
+"int",
+80
+]
+]
+],
+[
+"list",
+"flash",
+[
+"list",
+"bool",
+[
+"bool",
+true
+]
+],
+"Enfriamiento flash al vacío",
+"",
+"Supuesto",
+"El fabricante informa que la planta adoptó el enfriamiento flash (CFT, 2024a)",
+"Sin flash la cascada sube a 64,43 %",
+null,
+null
+],
+[
+"list",
+"etiqueta",
+"F2",
+"Nombre de la corriente residual",
+"",
+"Usuario",
+"",
+"",
+null,
+null
+],
+[
+"list",
+"capacidad",
+null,
+"Capacidad nominal (carga de entrada)",
+"t/h",
+"Usuario",
+"",
+"Solo para el indicador de utilización; no limita el balance",
+null,
+null
+],
+[
+"list",
+"estado",
+[
+"list",
+"float",
+"1.0"
+],
+"Estado del equipo (disponibilidad)",
+"—",
+"Supuesto",
+"1 = equipo en buen estado; como el estado (0 a 1) del simulador didáctico de referencia",
+"Capacidad efectiva = capacidad nominal × estado",
+[
+"list",
+"float",
+"0.15"
+],
+[
+"list",
+"float",
+"1.0"
+]
+],
+[
+"list",
+"costo",
+null,
+"Costo del equipo (inversión)",
+"$",
+"Usuario",
+"",
+"Lo declara el usuario; se suma en la inversión declarada del diseño",
+null,
+null
+],
+[
+"list",
+"consumo_especifico",
+null,
+"Consumo eléctrico específico adicional",
+"kWh/t",
+"Usuario",
+"",
+"Se suma a la electricidad del equipo: consumo × carga de entrada",
+[
+"list",
+"int",
+[
+"int",
+0
+]
+],
+[
+"list",
+"int",
+[
+"int",
+500
+]
+]
+],
+[
+"list",
+"modelo",
+"",
+"Modelo comercial elegido",
+"—",
+"Usuario",
+"Selección de equipos (motor/seleccion.py)",
+"Vacío = sin selección de equipos comerciales",
+null,
+null
+],
+[
+"list",
+"unidades",
+null,
+"Unidades instaladas en paralelo",
+"—",
+"Usuario",
+"Selección de equipos (motor/seleccion.py)",
+"Unidades del mismo modelo, con la de redundancia si se agregó",
+[
+"list",
+"int",
+[
+"int",
+1
+]
+],
+[
+"list",
+"int",
+[
+"int",
+50
+]
+]
+],
+[
+"list",
+"unidades_requeridas",
+null,
+"Unidades necesarias para la carga (k de n)",
+"—",
+"Usuario",
+"Selección de equipos (motor/seleccion.py)",
+"Menor número de unidades cuya capacidad suma al menos la requerida",
+[
+"list",
+"int",
+[
+"int",
+1
+]
+],
+[
+"list",
+"int",
+[
+"int",
+50
+]
+]
+],
+[
+"list",
+"mtbf_h",
+null,
+"MTBF de una unidad",
+"h",
+"Usuario",
+"Selección de equipos (motor/seleccion.py)",
+"Tiempo medio entre fallas del modelo elegido; lo usa la Línea",
+null,
+null
+],
+[
+"list",
+"mttr_h",
+null,
+"MTTR de una unidad",
+"h",
+"Usuario",
+"Selección de equipos (motor/seleccion.py)",
+"Tiempo medio de reparación del modelo elegido; lo usa la Línea",
+null,
+null
+]
+],
+"esterilizador": [
+"list",
+[
+"list",
+"T_salida",
+[
+"list",
+"float",
+"103.0"
+],
+"Temperatura de esterilización",
+"°C",
+"Agrozzi",
+"Sobre 103 °C, DIA_Agrozzi_rev0.pdf, p. 48",
+"",
+[
+"list",
+"int",
+[
+"int",
+90
+]
+],
+[
+"list",
+"int",
+[
+"int",
+140
+]
+]
+],
+[
+"list",
+"capacidad",
+null,
+"Capacidad nominal (carga de entrada)",
+"t/h",
+"Usuario",
+"",
+"Solo para el indicador de utilización; no limita el balance",
+null,
+null
+],
+[
+"list",
+"estado",
+[
+"list",
+"float",
+"1.0"
+],
+"Estado del equipo (disponibilidad)",
+"—",
+"Supuesto",
+"1 = equipo en buen estado; como el estado (0 a 1) del simulador didáctico de referencia",
+"Capacidad efectiva = capacidad nominal × estado",
+[
+"list",
+"float",
+"0.15"
+],
+[
+"list",
+"float",
+"1.0"
+]
+],
+[
+"list",
+"costo",
+null,
+"Costo del equipo (inversión)",
+"$",
+"Usuario",
+"",
+"Lo declara el usuario; se suma en la inversión declarada del diseño",
+null,
+null
+],
+[
+"list",
+"consumo_especifico",
+null,
+"Consumo eléctrico específico adicional",
+"kWh/t",
+"Usuario",
+"",
+"Se suma a la electricidad del equipo: consumo × carga de entrada",
+[
+"list",
+"int",
+[
+"int",
+0
+]
+],
+[
+"list",
+"int",
+[
+"int",
+500
+]
+]
+],
+[
+"list",
+"modelo",
+"",
+"Modelo comercial elegido",
+"—",
+"Usuario",
+"Selección de equipos (motor/seleccion.py)",
+"Vacío = sin selección de equipos comerciales",
+null,
+null
+],
+[
+"list",
+"unidades",
+null,
+"Unidades instaladas en paralelo",
+"—",
+"Usuario",
+"Selección de equipos (motor/seleccion.py)",
+"Unidades del mismo modelo, con la de redundancia si se agregó",
+[
+"list",
+"int",
+[
+"int",
+1
+]
+],
+[
+"list",
+"int",
+[
+"int",
+50
+]
+]
+],
+[
+"list",
+"unidades_requeridas",
+null,
+"Unidades necesarias para la carga (k de n)",
+"—",
+"Usuario",
+"Selección de equipos (motor/seleccion.py)",
+"Menor número de unidades cuya capacidad suma al menos la requerida",
+[
+"list",
+"int",
+[
+"int",
+1
+]
+],
+[
+"list",
+"int",
+[
+"int",
+50
+]
+]
+],
+[
+"list",
+"mtbf_h",
+null,
+"MTBF de una unidad",
+"h",
+"Usuario",
+"Selección de equipos (motor/seleccion.py)",
+"Tiempo medio entre fallas del modelo elegido; lo usa la Línea",
+null,
+null
+],
+[
+"list",
+"mttr_h",
+null,
+"MTTR de una unidad",
+"h",
+"Usuario",
+"Selección de equipos (motor/seleccion.py)",
+"Tiempo medio de reparación del modelo elegido; lo usa la Línea",
+null,
+null
+]
+],
+"evaporador_multiefecto": [
+"list",
+[
+"list",
+"N",
+[
+"list",
+"int",
+[
+"int",
+3
+]
+],
+"Número de efectos",
+"—",
+"Fabricante",
+"Venus T1500 de triple efecto, CFT (2024a)",
+"",
+[
+"list",
+"int",
+[
+"int",
+2
+]
+],
+[
+"list",
+"int",
+[
+"int",
+6
+]
+]
+],
+[
+"list",
+"T1",
+[
+"list",
+"float",
+"75.0"
+],
+"Temperatura del efecto 1 (el más caliente)",
+"°C",
+"Agrozzi",
+"Ebullición bajo 75 °C, DIA_Agrozzi_rev0.pdf, p. 48",
+"",
+[
+"list",
+"int",
+[
+"int",
+50
+]
+],
+[
+"list",
+"int",
+[
+"int",
+100
+]
+]
+],
+[
+"list",
+"TN",
+[
+"list",
+"float",
+"55.57"
+],
+"Temperatura del último efecto",
+"°C",
+"Literatura",
+"Simpson et al. (2008, Tabla 3, p. 496)",
+"Fija el pinch",
+[
+"list",
+"int",
+[
+"int",
+35
+]
+],
+[
+"list",
+"int",
+[
+"int",
+80
+]
+]
+],
+[
+"list",
+"Ts",
+[
+"list",
+"float",
+"129.08"
+],
+"Temperatura del vapor vivo (260 kPa)",
+"°C",
+"Literatura",
+"Simpson et al. (2008, p. 496)",
+"",
+[
+"list",
+"int",
+[
+"int",
+100
+]
+],
+[
+"list",
+"int",
+[
+"int",
+180
+]
+]
+],
+[
+"list",
+"tvr",
+[
+"list",
+"bool",
+[
+"bool",
+true
+]
+],
+"Termocompresión del vapor en el efecto 1",
+"",
+"Supuesto",
+"El fabricante clasifica el Venus como TVR (CFT, s. f.)",
+"",
+null,
+null
+],
+[
+"list",
+"Ra",
+[
+"list",
+"float",
+"1.0"
+],
+"Razón de arrastre del eyector (kg aspirado / kg motriz)",
+"kg/kg",
+"Supuesto",
+"Razón no publicada",
+"Sensibilidad de 0,5 a 1,5: cobertura de la cascada de 56,98 % a 56,78 %",
+[
+"list",
+"int",
+[
+"int",
+0
+]
+],
+[
+"list",
+"int",
+[
+"int",
+3
+]
+]
+],
+[
+"list",
+"dT_tvr",
+[
+"list",
+"float",
+"10.0"
+],
+"Diferencia de temperatura de la mezcla sobre el efecto 1",
+"K",
+"Fabricante",
+"Diferencia máxima producto/vapor (CFT, s. f.)",
+"",
+[
+"list",
+"int",
+[
+"int",
+0
+]
+],
+[
+"list",
+"int",
+[
+"int",
+30
+]
+]
+],
+[
+"list",
+"brix_salida",
+[
+"list",
+"float",
+"0.273"
+],
+"Concentración a la salida (°Brix/100)",
+"kg/kg",
+"Derivado",
+"Se ajusta con la especificación de diseño para que la pasta final tenga el °Brix pedido",
+"",
+[
+"list",
+"float",
+"0.1"
+],
+[
+"list",
+"float",
+"0.45"
+]
+],
+[
+"list",
+"etiquetas_condensados",
+"F1a,F1b,F1c",
+"Nombres de los condensados de cada efecto",
+"",
+"Usuario",
+"",
+"",
+null,
+null
+],
+[
+"list",
+"etiqueta_vapor",
+"F3",
+"Nombre del vapor del último efecto",
+"",
+"Usuario",
+"",
+"",
+null,
+null
+],
+[
+"list",
+"capacidad",
+null,
+"Capacidad nominal (carga de entrada)",
+"t/h",
+"Usuario",
+"",
+"Solo para el indicador de utilización; no limita el balance",
+null,
+null
+],
+[
+"list",
+"estado",
+[
+"list",
+"float",
+"1.0"
+],
+"Estado del equipo (disponibilidad)",
+"—",
+"Supuesto",
+"1 = equipo en buen estado; como el estado (0 a 1) del simulador didáctico de referencia",
+"Capacidad efectiva = capacidad nominal × estado",
+[
+"list",
+"float",
+"0.15"
+],
+[
+"list",
+"float",
+"1.0"
+]
+],
+[
+"list",
+"costo",
+null,
+"Costo del equipo (inversión)",
+"$",
+"Usuario",
+"",
+"Lo declara el usuario; se suma en la inversión declarada del diseño",
+null,
+null
+],
+[
+"list",
+"consumo_especifico",
+null,
+"Consumo eléctrico específico adicional",
+"kWh/t",
+"Usuario",
+"",
+"Se suma a la electricidad del equipo: consumo × carga de entrada",
+[
+"list",
+"int",
+[
+"int",
+0
+]
+],
+[
+"list",
+"int",
+[
+"int",
+500
+]
+]
+],
+[
+"list",
+"modelo",
+"",
+"Modelo comercial elegido",
+"—",
+"Usuario",
+"Selección de equipos (motor/seleccion.py)",
+"Vacío = sin selección de equipos comerciales",
+null,
+null
+],
+[
+"list",
+"unidades",
+null,
+"Unidades instaladas en paralelo",
+"—",
+"Usuario",
+"Selección de equipos (motor/seleccion.py)",
+"Unidades del mismo modelo, con la de redundancia si se agregó",
+[
+"list",
+"int",
+[
+"int",
+1
+]
+],
+[
+"list",
+"int",
+[
+"int",
+50
+]
+]
+],
+[
+"list",
+"unidades_requeridas",
+null,
+"Unidades necesarias para la carga (k de n)",
+"—",
+"Usuario",
+"Selección de equipos (motor/seleccion.py)",
+"Menor número de unidades cuya capacidad suma al menos la requerida",
+[
+"list",
+"int",
+[
+"int",
+1
+]
+],
+[
+"list",
+"int",
+[
+"int",
+50
+]
+]
+],
+[
+"list",
+"mtbf_h",
+null,
+"MTBF de una unidad",
+"h",
+"Usuario",
+"Selección de equipos (motor/seleccion.py)",
+"Tiempo medio entre fallas del modelo elegido; lo usa la Línea",
+null,
+null
+],
+[
+"list",
+"mttr_h",
+null,
+"MTTR de una unidad",
+"h",
+"Usuario",
+"Selección de equipos (motor/seleccion.py)",
+"Tiempo medio de reparación del modelo elegido; lo usa la Línea",
+null,
+null
+]
+],
+"evaporador_mvr": [
+"list",
+[
+"list",
+"brix_salida",
+[
+"list",
+"float",
+"0.085"
+],
+"Concentración a la salida (°Brix/100)",
+"kg/kg",
+"Fabricante",
+"CFT (2024a)",
+"",
+[
+"list",
+"float",
+"0.05"
+],
+[
+"list",
+"float",
+"0.4"
+]
+],
+[
+"list",
+"T_ebullicion",
+[
+"list",
+"float",
+"70.0"
+],
+"Temperatura de ebullición",
+"°C",
+"Supuesto",
+"Bajo 75 °C (DIA, p. 48)",
+"Bajo la cota que declara la planta",
+[
+"list",
+"int",
+[
+"int",
+40
+]
+],
+[
+"list",
+"int",
+[
+"int",
+90
+]
+]
+],
+[
+"list",
+"T_condensado",
+[
+"list",
+"float",
+"75.0"
+],
+"Temperatura del condensado",
+"°C",
+"Supuesto",
+"Ebullición bajo 75 °C (DIA, p. 48) más a lo más 10 °C producto/vapor (CFT)",
+"Banda de 65 a 85 °C: cobertura de la cascada de 48,53 % a 65,53 %",
+[
+"list",
+"int",
+[
+"int",
+50
+]
+],
+[
+"list",
+"int",
+[
+"int",
+95
+]
+]
+],
+[
+"list",
+"eta",
+[
+"list",
+"float",
+"0.8"
+],
+"Rendimiento isentrópico del compresor",
+"—",
+"Supuesto",
+"Cierra el balance de energía de los MVR",
+"Banda 0,70 a 0,90",
+[
+"list",
+"float",
+"0.5"
+],
+[
+"list",
+"float",
+"0.95"
+]
+],
+[
+"list",
+"etiqueta_condensado",
+"F4",
+"Nombre de la corriente residual del condensado",
+"",
+"Usuario",
+"",
+"",
+null,
+null
+],
+[
+"list",
+"etiqueta_excedente",
+"F6",
+"Nombre del calor excedente",
+"",
+"Usuario",
+"",
+"",
+null,
+null
+],
+[
+"list",
+"capacidad",
+null,
+"Capacidad nominal (carga de entrada)",
+"t/h",
+"Usuario",
+"",
+"Solo para el indicador de utilización; no limita el balance",
+null,
+null
+],
+[
+"list",
+"estado",
+[
+"list",
+"float",
+"1.0"
+],
+"Estado del equipo (disponibilidad)",
+"—",
+"Supuesto",
+"1 = equipo en buen estado; como el estado (0 a 1) del simulador didáctico de referencia",
+"Capacidad efectiva = capacidad nominal × estado",
+[
+"list",
+"float",
+"0.15"
+],
+[
+"list",
+"float",
+"1.0"
+]
+],
+[
+"list",
+"costo",
+null,
+"Costo del equipo (inversión)",
+"$",
+"Usuario",
+"",
+"Lo declara el usuario; se suma en la inversión declarada del diseño",
+null,
+null
+],
+[
+"list",
+"consumo_especifico",
+null,
+"Consumo eléctrico específico adicional",
+"kWh/t",
+"Usuario",
+"",
+"Se suma a la electricidad del equipo: consumo × carga de entrada",
+[
+"list",
+"int",
+[
+"int",
+0
+]
+],
+[
+"list",
+"int",
+[
+"int",
+500
+]
+]
+],
+[
+"list",
+"modelo",
+"",
+"Modelo comercial elegido",
+"—",
+"Usuario",
+"Selección de equipos (motor/seleccion.py)",
+"Vacío = sin selección de equipos comerciales",
+null,
+null
+],
+[
+"list",
+"unidades",
+null,
+"Unidades instaladas en paralelo",
+"—",
+"Usuario",
+"Selección de equipos (motor/seleccion.py)",
+"Unidades del mismo modelo, con la de redundancia si se agregó",
+[
+"list",
+"int",
+[
+"int",
+1
+]
+],
+[
+"list",
+"int",
+[
+"int",
+50
+]
+]
+],
+[
+"list",
+"unidades_requeridas",
+null,
+"Unidades necesarias para la carga (k de n)",
+"—",
+"Usuario",
+"Selección de equipos (motor/seleccion.py)",
+"Menor número de unidades cuya capacidad suma al menos la requerida",
+[
+"list",
+"int",
+[
+"int",
+1
+]
+],
+[
+"list",
+"int",
+[
+"int",
+50
+]
+]
+],
+[
+"list",
+"mtbf_h",
+null,
+"MTBF de una unidad",
+"h",
+"Usuario",
+"Selección de equipos (motor/seleccion.py)",
+"Tiempo medio entre fallas del modelo elegido; lo usa la Línea",
+null,
+null
+],
+[
+"list",
+"mttr_h",
+null,
+"MTTR de una unidad",
+"h",
+"Usuario",
+"Selección de equipos (motor/seleccion.py)",
+"Tiempo medio de reparación del modelo elegido; lo usa la Línea",
+null,
+null
+]
+],
+"hot_break": [
+"list",
+[
+"list",
+"T_salida",
+[
+"list",
+"float",
+"90.0"
+],
+"Temperatura del hot break",
+"°C",
+"Agrozzi",
+"Dentro de 75 a 96 °C, DIA_Agrozzi_rev0.pdf, p. 48",
+"Sensibilidad en la hoja SENSIBILIDADES",
+[
+"list",
+"int",
+[
+"int",
+60
+]
+],
+[
+"list",
+"int",
+[
+"int",
+100
+]
+]
+],
+[
+"list",
+"capacidad",
+null,
+"Capacidad nominal (carga de entrada)",
+"t/h",
+"Usuario",
+"",
+"Solo para el indicador de utilización; no limita el balance",
+null,
+null
+],
+[
+"list",
+"estado",
+[
+"list",
+"float",
+"1.0"
+],
+"Estado del equipo (disponibilidad)",
+"—",
+"Supuesto",
+"1 = equipo en buen estado; como el estado (0 a 1) del simulador didáctico de referencia",
+"Capacidad efectiva = capacidad nominal × estado",
+[
+"list",
+"float",
+"0.15"
+],
+[
+"list",
+"float",
+"1.0"
+]
+],
+[
+"list",
+"costo",
+null,
+"Costo del equipo (inversión)",
+"$",
+"Usuario",
+"",
+"Lo declara el usuario; se suma en la inversión declarada del diseño",
+null,
+null
+],
+[
+"list",
+"consumo_especifico",
+null,
+"Consumo eléctrico específico adicional",
+"kWh/t",
+"Usuario",
+"",
+"Se suma a la electricidad del equipo: consumo × carga de entrada",
+[
+"list",
+"int",
+[
+"int",
+0
+]
+],
+[
+"list",
+"int",
+[
+"int",
+500
+]
+]
+],
+[
+"list",
+"modelo",
+"",
+"Modelo comercial elegido",
+"—",
+"Usuario",
+"Selección de equipos (motor/seleccion.py)",
+"Vacío = sin selección de equipos comerciales",
+null,
+null
+],
+[
+"list",
+"unidades",
+null,
+"Unidades instaladas en paralelo",
+"—",
+"Usuario",
+"Selección de equipos (motor/seleccion.py)",
+"Unidades del mismo modelo, con la de redundancia si se agregó",
+[
+"list",
+"int",
+[
+"int",
+1
+]
+],
+[
+"list",
+"int",
+[
+"int",
+50
+]
+]
+],
+[
+"list",
+"unidades_requeridas",
+null,
+"Unidades necesarias para la carga (k de n)",
+"—",
+"Usuario",
+"Selección de equipos (motor/seleccion.py)",
+"Menor número de unidades cuya capacidad suma al menos la requerida",
+[
+"list",
+"int",
+[
+"int",
+1
+]
+],
+[
+"list",
+"int",
+[
+"int",
+50
+]
+]
+],
+[
+"list",
+"mtbf_h",
+null,
+"MTBF de una unidad",
+"h",
+"Usuario",
+"Selección de equipos (motor/seleccion.py)",
+"Tiempo medio entre fallas del modelo elegido; lo usa la Línea",
+null,
+null
+],
+[
+"list",
+"mttr_h",
+null,
+"MTTR de una unidad",
+"h",
+"Usuario",
+"Selección de equipos (motor/seleccion.py)",
+"Tiempo medio de reparación del modelo elegido; lo usa la Línea",
+null,
+null
+]
+],
+"llenadora_aseptica": [
+"list",
+[
+"list",
+"capacidad",
+null,
+"Capacidad nominal (carga de entrada)",
+"t/h",
+"Usuario",
+"",
+"Solo para el indicador de utilización; no limita el balance",
+null,
+null
+],
+[
+"list",
+"estado",
+[
+"list",
+"float",
+"1.0"
+],
+"Estado del equipo (disponibilidad)",
+"—",
+"Supuesto",
+"1 = equipo en buen estado; como el estado (0 a 1) del simulador didáctico de referencia",
+"Capacidad efectiva = capacidad nominal × estado",
+[
+"list",
+"float",
+"0.15"
+],
+[
+"list",
+"float",
+"1.0"
+]
+],
+[
+"list",
+"costo",
+null,
+"Costo del equipo (inversión)",
+"$",
+"Usuario",
+"",
+"Lo declara el usuario; se suma en la inversión declarada del diseño",
+null,
+null
+],
+[
+"list",
+"consumo_especifico",
+null,
+"Consumo eléctrico específico adicional",
+"kWh/t",
+"Usuario",
+"",
+"Se suma a la electricidad del equipo: consumo × carga de entrada",
+[
+"list",
+"int",
+[
+"int",
+0
+]
+],
+[
+"list",
+"int",
+[
+"int",
+500
+]
+]
+],
+[
+"list",
+"modelo",
+"",
+"Modelo comercial elegido",
+"—",
+"Usuario",
+"Selección de equipos (motor/seleccion.py)",
+"Vacío = sin selección de equipos comerciales",
+null,
+null
+],
+[
+"list",
+"unidades",
+null,
+"Unidades instaladas en paralelo",
+"—",
+"Usuario",
+"Selección de equipos (motor/seleccion.py)",
+"Unidades del mismo modelo, con la de redundancia si se agregó",
+[
+"list",
+"int",
+[
+"int",
+1
+]
+],
+[
+"list",
+"int",
+[
+"int",
+50
+]
+]
+],
+[
+"list",
+"unidades_requeridas",
+null,
+"Unidades necesarias para la carga (k de n)",
+"—",
+"Usuario",
+"Selección de equipos (motor/seleccion.py)",
+"Menor número de unidades cuya capacidad suma al menos la requerida",
+[
+"list",
+"int",
+[
+"int",
+1
+]
+],
+[
+"list",
+"int",
+[
+"int",
+50
+]
+]
+],
+[
+"list",
+"mtbf_h",
+null,
+"MTBF de una unidad",
+"h",
+"Usuario",
+"Selección de equipos (motor/seleccion.py)",
+"Tiempo medio entre fallas del modelo elegido; lo usa la Línea",
+null,
+null
+],
+[
+"list",
+"mttr_h",
+null,
+"MTTR de una unidad",
+"h",
+"Usuario",
+"Selección de equipos (motor/seleccion.py)",
+"Tiempo medio de reparación del modelo elegido; lo usa la Línea",
+null,
+null
+]
+],
+"recepcion_seleccion": [
+"list",
+[
+"list",
+"descarte",
+[
+"list",
+"float",
+"0.1"
+],
+"Descarte en recepción y selección",
+"kg/kg",
+"Agrozzi",
+"1.000 / 10.000 t/d, Balance de Masa_Rev0.pdf, Tabla 2, p. 11",
+"Razón de la unidad de pastas y pulpas",
+[
+"list",
+"int",
+[
+"int",
+0
+]
+],
+[
+"list",
+"float",
+"0.5"
+]
+],
+[
+"list",
+"capacidad",
+null,
+"Capacidad nominal (carga de entrada)",
+"t/h",
+"Usuario",
+"",
+"Solo para el indicador de utilización; no limita el balance",
+null,
+null
+],
+[
+"list",
+"estado",
+[
+"list",
+"float",
+"1.0"
+],
+"Estado del equipo (disponibilidad)",
+"—",
+"Supuesto",
+"1 = equipo en buen estado; como el estado (0 a 1) del simulador didáctico de referencia",
+"Capacidad efectiva = capacidad nominal × estado",
+[
+"list",
+"float",
+"0.15"
+],
+[
+"list",
+"float",
+"1.0"
+]
+],
+[
+"list",
+"costo",
+null,
+"Costo del equipo (inversión)",
+"$",
+"Usuario",
+"",
+"Lo declara el usuario; se suma en la inversión declarada del diseño",
+null,
+null
+],
+[
+"list",
+"consumo_especifico",
+null,
+"Consumo eléctrico específico adicional",
+"kWh/t",
+"Usuario",
+"",
+"Se suma a la electricidad del equipo: consumo × carga de entrada",
+[
+"list",
+"int",
+[
+"int",
+0
+]
+],
+[
+"list",
+"int",
+[
+"int",
+500
+]
+]
+],
+[
+"list",
+"modelo",
+"",
+"Modelo comercial elegido",
+"—",
+"Usuario",
+"Selección de equipos (motor/seleccion.py)",
+"Vacío = sin selección de equipos comerciales",
+null,
+null
+],
+[
+"list",
+"unidades",
+null,
+"Unidades instaladas en paralelo",
+"—",
+"Usuario",
+"Selección de equipos (motor/seleccion.py)",
+"Unidades del mismo modelo, con la de redundancia si se agregó",
+[
+"list",
+"int",
+[
+"int",
+1
+]
+],
+[
+"list",
+"int",
+[
+"int",
+50
+]
+]
+],
+[
+"list",
+"unidades_requeridas",
+null,
+"Unidades necesarias para la carga (k de n)",
+"—",
+"Usuario",
+"Selección de equipos (motor/seleccion.py)",
+"Menor número de unidades cuya capacidad suma al menos la requerida",
+[
+"list",
+"int",
+[
+"int",
+1
+]
+],
+[
+"list",
+"int",
+[
+"int",
+50
+]
+]
+],
+[
+"list",
+"mtbf_h",
+null,
+"MTBF de una unidad",
+"h",
+"Usuario",
+"Selección de equipos (motor/seleccion.py)",
+"Tiempo medio entre fallas del modelo elegido; lo usa la Línea",
+null,
+null
+],
+[
+"list",
+"mttr_h",
+null,
+"MTTR de una unidad",
+"h",
+"Usuario",
+"Selección de equipos (motor/seleccion.py)",
+"Tiempo medio de reparación del modelo elegido; lo usa la Línea",
+null,
+null
+]
+],
+"refinadora": [
+"list",
+[
+"list",
+"tomasa",
+[
+"list",
+"float",
+"0.044444444444444446"
+],
+"Tomasa sobre la carga de la refinadora",
+"kg/kg",
+"Derivado",
+"4 % del tomate recibido (400 / 10.000 t/d, Balance de Masa_Rev0.pdf, Tabla 2, p. 11) sobre el 90 % que llega a la refinadora",
+"Banda de 3 a 5 % del tomate recibido (Lu et al., 2019)",
+[
+"list",
+"int",
+[
+"int",
+0
+]
+],
+[
+"list",
+"float",
+"0.3"
+]
+],
+[
+"list",
+"brix_jugo",
+[
+"list",
+"float",
+"0.05"
+],
+"Sólidos solubles del jugo (°Brix/100)",
+"kg/kg",
+"Literatura",
+"Simpson et al. (2008, p. 492); Amon et al. (2015, p. 527); coincide con la entrada del Apollo (CFT)",
+"",
+[
+"list",
+"float",
+"0.03"
+],
+[
+"list",
+"float",
+"0.08"
+]
+],
+[
+"list",
+"cps",
+[
+"list",
+"float",
+"1.5"
+],
+"Calor específico de los sólidos solubles",
+"kJ/kg·K",
+"Supuesto",
+"Supuesto de partida del modelo de la planta basada en Agrozzi",
+"",
+null,
+null
+],
+[
+"list",
+"capacidad",
+null,
+"Capacidad nominal (carga de entrada)",
+"t/h",
+"Usuario",
+"",
+"Solo para el indicador de utilización; no limita el balance",
+null,
+null
+],
+[
+"list",
+"estado",
+[
+"list",
+"float",
+"1.0"
+],
+"Estado del equipo (disponibilidad)",
+"—",
+"Supuesto",
+"1 = equipo en buen estado; como el estado (0 a 1) del simulador didáctico de referencia",
+"Capacidad efectiva = capacidad nominal × estado",
+[
+"list",
+"float",
+"0.15"
+],
+[
+"list",
+"float",
+"1.0"
+]
+],
+[
+"list",
+"costo",
+null,
+"Costo del equipo (inversión)",
+"$",
+"Usuario",
+"",
+"Lo declara el usuario; se suma en la inversión declarada del diseño",
+null,
+null
+],
+[
+"list",
+"consumo_especifico",
+null,
+"Consumo eléctrico específico adicional",
+"kWh/t",
+"Usuario",
+"",
+"Se suma a la electricidad del equipo: consumo × carga de entrada",
+[
+"list",
+"int",
+[
+"int",
+0
+]
+],
+[
+"list",
+"int",
+[
+"int",
+500
+]
+]
+],
+[
+"list",
+"modelo",
+"",
+"Modelo comercial elegido",
+"—",
+"Usuario",
+"Selección de equipos (motor/seleccion.py)",
+"Vacío = sin selección de equipos comerciales",
+null,
+null
+],
+[
+"list",
+"unidades",
+null,
+"Unidades instaladas en paralelo",
+"—",
+"Usuario",
+"Selección de equipos (motor/seleccion.py)",
+"Unidades del mismo modelo, con la de redundancia si se agregó",
+[
+"list",
+"int",
+[
+"int",
+1
+]
+],
+[
+"list",
+"int",
+[
+"int",
+50
+]
+]
+],
+[
+"list",
+"unidades_requeridas",
+null,
+"Unidades necesarias para la carga (k de n)",
+"—",
+"Usuario",
+"Selección de equipos (motor/seleccion.py)",
+"Menor número de unidades cuya capacidad suma al menos la requerida",
+[
+"list",
+"int",
+[
+"int",
+1
+]
+],
+[
+"list",
+"int",
+[
+"int",
+50
+]
+]
+],
+[
+"list",
+"mtbf_h",
+null,
+"MTBF de una unidad",
+"h",
+"Usuario",
+"Selección de equipos (motor/seleccion.py)",
+"Tiempo medio entre fallas del modelo elegido; lo usa la Línea",
+null,
+null
+],
+[
+"list",
+"mttr_h",
+null,
+"MTTR de una unidad",
+"h",
+"Usuario",
+"Selección de equipos (motor/seleccion.py)",
+"Tiempo medio de reparación del modelo elegido; lo usa la Línea",
+null,
+null
+]
+],
+"trituradora": [
+"list",
+[
+"list",
+"capacidad",
+null,
+"Capacidad nominal (carga de entrada)",
+"t/h",
+"Usuario",
+"",
+"Solo para el indicador de utilización; no limita el balance",
+null,
+null
+],
+[
+"list",
+"estado",
+[
+"list",
+"float",
+"1.0"
+],
+"Estado del equipo (disponibilidad)",
+"—",
+"Supuesto",
+"1 = equipo en buen estado; como el estado (0 a 1) del simulador didáctico de referencia",
+"Capacidad efectiva = capacidad nominal × estado",
+[
+"list",
+"float",
+"0.15"
+],
+[
+"list",
+"float",
+"1.0"
+]
+],
+[
+"list",
+"costo",
+null,
+"Costo del equipo (inversión)",
+"$",
+"Usuario",
+"",
+"Lo declara el usuario; se suma en la inversión declarada del diseño",
+null,
+null
+],
+[
+"list",
+"consumo_especifico",
+null,
+"Consumo eléctrico específico adicional",
+"kWh/t",
+"Usuario",
+"",
+"Se suma a la electricidad del equipo: consumo × carga de entrada",
+[
+"list",
+"int",
+[
+"int",
+0
+]
+],
+[
+"list",
+"int",
+[
+"int",
+500
+]
+]
+],
+[
+"list",
+"modelo",
+"",
+"Modelo comercial elegido",
+"—",
+"Usuario",
+"Selección de equipos (motor/seleccion.py)",
+"Vacío = sin selección de equipos comerciales",
+null,
+null
+],
+[
+"list",
+"unidades",
+null,
+"Unidades instaladas en paralelo",
+"—",
+"Usuario",
+"Selección de equipos (motor/seleccion.py)",
+"Unidades del mismo modelo, con la de redundancia si se agregó",
+[
+"list",
+"int",
+[
+"int",
+1
+]
+],
+[
+"list",
+"int",
+[
+"int",
+50
+]
+]
+],
+[
+"list",
+"unidades_requeridas",
+null,
+"Unidades necesarias para la carga (k de n)",
+"—",
+"Usuario",
+"Selección de equipos (motor/seleccion.py)",
+"Menor número de unidades cuya capacidad suma al menos la requerida",
+[
+"list",
+"int",
+[
+"int",
+1
+]
+],
+[
+"list",
+"int",
+[
+"int",
+50
+]
+]
+],
+[
+"list",
+"mtbf_h",
+null,
+"MTBF de una unidad",
+"h",
+"Usuario",
+"Selección de equipos (motor/seleccion.py)",
+"Tiempo medio entre fallas del modelo elegido; lo usa la Línea",
+null,
+null
+],
+[
+"list",
+"mttr_h",
+null,
+"MTTR de una unidad",
+"h",
+"Usuario",
+"Selección de equipos (motor/seleccion.py)",
+"Tiempo medio de reparación del modelo elegido; lo usa la Línea",
+null,
+null
+]
+]
+},
+"tomate": {
+"agrozzi": "060584b8a079eee6f0c1c9c4dec8d65df58184c2322581fd867a159a9c0d7a28",
+"agrozzi|chica": "dd10bcd8cefa7ea3c87b1de97cb9af22cfd79f742e9ad52935c7a5bd69685804",
+"agrozzi|grande": "99249e3148a959ed31b5302a49613dfd5d2ce2e74a84d42d8c763a40e1c24c32",
+"agrozzi|mediana": "060584b8a079eee6f0c1c9c4dec8d65df58184c2322581fd867a159a9c0d7a28",
+"cold36_me3|chica": "aad1392b8a1285c5fff1b3583d6ddf3ea1cdf01078a3067cd6e06dda467ec53d",
+"cold36_me3|grande": "c923a658d13737c6e2c24362bef20e5235ed7695bf66994bf419860281ac61fb",
+"cold36_me3|mediana": "effa268b5ac9133f715f1c69fb9443d5d4657e0c9db2aa8f479882486f1963c9",
+"cold36_tvr3|chica": "a9e61a7cc539c0dbecbc8687150454adbe959b7343c501b06cd29b54275d5f20",
+"cold36_tvr3|grande": "bfeb4246c458c1e3c607203131eebaa152dce9dd7622dfeabacc6877738bde19",
+"cold36_tvr3|mediana": "f42a247aa3a48286ffc04634d7bacd6363c123c3d0e2cf621ec8820a1c25cb77",
+"cold36_tvr4|chica": "bf5f91b50e01bf5c9572af70ed63991d54b09ffcd0ceba0d51e0e8f625caef05",
+"cold36_tvr4|grande": "049988eed616e21049e1dc66763d47e016110c55248af59243c771877c4a72c7",
+"cold36_tvr4|mediana": "969878db9e15cced68309ce7518fb37be262c1a64123c8404999a8cf9adedf61",
+"cold38_me3|chica": "325f6dcf12cf95d4115825fbe8a2ded60a5d11dfdac0dbdce563a81a301b90bf",
+"cold38_me3|grande": "53f9b741300b452fd489e26a8205c4b9f92c982ac38d36ff3a228d252c08b7ea",
+"cold38_me3|mediana": "f5f0a8a6e8a9097f0b46b37db0b631edaf2d2c18cfba9b0d011b223a1436cfb8",
+"cold38_tvr3|chica": "f0edbb6ec71b3eae5af95cb48d84422320bf338f5b53845a886b1ca3ca932094",
+"cold38_tvr3|grande": "d6f557fdde7140e3b7f65d8fb1b6b31de3e4faa15a4bc39897090943e2ac6c76",
+"cold38_tvr3|mediana": "9bfb0db3e68b23cec3697b7cbc2873b1704e5ddebe6f031b2d0d44d56265060e",
+"grande_28": "309927face1d5fd663e7d5a8f59abcc0a8a83fc469e57738568d624788dd87ff",
+"grande_36cb": "a5744e2f92eb4575416ff20053a5c2692cc488d9bf6b3a0bfef6568b9c2ed072",
+"hot28_me3|chica": "6b1c407a7a786215b748655a73012ae88e6d0af6c9ca082a6b30b29fdd5756be",
+"hot28_me3|grande": "c7b5a749ea024a0b58d6405e981943acc2dae18e01956dc77b0b43d634178d41",
+"hot28_me3|mediana": "8163fa2b8e9abb4e5bc4c7ba04b04faad5eff79498103eed2ef5c03e98ebd921",
+"hot28_tvr3|chica": "dc694b68426157f3f7a52c2d5974770752d924b60b4e40f68dfd43c2e739d210",
+"hot28_tvr3|grande": "49b4a10f3d4266f695e7df2c2e365e5e5b38aa836dbf5360a5d48774a7b13a8a",
+"hot28_tvr3|mediana": "4eeb334dc5bee65fe9a7fafa9f445f49eeb735d9631db38b6dd3f72ae8a70a21",
+"hot30_me3|chica": "c756b5df95a5e5ba5f28f3b2da6e282964d4f1c7380a7bab4f778d0fd962107b",
+"hot30_me3|grande": "944ddecda0d0c1a299e7f6e79e545ede46413e73b8c586ce5d35f1affbd7f3a1",
+"hot30_me3|mediana": "fb853f75b4defc7001dc387b023c40946a5d8c5a8548266c79408905d816d0fc",
+"hot30_tvr4|chica": "37ea81dbc90c3732040b1b7b56100397b025a501b0321806c8307da379ab2b67",
+"hot30_tvr4|grande": "cc4b593eac63d6cbfe1937024de0e5b054031ff0e39bef56e49451d8957aea26",
+"hot30_tvr4|mediana": "4d80b8a60397e7e5e8f1fff815c9de42f96aaeaeab7df9129e36006edece5675",
+"mediana_28": "6969b44bed8d8ba8c059131abb3fda383de7d82b7ea1d6e4af5c1c5c17eaa566",
+"mediana_30": "1abe0436e51b7db28581d4a8d34b4c8ee510d121f544c79199385abab2826960",
+"mediana_36cb": "bafef53428019180ee926cd32e66f0648e4c967b84e4b47d01b1fa41657c856f",
+"muy_grande_30": "4691857da9a6336e10a607baa48f49101fffd7245f14640b7401252a2163008e",
+"muy_grande_36cb": "049988eed616e21049e1dc66763d47e016110c55248af59243c771877c4a72c7",
+"pequena_28": "3c46a655e9e5a20f38666bcbc1ff382cabfd2bbfade74a230a2af47d652315be",
+"pequena_36cb": "d5e94d00d301cb8c41b527fd4327b3c49760765ce0b73894c9d563c718f4cca9"
+},
+"vacia": {
+"capacidades": "c6044c4308a6da74ede83cc24471d42863ae5f806f5aeb14eb5c8f7840c34c42",
+"planta": "8be5af05f05b9f05226b21ddf1b485583c539f60865a09a4a23ebfa133e7bacc",
+"resolver": "c450311bc205322068abc6372c38afcd54ea1dc44a5e4a07ae09d8b2f7e3aac9",
+"resumen": [
+"error",
+"AttributeError",
+"'Planta' object has no attribute '_p'"
+],
+"vuelta": "c450311bc205322068abc6372c38afcd54ea1dc44a5e4a07ae09d8b2f7e3aac9"
+}
+}

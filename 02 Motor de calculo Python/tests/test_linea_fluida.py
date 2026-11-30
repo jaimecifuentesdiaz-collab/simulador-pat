@@ -1,4 +1,5 @@
-"""Pruebas de la simulación de la línea por ticks como la Fluid Library de FlexSim (PAT 134): balance de masa, tasa de la
+# Título: Pruebas de la simulación de la línea por ticks como la Fluid Library de FlexSim
+"""Pruebas de la simulación de la línea por ticks como la Fluid Library de FlexSim: balance de masa, tasa de la
 línea, bloqueo y hambre alrededor del recurso crítico, fallas MTBF/MTTR, paradas programadas, tramos y reproducibilidad."""
 import time
 import pytest
@@ -83,7 +84,6 @@ def test_recurso_critico_bloquea_aguas_arriba_y_deja_con_hambre_aguas_abajo():
     t = next(t for t in r["tanques"] if t["despues"] == c)
     assert r["niveles"][t["id"]][-1] == pytest.approx(t["capacidad_t"], rel=1e-6)
     assert r["balance"]["alimentacion_rechazada_t"] > 0 and r["balance"]["cierra"]
-    # el bloqueo aparece recién cuando el tanque del recurso crítico se llena
     antes = ids[i - 1]
     prim = next(x for x in r["tramos"] if x["equipo"] == antes and x["estado"] == "bloqueado")
     exceso = float(pl.equipos[antes].resultado.detalle["carga_t_h"]) * (float(e.resultado.detalle["carga_t_h"]) / float(pl.equipos[antes].resultado.detalle["carga_t_h"])) - e.capacidad_efectiva()
@@ -171,9 +171,7 @@ def test_tanques_del_usuario_y_conexion_directa(plantas):
     assert tk[t0]["anulado"] and tk[t0]["capacidad_t"] == 0 and tk[t2]["capacidad_t"] == 5.0
     assert all(x == 0 for x in r["niveles"][t0]) and r["niveles"][t2][0] == 2.0
     assert r["balance"]["inventario_inicial_t"] == pytest.approx(2.0) and r["balance"]["cierra"]
-    # con conexión directa el segundo equipo recibe en el mismo tick: no espera al partir
     assert r["por_equipo"][ids[1]]["horas_por_estado"]["esperando"] == pytest.approx(0.0)
-    # una falla del segundo equipo bloquea al primero de inmediato si no hay pulmón
     f = {k: None for k in ids}; f[ids[1]] = dict(mtbf=_exp(10.0), mttr=_exp(2.0), base="todo")
     r = LF.simular_linea(pl, horas=200, semilla=5, fallas=f, tanques={t0: 0})
     pe = r["por_equipo"]
@@ -219,7 +217,6 @@ def test_tiempo_de_calculo(plantas):
     assert time.time() - t < 3.0
 
 
-# PAT 134: el OEE usa la tasa planificada de Temporada y Tableros; el del recurso crítico queda como dato adicional
 @pytest.mark.parametrize("rubro", list(ESCENARIOS))
 def test_oee_con_la_tasa_planificada_como_temporada_y_tableros(plantas, rubro):
     pl = plantas[rubro]; plan = OP.linea(pl)["plan"]
@@ -227,7 +224,6 @@ def test_oee_con_la_tasa_planificada_como_temporada_y_tableros(plantas, rubro):
     o, oc = r["oee_detalle"], r["oee_critico_detalle"]
     assert r["tasa_planificada_t_h"] == pytest.approx(plan) and o["tasa_ideal_t_h"] == pytest.approx(plan)
     assert oc["tasa_ideal_t_h"] == pytest.approx(r["tasa_maxima_linea_t_h"])
-    # OEE = disponibilidad × rendimiento = producción / (tasa ideal × horas planificadas)
     assert r["oee"] == pytest.approx(r["produccion_t"] / (plan * r["horas_planificadas"]), rel=1e-9)
     assert r["oee_critico"] == pytest.approx(r["produccion_t"] / (r["tasa_maxima_linea_t_h"] * r["horas_planificadas"]), rel=1e-9)
     assert o["disponibilidad"] == pytest.approx(oc["disponibilidad"]) and r["oee_critico"] <= r["oee"] + 1e-12
@@ -237,14 +233,12 @@ def test_oee_con_la_tasa_planificada_como_temporada_y_tableros(plantas, rubro):
 def test_sin_fallas_el_oee_planificado_es_casi_100(plantas, rubro):
     pl = plantas[rubro]
     r = LF.simular_linea(pl, horas=72, fallas=False)
-    # la línea parte vacía: los tanques se llenan en las primeras horas y el OEE queda algo bajo 100 %
     assert 0.95 < r["oee"] <= 1.0 + 1e-9 and r["oee_critico"] < r["oee"]
 
 
 def test_oee_comparable_con_la_temporada(plantas):
     pl = plantas["tomate"]; ln = OP.linea(pl)
     r = LF.simular_linea(pl, horas=72, fallas=False)
-    # la misma tasa ideal: con la producción real a la tasa planificada el rendimiento de las dos pestañas coincide
     pr = TM.programa_temporada(pl)
     if pr.get("oee"):
         assert pr["oee"]["rendimiento"] == pytest.approx(ln["real"] / ln["plan"], rel=1e-6)

@@ -1,15 +1,16 @@
-"""Internación de los equipos importados y flujo de caja con impuestos (PAT 142, tarea 7, pedido de Jaime del 19-11-2026).
+# Título: Internación de los equipos importados y flujo de caja con impuestos
+"""Internación de los equipos importados y flujo de caja con impuestos.
 
 Base de cálculo: investigación «Costo de internación de equipos importados a Chile y su efecto en el flujo de caja»
 (docs/costo_internacion.md, fuentes consultadas el 19-11-2026). No es asesoría tributaria ni aduanera.
 
 1. Costo puesto en planta de cada equipo (costo_equipo), en US$:
      FOB = precio según el Incoterm (+ gastos en origen si es EXW o FCA)
-     CIF = FOB + flete + seguro                       (CFR: flete 0; CIF: flete y seguro 0)
-     derechos = t_arancel·CIF (·1,5 si es usado)      (0 % con tratado y prueba de origen o bien de capital de la Ley 18.634)
-     IVA de importación = 0,19·(CIF + derechos)       (crédito fiscal, no se activa)
+     CIF = FOB + flete + seguro (CFR: flete 0; CIF: flete y seguro 0)
+     derechos = t_arancel·CIF (·1,5 si es usado) (0 % con tratado y prueba de origen o bien de capital de la Ley 18.634)
+     IVA de importación = 0,19·(CIF + derechos) (crédito fiscal, no se activa)
      gastos = agente (0,5 % CIF) + puerto (DHC, CMD, gate in y gate out, almacenaje) + transporte a Teno (US$/t)
-     puesto en planta = CIF + derechos + gastos ;  montaje = f_montaje·puesto (solo si se pide) ;  activo = puesto + montaje
+     puesto en planta = CIF + derechos + gastos; montaje = f_montaje·puesto (solo si se pide); activo = puesto + montaje
    Equipo de origen Chile: sin internación (puesto en planta = precio).
 2. agregar(res, cfg): suma la internación al resultado de costeo.costear. Con la internación apagada devuelve el mismo
    resultado, sin tocarlo. La internación se suma una vez, fuera del factor de instalación: el factor ya incluye el montaje y
@@ -26,9 +27,9 @@ import copy
 import math
 
 from . import economia as eco
+from ..datos import catalogos as _CAT, catalogos_adaptadores_etapa2 as _AD
 
-# ---------------------------------------------------------------- catálogos
-PAISES = {   # país → (acuerdo comercial que deja el arancel en 0 % con prueba de origen, o None; región de flete)
+PAISES = {
     "Chile": (None, "nacional"),
     "China": ("TLC Chile–China (D.S. 317 y D.S. 20, D.O. 03-04-2019; Servicio Nacional de Aduanas, s. f.-b)", "china"),
     "Alemania": ("Acuerdo Interino Comercial Chile–UE, desde 01-02-2025 (Servicio Nacional de Aduanas, 2025a)", "europa_norte"),
@@ -46,13 +47,10 @@ CARGAS = ("20'", "40'", "flat rack", "break bulk")
 CONTENEDOR = ("20'", "40'")
 NACIONAL = "Chile"
 
-# fabricantes conocidos → país (para el país de origen por defecto). CFT S.p.A., Parma: https://www.cft-group.com (CFT, 2024a).
 FABRICANTES = {"CFT": "Italia", "Rossi & Catelli": "Italia", "Bertuzzi": "Italia", "GEA": "Alemania", "Made-in-China": "China"}
-MODELOS_FABRICANTE = {"Apollo": "CFT", "ART3MIS": "CFT", "Venus": "CFT"}   # modelos de evaporadores de CFT (CFT, 2024a; s. f.)
-# equipos que no caben en un contenedor (Supuesto: evaporadores, secadores y calderas industriales de gran tamaño)
+MODELOS_FABRICANTE = {"Apollo": "CFT", "ART3MIS": "CFT", "Venus": "CFT"}
 SOBREDIMENSIONADOS = ("evaporador_mvr", "evaporador_multiefecto", "secador_rotatorio", "secador_banda", "caldera_gas",
                       "generador_biomasa")
-# factor de mano de obra de montaje sobre el costo del equipo entregado, Loh et al. (2002), tabla 6
 MONTAJE = {"intercambiador": 0.20, "bomba_calor": 0.20, "caldera_gas": 0.30, "generador_biomasa": 0.30}
 MONTAJE_DEF = 0.20
 FUENTE_MONTAJE = ("Loh, Lyons y White (2002), Process equipment cost estimation, DOE/NETL-2002/1169, tabla 6: intercambiador "
@@ -60,11 +58,11 @@ FUENTE_MONTAJE = ("Loh, Lyons y White (2002), Process equipment cost estimation,
 
 
 def _p(valor, fuente, estado, nombre, unidad):
+    """Arma el diccionario de un parámetro con su valor, fuente, estado, nombre y unidad."""
     return dict(valor=valor, fuente=fuente, estado=estado, nombre=nombre, unidad=unidad)
 
 
 NORMA, SUP, NOV = "Norma", "Supuesto justificado", "No verificado"
-# PAT 142: parámetros por defecto (sección 6.2 de la investigación), cada uno con su fuente, fecha y estado
 PARAMETROS = {
     "flete_china_20": _p(5100.0, "Good Hope Freight (2026), lista del 05-11-2026, Qingdao o Shanghái a San Antonio, 20GP", SUP,
                          "Flete China, contenedor de 20'", "US$ por contenedor"),
@@ -107,7 +105,6 @@ EQUIPO_DEF = dict(pais=NACIONAL, incoterm="FOB", carga="40'", n_cont=1, peso_t=2
                   prueba_origen=True, bien_capital=False, usado=False)
 JUST_EQUIPO = ("Supuesto: precio FOB, un contenedor de 40' de 20 t por unidad y prueba de origen al día; los equipos de gran tamaño van fuera de contenedor (break bulk) con el flete presunto de 5 % del FOB")
 
-# clases de estimación de la AACE: clave → (nombre, error mínimo, error máximo), DEI_02 Costes, pág. 2.3 (PDF p. 5)
 CLASES = {"orden_magnitud": ("Orden de magnitud", 0.40, 0.50), "estudio": ("Estudio", 0.25, 0.40),
           "preliminar": ("Preliminar", 0.15, 0.25), "definitiva": ("Definitiva", 0.10, 0.15), "detallada": ("Detallada", 0.05, 0.10)}
 FUENTE_CLASES = ("Clases de estimación de la AACE en el apunte DEI_02 Costes del curso, pág. 2.3 (PDF p. 5): orden de magnitud "
@@ -117,20 +114,36 @@ JUST_CLASE = ("Estudio: la estimación parte de la lista de equipos de la planta
               "además el costo del emplazamiento, que no está (DEI_02 Costes, pág. 2.3)")
 
 
+def paises() -> dict[str, tuple]:
+    """Países de origen con su acuerdo comercial y su región de flete desde cat_internacion_pais; sin catálogo, PAISES del código."""
+    return _CAT.catalogo("cat_internacion_pais", _AD.paises_internacion, lambda: PAISES)
+
+
+def parametros_base() -> dict[str, dict]:
+    """Parámetros de la internación con su valor, fuente y estado desde cat_parametro_global; sin catálogo, PARAMETROS del código."""
+    return _CAT.catalogo("cat_parametro_global", _AD.parametros_internacion, lambda: PARAMETROS)
+
+
+def clases() -> dict[str, tuple]:
+    """Clases de estimación de la AACE con su rango de error desde cat_factor_costo; sin catálogo, CLASES del código."""
+    return _CAT.catalogo("cat_factor_costo", _AD.clases_aace, lambda: CLASES)
+
+
 def parametros(cambios: dict | None = None) -> dict:
-    """Valores de los parámetros ({clave: valor}) con los cambios del usuario sobre los de PARAMETROS."""
-    out = {k: v["valor"] for k, v in PARAMETROS.items()}
+    """Valores de los parámetros ({clave: valor}) con los cambios del usuario sobre los de parametros_base()."""
+    out = {k: v["valor"] for k, v in parametros_base().items()}
     for k, v in (cambios or {}).items():
         if k in out and v is not None:
             try:
                 out[k] = float(v)
             except (TypeError, ValueError):
+                # Un valor no numérico se ignora y se conserva el valor por defecto.
                 pass
     return out
 
 
-# ---------------------------------------------------------------- país de origen por defecto
 def _textos_equipo(eq) -> list[str]:
+    """Textos del equipo donde puede aparecer el fabricante: su nombre, su modelo y las fuentes de sus parámetros que mencionan un fabricante conocido."""
     t = [str(getattr(eq, "nombre", "") or "")]
     params = getattr(eq, "params", {}) or {}
     if "modelo" in params:
@@ -166,10 +179,9 @@ def config_por_defecto(fila: dict, eq=None) -> dict:
     return dict(EQUIPO_DEF, pais=pais, carga=carga, n_cont=max(1, n), peso_t=20.0 * max(1, n), justificacion=just)
 
 
-# ---------------------------------------------------------------- costo de un equipo
 def flete_tabla(pais: str, carga: str, P: dict) -> float | None:
     """Flete por contenedor de la tabla (US$), o None si el origen o la carga no tienen tarifa publicada."""
-    region = PAISES.get(pais, (None, "otro"))[1]
+    region = paises().get(pais, (None, "otro"))[1]
     if carga not in CONTENEDOR:
         return None
     t = "20" if carga == "20'" else "40"
@@ -186,7 +198,7 @@ def tasa_arancel(pais: str, prueba_origen: bool, bien_capital: bool, P: dict) ->
     g = f"{P['arancel'] * 100:g} %".replace(".", ",")
     if bien_capital:
         return 0.0, "0 %, bien de capital (Ley 18.634)"
-    acuerdo = PAISES.get(pais, (None, "otro"))[0]
+    acuerdo = paises().get(pais, (None, "otro"))[0]
     if acuerdo and prueba_origen:
         return 0.0, f"0 %, {ACUERDO_CORTO.get(pais, 'tratado')}"
     if acuerdo:
@@ -248,7 +260,6 @@ def costo_equipo(precio_usd: float, cfg: dict | None = None, parametros_: dict |
                 avisos=avisos)
 
 
-# ---------------------------------------------------------------- internación de todo el costeo
 SUMAS = ("precio", "fob", "flete", "seguro", "cif", "arancel", "iva_importacion", "agente", "puerto", "transporte", "gastos",
          "iva_locales", "puesto_planta", "montaje", "activo", "extra")
 RECUPERACION = ("intercambiador", "bomba_calor")
@@ -327,19 +338,15 @@ def resumen_llevar(res: dict, que: str = "planta") -> dict:
                 n_importados=n)
 
 
-# ---------------------------------------------------------------- banda de error de la estimación
 def banda(total: float, clase: str = CLASE_DEF) -> dict:
     """Banda de error de la clase de estimación (AACE, DEI_02 Costes, pág. 2.3): el total con ± el error máximo de la clase."""
-    nombre, emin, emax = CLASES.get(clase, CLASES[CLASE_DEF])
+    tabla = clases()
+    nombre, emin, emax = tabla.get(clase) or tabla.get(CLASE_DEF) or CLASES[CLASE_DEF]
     total = float(total or 0.0)
-    return dict(clase=clase if clase in CLASES else CLASE_DEF, nombre=nombre, error_min=emin, error_max=emax,
+    return dict(clase=clase if clase in tabla else CLASE_DEF, nombre=nombre, error_min=emin, error_max=emax,
                 bajo=total * (1 - emax), alto=total * (1 + emax), total=total, fuente=FUENTE_CLASES)
 
 
-# ---------------------------------------------------------------- flujo de caja con impuestos
-# Impuesto de primera categoría, régimen general: 27 % (Ley sobre Impuesto a la Renta, D.L. 824, art. 20) y, con la Ley 21.850
-# para la Reconstrucción Nacional (D.O. 17-10-2026), 25,5 % en el año tributario 2028, 24 % en el 2029 y 23 % desde el 2030
-# (SII, noticia del 19-10-2026, https://www.sii.cl/noticias/2026/191026noti01pcr.htm). El año tributario es el año comercial + 1.
 RENTA_POR_AT = {2028: 0.255, 2029: 0.24, 2030: 0.23}
 RENTA_GENERAL = 0.27
 FUENTE_RENTA = ("Impuesto de primera categoría del régimen general: 27 % (D.L. 824, art. 20) y, con la Ley 21.850 (D.O. "
@@ -365,8 +372,7 @@ FLUJO_DEF = dict(tasa_renta_modo="ley", tasa_renta=RENTA_GENERAL, regimen_dep="a
 
 
 def opciones_flujo(E: dict | None) -> dict:
-    """Opciones del flujo con impuestos guardadas en la economía de la sesión, con su valor por defecto si faltan (proyectos
-    guardados antes de PAT 142 cargan igual)."""
+    """Opciones del flujo con impuestos guardadas en la economía de la sesión, con su valor por defecto si faltan."""
     E = E or {}
     out = dict(FLUJO_DEF)
     for k in FLUJO_DEF:
@@ -376,7 +382,7 @@ def opciones_flujo(E: dict | None) -> dict:
         out["regimen_dep"] = FLUJO_DEF["regimen_dep"]
     if out["caso_iva"] not in CASOS_IVA:
         out["caso_iva"] = FLUJO_DEF["caso_iva"]
-    if out["clase_estimacion"] not in CLASES:
+    if out["clase_estimacion"] not in clases():
         out["clase_estimacion"] = CLASE_DEF
     return out
 
@@ -431,7 +437,7 @@ def flujo_caja(inversion: float, ahorro_anual: float, costo_anual: float, anios:
             libro = dep_base - dep_base / vida * min(anios, vida)
             f["valor_desecho"] = libro + terreno
         for k in ("ahorro", "costo", "depreciacion", "uai", "impuesto", "inversion", "iva_pagado"):
-            f[k] = f[k] + 0.0                        # sin «-0,0» en la tabla
+            f[k] = f[k] + 0.0
         f["utilidad_neta"] = f["uai"] + f["impuesto"]
         f["flujo"] = (f["utilidad_neta"] - f["depreciacion"] + f["inversion"] + f["iva_pagado"] + f["iva_recuperado"]
                       + f["valor_desecho"])
@@ -460,6 +466,7 @@ def flujo_desde_economia(E: dict, inversion_m: float, ahorro_m: float) -> dict:
     terreno = float(E.get("terreno_m") or 0.0) if desde_costeo else 0.0
     inter = float(E.get("internacion_m") or 0.0) if desde_costeo else 0.0
     def _f(inv, ter, inter_=0.0):
+        """Flujo de caja con la inversión inv, el terreno ter y la internación inter_, usando el ahorro, el costo anual, los años, la tasa y las opciones tributarias de la economía E."""
         return flujo_caja(inv, ahorro_m, float(E.get("costo_anual") or 0.0), int(E.get("anios") or 20), float(E.get("tasa") or 0.10),
                           terreno=ter, caso_iva=o["caso_iva"], regimen_dep=o["regimen_dep"], tasa_renta_modo=o["tasa_renta_modo"],
                           tasa_renta_fija=float(o["tasa_renta"]), anio_inversion=int(o["anio_inversion"]),

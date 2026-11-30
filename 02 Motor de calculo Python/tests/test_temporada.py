@@ -1,4 +1,5 @@
-"""Pruebas de la temporada (PAT 133, mejoras 6 y 7): llegada de materia prima, cola de camiones y programa de producción."""
+# Título: Pruebas de la temporada
+"""Pruebas de la temporada: llegada de materia prima, cola de camiones y programa de producción."""
 import math
 import pytest
 from pat_sim.escenarios import agrozzi, pellet, chip, lena
@@ -24,7 +25,7 @@ def test_llegada_reproducible_con_la_misma_semilla(plantas):
 def test_curva_suma_lo_que_procesa_la_planta(plantas, rubro):
     pl = plantas[rubro]; d = TM.datos_planta(pl); curva = TM.curva_llegada(pl)
     assert len(curva) == d["D"] and sum(curva) == pytest.approx(d["carga"] * d["D"] * d["H"], rel=1e-9)
-    if rubro == "tomate":                          # campana: el peak queda a mitad de la temporada y es mayor que los extremos
+    if rubro == "tomate":
         i = max(range(len(curva)), key=curva.__getitem__)
         assert abs(i - (d["D"] - 1) / 2) <= 1 and curva[i] > 3 * curva[0]
     else:
@@ -47,12 +48,12 @@ def test_conservacion_de_masa(plantas, rubro, con_programa):
 @pytest.mark.parametrize("rubro", list(ESCENARIOS))
 def test_ley_de_little(plantas, rubro):
     r = TM.llegadas_temporada(plantas[rubro], semilla=3); L = r["little"]
-    assert L["L_integrada"] == pytest.approx(K.little(L["lambda_por_h"], L["W_h"]), rel=1e-9)   # L = λW es exacta en el periodo
-    assert L["L_horaria"] == pytest.approx(L["L_integrada"], rel=0.10, abs=0.05)                # muestreo hora a hora
+    assert L["L_integrada"] == pytest.approx(K.little(L["lambda_por_h"], L["W_h"]), rel=1e-9)
+    assert L["L_horaria"] == pytest.approx(L["L_integrada"], rel=0.10, abs=0.05)
 
 
 def test_espera_simulada_cerca_de_kingman(plantas):
-    pl = plantas["pellet"]; cap = TM.datos_planta(pl)["carga"] / 0.65          # utilización de 65 %, régimen estable
+    pl = plantas["pellet"]; cap = TM.datos_planta(pl)["carga"] / 0.65
     ws = [TM.llegadas_temporada(pl, semilla=s, capacidad_t_h=cap)["espera_media_h"] for s in range(5)]
     r = TM.llegadas_temporada(pl, semilla=0, capacidad_t_h=cap)
     assert r["utilizacion_media"] == pytest.approx(0.65, rel=1e-6)
@@ -61,7 +62,7 @@ def test_espera_simulada_cerca_de_kingman(plantas):
 
 
 def test_degradacion_del_tomate_sobre_el_umbral(plantas):
-    pl = plantas["tomate"]; cap = TM.datos_planta(pl)["carga"] * 0.9           # recepción insuficiente: el tomate espera
+    pl = plantas["tomate"]; cap = TM.datos_planta(pl)["carga"] * 0.9
     r = TM.llegadas_temporada(pl, semilla=1, capacidad_t_h=cap)
     assert r["total_degradado_t"] > 0 and r["espera_max_h"] > r["parametros"]["umbral_h"]
     sin = TM.llegadas_temporada(pl, semilla=1, capacidad_t_h=cap, umbral_h=1e6)
@@ -76,7 +77,7 @@ def test_programa_sin_traslapes_y_cubre_la_temporada(plantas, rubro):
         assert x["fin_h"] <= y["inicio_h"] + 1e-9 and x["fin_h"] > x["inicio_h"]
     assert sum(x["fin_h"] - x["inicio_h"] for x in b) == pytest.approx(pr["horas_totales"])
     assert {x["tipo"] for x in b} >= {"arranque", "produccion", "limpieza", "parada", "parada_final"}
-    p = pr["parametros"]; prod = 0.0                # nunca se producen más de N horas seguidas sin limpieza o parada
+    p = pr["parametros"]; prod = 0.0
     for x in b:
         prod = prod + x["fin_h"] - x["inicio_h"] if x["tipo"] == "produccion" else (prod if x["tipo"] == "fuera_turno" else 0.0)
         assert prod <= p["cip_cada_h"] + 1e-6
@@ -100,13 +101,12 @@ def test_gantt_svg(plantas):
     assert TM.svg_como_img(svg).startswith("<img")
 
 
-# ----------------------------------------------------------------------------------------------- PAT 134: descarga ajustada
 def test_sin_distribucion_de_descarga_no_cambia_y_entrega_esperas(plantas):
     from pat_sim.motor import ajuste as AJ
     pl = plantas["pellet"]; r = TM.llegadas_temporada(pl, semilla=1)
-    assert r["espera_media_h"] == pytest.approx(10.69805761072496, rel=1e-12)       # valor previo a PAT 134
+    assert r["espera_media_h"] == pytest.approx(10.69805761072496, rel=1e-12)
     assert len(r["esperas_h"]) == r["camiones"] and sum(r["esperas_h"]) / r["camiones"] == pytest.approx(r["espera_media_h"])
-    cv = r["parametros"]["cv_servicio"]; te = r["servicio_medio_h"]          # la gamma equivalente reproduce la misma temporada
+    cv = r["parametros"]["cv_servicio"]; te = r["servicio_medio_h"]
     g = AJ.crear("gamma", forma=1 / cv ** 2, escala=cv ** 2 * te)
     r2 = TM.llegadas_temporada(pl, semilla=1, dist_descarga=g)
     assert r2["espera_media_h"] == pytest.approx(r["espera_media_h"], rel=1e-9) and r2["capacidad_t_h"] == pytest.approx(r["capacidad_t_h"])
@@ -115,7 +115,7 @@ def test_sin_distribucion_de_descarga_no_cambia_y_entrega_esperas(plantas):
 def test_descarga_con_distribucion_ajustada(plantas):
     from pat_sim.motor import ajuste as AJ
     pl = plantas["chip"]; base = TM.llegadas_temporada(pl, semilla=3)
-    d = AJ.crear("weibull", forma=3.0, escala=1.5 * base["servicio_medio_h"] / math.gamma(1 + 1 / 3))   # descarga 50 % más lenta
+    d = AJ.crear("weibull", forma=3.0, escala=1.5 * base["servicio_medio_h"] / math.gamma(1 + 1 / 3))
     a = TM.llegadas_temporada(pl, semilla=3, dist_descarga=d); b = TM.llegadas_temporada(pl, semilla=3, dist_descarga=d)
     assert a["esperas_h"] == b["esperas_h"] and a["servicio_medio_h"] == pytest.approx(AJ.media(d))
     assert a["parametros"]["cv_servicio"] == pytest.approx(AJ.desviacion(d) / AJ.media(d)) and "weibull(0, " in a["origen_capacidad"]

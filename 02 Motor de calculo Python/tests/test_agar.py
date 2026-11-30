@@ -1,4 +1,5 @@
-"""Pruebas del rubro agar agar (PAT 143 b, tarea 9 del plan PAT 141): catálogo catalogos/agar.py, escenario escenarios/agar.py,
+# Título: Pruebas del rubro agar agar
+"""Pruebas del rubro agar agar: catálogo catalogos/agar.py, escenario escenarios/agar.py,
 su registro en el motor (registro, plantas genéricas, precedencia, plantillas, curso, temporada, calidad, auxiliares, costeo y base)
 y que las cifras de la planta basada en Agrozzi no cambian."""
 import csv
@@ -25,12 +26,11 @@ def r(pl):
     return agar.resumen_corto(pl)
 
 
-# ------------------------------------------------------------------ catálogo y registro
 def test_rubro_registrado_con_sus_equipos():
     assert RG.RUBROS["agar"] == "Agar agar" and RG.nombre_rubro("agar") == "Agar agar"
     tipos = {c.tipo for c in catalogo("agar")}
     assert set(TIPOS_AGAR) <= tipos and "caldera_gas" in tipos
-    assert not {c.tipo for c in catalogo("pellet")} & set(TIPOS_AGAR)       # no aparecen en otros rubros
+    assert not {c.tipo for c in catalogo("pellet")} & set(TIPOS_AGAR)
 
 
 def test_simbolos_iso_10628_coherentes():
@@ -42,7 +42,6 @@ def test_simbolos_iso_10628_coherentes():
 
 
 def test_los_genericos_iso_siguen_existiendo():
-    # los símbolos que usa el agar también tienen su equipo genérico, que usan los tipos de planta de plantas_genericas
     for t in ("iso_reactor", "iso_camisa", "iso_filtro_prensa", "iso_intercambiador_placas", "iso_filtro", "iso_recipiente_agitado",
               "iso_bascula", "iso_molino_bolas", "iso_dosificador_rotativo"):
         assert t in TIPOS, t
@@ -70,7 +69,6 @@ def test_fuentes_del_rubro_en_el_indice():
         assert autor in archivos
 
 
-# ------------------------------------------------------------------ balances del escenario base
 def test_cierres_de_masa_solidos_y_energia(pl):
     filas = pl.cierres()
     assert len(filas) == len(pl.equipos)
@@ -91,23 +89,21 @@ def test_especificacion_de_produccion_y_humedad(pl, r):
 def test_agar_extraido_y_perdido_en_la_torta(pl):
     seca = pl.salidas[("B1", "producto")].s
     W1 = pl.equipos["W1"].resultado.detalle; F1 = pl.equipos["F1"].resultado.detalle
-    assert W1["agar_extraido_kgh"] == pytest.approx(agar.BASE["rend"] * seca, rel=1e-12)   # el lavado y la soda no disuelven materia seca
+    assert W1["agar_extraido_kgh"] == pytest.approx(agar.BASE["rend"] * seca, rel=1e-12)
     filtrado = pl.salidas[("F1", "producto")]
     assert filtrado.s == pytest.approx(W1["agar_extraido_kgh"] - F1["agar_en_torta_kgh"], rel=1e-12)
-    assert pl.salidas[("A1", "producto")].s == pytest.approx(filtrado.s, rel=1e-12)       # el agar seco llega entero al envase
-    # el extracto queda con la concentración pedida en su fase líquida
+    assert pl.salidas[("A1", "producto")].s == pytest.approx(filtrado.s, rel=1e-12)
     x = pl.salidas[("W1", "producto")]; Rs = x.s - W1["agar_extraido_kgh"]
     assert W1["agar_extraido_kgh"] / (x.m - Rs) == pytest.approx(agar.BASE["cext"], rel=1e-9)
 
 
 def test_rendimiento_global_cerca_de_la_planta_de_lima(r):
-    # Escalante y Noriega (2019, p. 37): 175 kg de agar por tonelada de alga seca
     assert 0.15 <= r["rendimiento_global"] <= 0.20
 
 
 def test_gel_y_gel_prensado(pl):
     gel = pl.salidas[("W2", "producto")]; prensado = pl.salidas[("F2", "producto")]
-    assert gel.x == pytest.approx(agar.BASE["cext"], rel=1e-9)        # sin residuo, el gel tiene la concentración del extracto
+    assert gel.x == pytest.approx(agar.BASE["cext"], rel=1e-9)
     assert prensado.x == pytest.approx(agar.BASE["xgel"], rel=1e-12)
     assert gel.T == pytest.approx(pl.equipos["W2"].v("T_gel"))
 
@@ -128,7 +124,6 @@ def test_agua_y_reactivo_como_servicio_cuentan_en_el_balance(pl, r):
     assert f["masa_entra"] == pytest.approx(pl.salidas[("R1", "producto")].m + srv["agua_kgh"] + srv["reactivo_kgh"])
 
 
-# ------------------------------------------------------------------ energía y recuperación de calor
 def test_calor_de_proceso_y_caldera(pl, r):
     assert r["calor_proceso_kW"] == pytest.approx(r["calor_bano_kW"] + r["calor_extraccion_kW"] + r["calor_secado_kW"], rel=1e-12)
     assert pl.equipos["D1"].resultado.detalle["Q_vapor_kW"] == pytest.approx(r["calor_proceso_kW"], rel=1e-12)
@@ -141,7 +136,7 @@ def test_sumideros_y_residuales(pl):
     assert snk["C1"].T_out == agar.BASE["Tbano"] and snk["W1"].T_out == agar.BASE["Text"] and snk["T1"].T_out == agar.BASE["Tae"]
     res = {x.nombre: x for x in pl.residuales()}
     assert {"Lejía_C1", "Extracto_W2"} <= set(res) and any(n.startswith("Escape") for n in res)
-    assert res["Extracto_W2"].T_out == pl.equipos["W2"].v("T_recuperable")      # no gelifica en el intercambiador
+    assert res["Extracto_W2"].T_out == pl.equipos["W2"].v("T_recuperable")
     todos = {x.nombre for x in pl.residuales(solo_mapa=False)}
     assert "Extracto_W2_gel" in todos and "Extracto_W2_gel" not in res
 
@@ -152,11 +147,11 @@ def test_consumo_especifico_del_secador_en_rango(r):
 
 def test_recuperacion_con_un_sumidero_y_con_todos(pl, r):
     R = resumen_planta(pl)
-    assert R["sumidero"]["equipo"] == "C1"                         # el baño alcalino es el mayor sumidero
+    assert R["sumidero"]["equipo"] == "C1"
     assert 0 < r["cascada"] <= r["pinch"] + 1e-9 <= r["Qsumidero"] + 1e-9
     m = agar.objetivo_pinch_multiple(pl)
     assert m["recuperable_kW"] <= min(m["Q_frias_kW"], m["Q_calientes_kW"]) + 1e-6
-    assert m["recuperable_kW"] >= r["pinch"] - 1e-6                # con más sumideros se recupera al menos lo mismo
+    assert m["recuperable_kW"] >= r["pinch"] - 1e-6
     assert m["Q_frias_kW"] - m["recuperable_kW"] == pytest.approx(m["Q_externo_min_kW"], rel=1e-9)
 
 
@@ -170,8 +165,6 @@ def test_tabla_del_problema_en_un_caso_simple():
             from pat_sim.motor.equipos import Sumidero
             return [Sumidero("C", "Y", 40.0, 120.0, 3.0)]
     m = agar.objetivo_pinch_multiple(_Pl())
-    # caliente 150→50 con CP 2 (200 kW); fría 40→120 con CP 3 (240 kW); ΔTmin 10: toda la caliente cabe (50 °C contra 40 °C a la
-    # entrada de la fría y 150 contra 120 a la salida), así que faltan 40 kW de calor externo y no sobra enfriamiento
     assert m["Q_calientes_kW"] == pytest.approx(200.0) and m["Q_frias_kW"] == pytest.approx(240.0)
     assert m["Q_externo_min_kW"] == pytest.approx(40.0) and m["recuperable_kW"] == pytest.approx(200.0)
     assert m["Q_enfriamiento_min_kW"] == pytest.approx(0.0, abs=1e-9)
@@ -188,12 +181,11 @@ def test_sensibilidades_del_escenario():
 def test_avisos_de_equipos_fuera_de_orden():
     pl2 = agar.crear(capacidades=False)
     pl2.conexiones = [c for c in pl2.conexiones if not (c.origen in ("C1", "R2"))]
-    pl2.conectar("C1", "producto", "W1", "entrada", nombre="3")      # sin lavado y neutralización: el extractor recibe soda
+    pl2.conectar("C1", "producto", "W1", "entrada", nombre="3")
     pl2.quitar("R2"); pl2.resolver()
     assert any("soda" in a for a in pl2.avisos)
 
 
-# ------------------------------------------------------------------ validador, precedencia y planta genérica
 def test_validador_acepta_el_escenario_base_sin_errores(pl):
     tabla = PR.tabla_plantas()
     for vista in V.VISTAS:
@@ -210,7 +202,6 @@ def test_precedencia_del_agar_con_los_equivalentes(pl):
 
 
 def test_la_planta_automatica_del_agar_sigue_igual():
-    # los equivalentes no entran como alternativas: la planta automática usa los tipos de la operación
     p = PG.planta("agar")
     assert all(not o["alternativas"] for o in p["operaciones"]) and all(o["equivalentes"] for o in p["operaciones"])
     pa = SI.armar_planta("agar", dict(titulo="Prueba", demanda_t_h=[0.05, 0.08, 0.06], periodo="mes", unidad="t"), alternativas=False)
@@ -230,7 +221,6 @@ def test_guardar_y_cargar_en_json(pl):
     assert agar.resumen_corto(p2)["calor_proceso_kW"] == pytest.approx(agar.resumen_corto(pl)["calor_proceso_kW"], rel=1e-9)
 
 
-# ------------------------------------------------------------------ pantallas del motor que listan rubros
 def test_plantillas_curso_temporada_y_calidad():
     from pat_sim.escenarios import plantillas as PLT
     from pat_sim.motor import curso as CU, temporada as TE
@@ -272,7 +262,7 @@ def test_precarga_crea_el_proyecto_y_las_fuentes(tmp_path):
     bd = BaseDatos(tmp_path / "agar.db")
     out = bd.precargar()
     assert out["fuentes_agar"] >= 6 and bd.obtener_proyecto(agar.NOMBRE)["rubro"] == "agar"
-    assert bd.precargar().get("proyecto_agar") is None                 # idempotente
+    assert bd.precargar().get("proyecto_agar") is None
 
 
 def test_cifras_de_agrozzi_no_cambian():

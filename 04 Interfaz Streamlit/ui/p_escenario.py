@@ -1,3 +1,4 @@
+# Título: Pestaña Escenario
 """Pestaña Escenario: rubro, proyecto, versiones guardadas y el escenario base de cada rubro (Agrozzi, pellet, chip, leña y agar)."""
 from __future__ import annotations
 import streamlit as st
@@ -6,10 +7,10 @@ from pat_sim.escenarios import agrozzi, pellet, chip, lena, agar
 from pat_sim.escenarios.biomasa_comun import resumen_corto
 from pat_sim.datos.bd import NOMBRE_AGROZZI
 from . import comun as C
-from . import ayudas_tablas as AT   # PAT 134: «?» de cada tabla
+from . import ayudas_tablas as AT
 
 ESCENARIOS_BIOMASA = {"pellet": pellet, "chip": chip, "lena": lena}
-ESCENARIOS_OTROS = {"agar": agar}               # PAT 143 b: rubros con escenario propio que no son de biomasa ni el tomate
+ESCENARIOS_OTROS = {"agar": agar}
 ESCENARIOS = {**ESCENARIOS_BIOMASA, **ESCENARIOS_OTROS}
 DESCRIPCION = {
     "pellet": "Aserrín verde de pino radiata: secador rotatorio, molino, pelletizadora, enfriador, criba y ensacado (ENplus A1). "
@@ -20,7 +21,7 @@ DESCRIPCION = {
             "prensa, enfriamiento y gelificación, prensa del gel, secador de banda, molino y envasado. Una caldera a gas da el vapor.",
 }
 
-PARAMS_AGROZZI = [  # (argumento de model.py, etiqueta, mínimo, máximo, paso, formato)
+PARAMS_AGROZZI = [
     ("season", "Tomate procesado por temporada (t)", 100000.0, 900000.0, 10000.0, "%.0f"),
     ("days", "Días de operación de la temporada", 30, 150, 1, "%d"),
     ("Thb", "Temperatura de salida del hot break (°C)", 75.0, 96.0, 1.0, "%.1f"),
@@ -40,7 +41,7 @@ def _limpiar_claves():
 
 
 def _cambiar_rubro():
-    """PAT 132: al elegir otro rubro se carga de inmediato su escenario base, así Diseño, Operación, Calidad SPC y las demás
+    """Al elegir otro rubro se carga de inmediato su escenario base, así Diseño, Operación, Calidad SPC y las demás
     pestañas muestran ese mismo rubro sin volver a elegirlo. «Equipos generales» no tiene escenario: deja la planta como está."""
     ss = st.session_state; r = ss.get("esc_rubro"); pl = C.planta()
     if r == pl.rubro or (r not in ESCENARIOS and r != "tomate"):
@@ -59,6 +60,7 @@ def _cambiar_rubro():
 
 
 def mostrar():
+    """Dibuja la pestaña Escenario: elección del rubro (carga su escenario base), plantas de ejemplo con versiones antiguas y creación de proyectos."""
     ss = st.session_state; bd = C.obtener_bd(); pl = C.planta()
     st.subheader("Escenario")
     c1, c2 = st.columns([1, 2])
@@ -66,25 +68,23 @@ def mostrar():
         rubros = list(RUBROS.items())
         idx = [k for k, _ in rubros].index(pl.rubro) if pl.rubro in RUBROS else 0
         if ss.get("esc_rubro") not in (None, "general") and ss.get("esc_rubro") != pl.rubro:
-            ss.pop("esc_rubro")                     # la planta cambió por otra vía (versión cargada): el selector la sigue
+            ss.pop("esc_rubro")
         sel = st.selectbox("Rubro", [k for k, _ in rubros], index=idx, format_func=lambda k: RUBROS[k], key="esc_rubro",
                            on_change=_cambiar_rubro,
                            help="Al cambiar el rubro se carga su escenario base y lo usan todas las pestañas. Guarde antes una versión si modificó la planta.")
         if sel in DESCRIPCION:
-            C.ayuda(DESCRIPCION[sel])   # PAT 134: ayuda «?»
+            C.ayuda(DESCRIPCION[sel])
         av = ss.pop("aviso_rubro", None)
         if av:
             (st.success if av[0] == "ok" else st.error)(av[1])
     with c2:
         st.markdown(f"**Planta actual:** {pl.nombre}  \n**Equipos:** {len(pl.equipos)} · **Conexiones:** {len(pl.conexiones)} · "
                     f"**Lazos de instrumentación:** {len(pl.instrumentos)}")
-        C.ayuda("Las cifras de la planta basada en Agrozzi reproducen el Modelo_PAT_Agrozzi_v2.xlsx. "   # PAT 134
+        C.ayuda("Las cifras de la planta basada en Agrozzi reproducen el Modelo Agrozzi v2. "
                 "No hubo visita a la planta: cada supuesto se justifica con el fabricante (CFT) o la literatura.")
 
     proy = bd.listar_proyectos()
-    # PAT 138: los proyectos de cada persona se guardan, cargan, renombran y eliminan en la pantalla Proyectos. Aquí quedan las
-    # plantas de ejemplo y las versiones guardadas antes de PAT 138 (tablas proyectos y versiones), que siguen pudiendo cargarse.
-    AT.tabla("esc_proyectos", "Plantas de ejemplo y versiones antiguas", 4)   # PAT 134: «?» de la tabla
+    AT.tabla("esc_proyectos", "Plantas de ejemplo y versiones antiguas", 4)
     st.caption("Los proyectos de cada persona («Proyecto de <nombre> <n>») están en la pantalla Proyectos, al comienzo del índice.")
     if proy:
         C.mostrar_tabla([dict(nombre=p["nombre"], rubro=RUBROS.get(p["rubro"], p["rubro"]), n=p["n_versiones"], mod=p["modificado"]) for p in proy],
@@ -102,7 +102,6 @@ def mostrar():
             _limpiar_claves()
             st.rerun()
     with b:
-        # PAT 138: «Crear proyecto» usa el mismo sistema que el botón «Guardar proyecto» de la barra lateral (pantalla Proyectos)
         from . import proyectos as PRY
         nuevo = st.text_input("Nuevo proyecto (se guarda con la planta actual y la sesión)", placeholder=C.obtener_bd().nombre_sugerido(PRY.persona()),
                               key="esc_nuevo_proyecto", help="Vacío: el nombre automático «Proyecto de <su nombre> <n>».")
@@ -114,9 +113,9 @@ def mostrar():
             else:
                 st.error(C.esc(r["mensaje"] + (" Use la pantalla Proyectos para sobrescribirlo." if r.get("repetido") else "")))
 
-    from . import s_proyecto                       # PAT 134: proyecto, versión y coma decimal (antes en la barra lateral)
+    from . import s_proyecto
     s_proyecto.mostrar()
-    from . import s_plantillas, s_datos_planta     # PAT 133, mejoras 14 y 19
+    from . import s_plantillas, s_datos_planta
     s_plantillas.mostrar()
     s_datos_planta.mostrar()
     if sel in ESCENARIOS_BIOMASA:
@@ -126,13 +125,24 @@ def mostrar():
         _bloque_biomasa(sel, ESCENARIOS_OTROS[sel], bd, pl, cifras=_cifras_agar)
         return
 
-    C.ayuda("Recrea la línea de pasta de tomate con los parámetros de partida (los de model.py). "   # PAT 134
+    _bloque_agrozzi(bd, pl)
+
+
+def _bloque_agrozzi(bd, pl):
+    """Planta basada en Agrozzi: parámetros de partida del catálogo (agrozzi.base()), el aviso si el catálogo leído cambia un valor
+    validado (decisión D4) y el botón que recrea la planta con esos parámetros."""
+    ss = st.session_state
+    C.ayuda("Recrea la línea de pasta de tomate con los parámetros de partida (los de model.py). "
             "Reemplaza la planta de la sesión; la base de datos no cambia hasta que guarde una versión.", "Planta basada en Agrozzi")
-    base = (pl._p if getattr(pl, "_p", None) and pl.nombre.startswith("Planta basada en Agrozzi") else agrozzi.BASE)
+    aviso = agrozzi.aviso_validacion()
+    if aviso:
+        st.warning(C.esc(aviso))
+    base_catalogo = agrozzi.base()      # parámetros de partida del catálogo (o, sin catálogo, los del código)
+    base = (pl._p if getattr(pl, "_p", None) and pl.nombre.startswith("Planta basada en Agrozzi") else base_catalogo)
     cols = st.columns(3); kw = {}
     for i, (k, et, lo, hi, paso, f) in enumerate(PARAMS_AGROZZI):
         with cols[i % 3]:
-            v0 = base.get(k, agrozzi.BASE[k])
+            v0 = base.get(k, base_catalogo[k])
             if isinstance(lo, int):
                 kw[k] = st.number_input(et, min_value=lo, max_value=hi, value=int(v0), step=int(paso), key=f"ag_{k}")
             else:
@@ -155,15 +165,16 @@ def mostrar():
 
 def _bloque_biomasa(rubro, mod, bd, pl, cifras=None):
     """Escenario base de un rubro de biomasa: parámetros de partida, botón para cargarlo y sus cifras de control.
-    PAT 143 b: cifras = función que muestra las cifras de control de otro rubro (el agar); sin ella, las de la biomasa."""
+    cifras = función que muestra las cifras de control de otro rubro (el agar); sin ella, las de la biomasa."""
     ss = st.session_state
-    C.ayuda("Cada equipo trae sus parámetros con fuente (pestaña Diseño). Reemplaza la planta de la sesión; "   # PAT 134
+    C.ayuda("Cada equipo trae sus parámetros con fuente (pestaña Diseño). Reemplaza la planta de la sesión; "
             "la base de datos no cambia hasta que guarde una versión.", mod.NOMBRE)
-    base = pl._p if getattr(pl, "_p", None) and pl.nombre == mod.NOMBRE else mod.BASE
+    base_catalogo = mod.base()          # parámetros de partida del catálogo (o, sin catálogo, los del código)
+    base = pl._p if getattr(pl, "_p", None) and pl.nombre == mod.NOMBRE else base_catalogo
     cols = st.columns(3); kw = {}
-    for i, (k, et, lo, hi, paso, f) in enumerate(mod.PARAMS):
+    for i, (k, et, lo, hi, paso, f) in enumerate(mod.params()):
         with cols[i % 3]:
-            v0 = base.get(k, mod.BASE[k])
+            v0 = base.get(k, base_catalogo[k])
             if isinstance(lo, int):
                 kw[k] = st.number_input(et, min_value=lo, max_value=hi, value=int(v0), step=int(paso), key=f"{rubro}_{k}")
             else:
@@ -196,7 +207,7 @@ def _bloque_biomasa(rubro, mod, bd, pl, cifras=None):
 
 
 def _cifras_agar(pl):
-    """PAT 143 b: cifras de control del escenario de agar agar (escenarios/agar.resumen_corto)."""
+    """Cifras de control del escenario de agar agar (escenarios/agar.resumen_corto)."""
     r = agar.resumen_corto(pl)
     st.markdown("#### Cifras de control de la planta actual")
     a, b, c, d = st.columns(4)

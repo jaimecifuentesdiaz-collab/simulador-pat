@@ -1,3 +1,4 @@
+# Título: Escenario
 """Escenario: planta de chip (astilla) de madera a partir de rollizos verdes de pino radiata (rubro chip).
 
 Línea: recepción de rollizos, astilladora de disco, criba de sobretamaño y finos, secador de banda a baja temperatura y
@@ -7,6 +8,7 @@ from ..motor.planta import Instrumento
 from ..catalogos import biomasa as B
 from .biomasa_comun import nueva_planta, fijar_produccion
 from . import capacidades as _cap
+from ..datos import catalogos as _CAT, catalogos_adaptadores_etapa4a as _AD4
 
 NOMBRE = "Planta de chip de madera (escenario base)"
 BASE = dict(produccion=10.0, M0=0.53, Mseco=0.25, Tae=90.0, Tas=45.0, dias=300, hpd=16, rechazo=0.05, Tfin=30.0, dT=5.0)
@@ -24,20 +26,36 @@ PARAMS = [
 ]
 
 
+def _partida() -> tuple[dict, list]:
+    """BASE y PARAMS del escenario de chip desde cat_parametro_defecto (ámbito escenario); sin catálogo, las constantes del código."""
+    todos = _CAT.catalogo(_AD4.TABLA_PARTIDA, _AD4.escenarios_de_partida, lambda: {"chip": (BASE, PARAMS)})
+    return todos.get("chip", (BASE, PARAMS))
+
+
+def base() -> dict:
+    """Parámetros de partida del escenario (BASE), con lo que el docente cambió en el catálogo."""
+    return _partida()[0]
+
+
+def params() -> list:
+    """Parámetros que se pueden mover en la pantalla Escenario (PARAMS): clave, etiqueta, mínimo, máximo, paso y formato."""
+    return _partida()[1]
+
+
 def crear(capacidades=True, **kw):
-    p = dict(BASE); p.update(kw)
+    """Crea y resuelve la planta de chip de madera con sus equipos, conexiones, producción e instrumentos; los
+    parámetros se pueden reemplazar con argumentos y las capacidades se aplican si se pide. Devuelve la Planta."""
+    p = dict(base()); p.update(kw)
     pl = nueva_planta(NOMBRE, "chip", p); E = pl.agregar
-    # humedad de rollizos de pino radiata recién cortados: 53,2 % en verano y 57,7 % en invierno (Visser et al., 2014)
     E(B.AlimentacionBiomasa("B1", "Recepción de rollizos", 40, 120, materia="Rollizos verdes de pino radiata", humedad=p["M0"],
                             dias=p["dias"], horas_dia=p["hpd"]))
     E(B.Astilladora("Z1", "Astilladora de disco", 200, 120))
-    # finos de astilladoras de fuste: nunca sobre 10 % (Kuptz y Hartmann, 2022, p. 116); la clase P31s admite hasta 10 % de finos
     E(B.CribaBiomasa("F1", "Criba de astillas", 360, 120, rechazo=p["rechazo"]))
     E(B.SecadorBanda("T1", "Secador de banda", 520, 120, humedad_salida=p["Mseco"], T_aire_entrada=p["Tae"], T_aire_salida=p["Tas"],
                      T_condensacion=p["Tfin"]))
     E(B.DespachoBiomasa("A1", "Acopio de chip (ISO 17225-4)", 680, 120, norma="ISO 17225-4 (astilla, clase M25)", humedad_max=0.25, PCI_min=0.0,
-                        base_humedad="bh"))      # clases M10, M25 y M35 (Natural Resources Canada, s. f., Tabla 1)
-    pl.equipos["A1"].set("humedad_max", 0.25, fuente="Alakangas et al. (2015): ISO 17225-4, astilla de madera, clase M25 (humedad hasta 25 % en base húmeda)")   # PAT 131
+                        base_humedad="bh"))
+    pl.equipos["A1"].set("humedad_max", 0.25, fuente="Alakangas et al. (2015): ISO 17225-4, astilla de madera, clase M25 (humedad hasta 25 % en base húmeda)")
     pl.equipos["A1"].set("norma", "ISO 17225-4 (astilla, clase M25)", fuente="Alakangas et al. (2015): ISO 17225-4")
     E(B.GeneradorCalorBiomasa("D1", "Generador de calor a corteza", 520, 290))
     C = pl.conectar
@@ -52,6 +70,6 @@ def crear(capacidades=True, **kw):
     ]
     pl._p = p
     pl.resolver()
-    if capacidades:                       # capacidad nominal de partida (PAT 132), como el simulador del profesor
+    if capacidades:
         _cap.aplicar(pl)
     return pl

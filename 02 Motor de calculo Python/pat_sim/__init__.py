@@ -1,4 +1,5 @@
-"""Simulador de plantas de proceso del PAT (Jaime Cifuentes Díaz, UTAL, 2026).
+# Título: Paquete pat_sim del simulador
+"""Simulador de plantas de proceso del PAT.
 
 Motor de cálculo en Python: balances de materia y energía por equipo, recuperación de calor
 (cascada y pinch), economía y emisiones. Los equipos se dibujan con los símbolos de la

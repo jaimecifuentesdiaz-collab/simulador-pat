@@ -1,4 +1,5 @@
-"""Pruebas de la restricción de precedencia al conectar (PAT 135, pedida por Jaime): pat_sim.motor.precedencia, su uso en
+# Título: Pruebas de la restricción de precedencia al conectar
+"""Pruebas de la restricción de precedencia al conectar: pat_sim.motor.precedencia, su uso en
 pat_sim.motor.lienzo (conectar, «Secuencia sugerida» y «Diagnóstico») y las tablas estados_material y precedencia del
 mantenedor (datos/mantenedor.py), en los cuatro rubros."""
 import os, sqlite3, sys
@@ -10,7 +11,6 @@ from pat_sim.datos import mantenedor as M
 from pat_sim.datos.bd import BaseDatos, planta_desde_json
 
 MODULOS = {"tomate": agrozzi, "pellet": pellet, "chip": chip, "lena": lena}
-# rubro: (equipo final, mensaje al conectar la recepción B1 con él, etapa opcional (antes, opcional, después))
 CASOS = {
     "tomate": ("A1", "A1 · Llenadora aséptica necesita pasta estéril; B1 · Recepción de tomate entrega tomate fresco. "
                      "Faltan: lavado, trituración, *hot break*, refinado, evaporación y esterilización.", ("W5", "B2", "A1")),
@@ -46,7 +46,6 @@ def quitar(pl, pred):
     pl.conexiones = [c for c in pl.conexiones if not pred(c)]
 
 
-# ------------------------------------------------------------------ la semilla y las plantas guardadas cumplen la regla
 def test_semilla_valida_y_cadenas():
     assert M.validar_precedencia(M.semilla_estados(), M.semilla_precedencia()) == []
     t = tabla()
@@ -78,7 +77,6 @@ def test_versiones_guardadas_en_la_base_cumplen():
         assert PR.violaciones(pl, tabla()) == [], pl.nombre
 
 
-# ------------------------------------------------------------------ conectar
 @pytest.mark.parametrize("rubro", RUBROS)
 def test_conexion_valida(rubro):
     pl = planta(rubro); c = proceso(pl)[0]
@@ -94,7 +92,7 @@ def test_conexion_invalida_con_mensaje(rubro):
     n = len(pl.conexiones)
     r = conectar(pl, "B1", "producto", fin, "entrada")
     assert not r["ok"] and not r["recalcular"] and r["mensaje"] == msg
-    assert len(pl.conexiones) == n                       # la planta queda como estaba
+    assert len(pl.conexiones) == n
 
 
 @pytest.mark.parametrize("rubro", RUBROS)
@@ -126,9 +124,9 @@ def test_sin_tabla_como_antes(rubro):
 
 def test_tabla_por_argumento_y_rubro_sin_estados():
     pl = agrozzi.crear(capacidades=False); quitar(pl, lambda x: x.origen == "B1")
-    como_dict = dict(estados=M.semilla_estados(), precedencia=M.semilla_precedencia())     # como lo entrega el mantenedor
+    como_dict = dict(estados=M.semilla_estados(), precedencia=M.semilla_precedencia())
     assert not conectar(pl, "B1", "producto", "A1", "entrada", precedencia=como_dict)["ok"]
-    pl.rubro = "general"                                   # rubro sin estados: sin restricción
+    pl.rubro = "general"
     assert conectar(pl, "B1", "producto", "A1", "entrada", precedencia=tabla())["ok"]
 
 
@@ -137,10 +135,10 @@ def test_equipo_de_paso_lleva_el_estado():
     quitar(pl, lambda x: x.destino == "A1")
     assert LZ.aplicar_evento(pl, dict(evento="agregar", datos=dict(tipo="iso_bomba", x=400, y=500)))["ok"]
     bomba = next(k for k, e in pl.equipos.items() if e.tipo == "iso_bomba")
-    assert conectar(pl, bomba, "salida", "A1", "entrada")["ok"]          # sin nada aguas arriba: estado desconocido
-    r = conectar(pl, "B1", "producto", bomba, "entrada")                 # la bomba llevaría tomate fresco a la llenadora
+    assert conectar(pl, bomba, "salida", "A1", "entrada")["ok"]
+    r = conectar(pl, "B1", "producto", bomba, "entrada")
     assert not r["ok"] and "Faltan: lavado" in r["mensaje"] and f"{bomba} · " in r["mensaje"]
-    assert conectar(pl, "B2", "producto", bomba, "entrada")["ok"]        # pasta enfriada por la bomba: cumple
+    assert conectar(pl, "B2", "producto", bomba, "entrada")["ok"]
     assert PR.violaciones(pl) == []
 
 
@@ -150,19 +148,18 @@ def test_material_que_ya_paso_la_etapa():
     assert not r["ok"] and "ya pasó por esa etapa" in r["mensaje"]
 
 
-# ------------------------------------------------------------------ secuencia sugerida y diagnóstico
 @pytest.mark.parametrize("rubro", RUBROS)
 def test_secuencia_sugerida_respeta_la_precedencia(rubro):
     pl = planta(rubro)
     quitar(pl, lambda x: not pl.es_servicio(x))
-    pl.equipos = dict(reversed(list(pl.equipos.items())))                # agregados al revés: el orden no ayuda
+    pl.equipos = dict(reversed(list(pl.equipos.items())))
     sin = MODULOS[rubro].crear(capacidades=False); quitar(sin, lambda x: not sin.es_servicio(x))
     sin.equipos = dict(reversed(list(sin.equipos.items())))
     LZ.secuencia_sugerida(sin)
-    assert PR.violaciones(sin, tabla())                                  # sin tabla, la secuencia queda fuera de orden
+    assert PR.violaciones(sin, tabla())
     r = LZ.aplicar_evento(pl, dict(evento="secuencia", datos={}))
     assert r["ok"] and PR.violaciones(pl) == []
-    for k, e in pl.equipos.items():                                     # toda entrada de producto quedó conectada
+    for k, e in pl.equipos.items():
         for p in e.entradas:
             if p.tipo in PR.PRODUCTO:
                 assert any(c.destino == k and c.puerto_destino == p.nombre for c in pl.conexiones), (k, p.nombre)
@@ -174,14 +171,13 @@ def test_secuencia_sugerida_respeta_la_precedencia(rubro):
 def test_diagnostico_marca_conexiones_existentes(rubro):
     pl = planta(rubro); fin = CASOS[rubro][0]
     assert not any("orden del proceso" in x["texto"] for x in LZ.diagnostico(pl, None))
-    pl.conectar("B1", "producto", fin, "entrada", 0.0, "99")            # guardada antes de la regla, sin pasar por el lienzo
+    pl.conectar("B1", "producto", fin, "entrada", 0.0, "99")
     d = [x for x in LZ.diagnostico(pl, None) if "orden del proceso" in x["texto"]]
     assert len(d) == 1 and d[0]["nivel"] == "error" and d[0]["equipo"] == fin and "Faltan:" in d[0]["texto"]
     datos = LZ.datos_lienzo(pl, None, None, {}, precedencia=tabla())
     assert any("orden del proceso" in x["texto"] for x in datos["diagnostico"])
 
 
-# ------------------------------------------------------------------ mantenedor: tablas, siembra y opción libre
 @pytest.fixture()
 def man(tmp_path):
     return M.Mantenedor(BaseDatos(tmp_path / "p.db"))
@@ -196,7 +192,7 @@ def test_sembrar_idempotente_sin_pisar(man):
     assert f["opcional"] is False and f["fuente"] == "Editado por el profesor"
     pl = agrozzi.crear(capacidades=False); pl.precedencia = man.tabla_precedencia()
     quitar(pl, lambda x: x.destino == "A1")
-    r = conectar(pl, "W5", "producto", "A1", "entrada")                 # sin la etapa opcional ya no se puede saltar
+    r = conectar(pl, "W5", "producto", "A1", "entrada")
     assert not r["ok"] and "Faltan: enfriamiento" in r["mensaje"]
 
 

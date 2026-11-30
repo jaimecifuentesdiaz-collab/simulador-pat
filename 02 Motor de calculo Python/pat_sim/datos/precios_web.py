@@ -1,10 +1,11 @@
-"""Precios de equipos desde internet con Tavily y caché en SQLite (PAT 135, tarea T7.1, 04-11-2026).
+# Título: Precios de equipos desde internet con Tavily y caché en SQLite
+"""Precios de equipos desde internet con Tavily y caché en SQLite.
 
 Indicación 1 del profesor Torres (reunión del 04-11-2026): el precio de cada equipo se busca en internet con Tavily, se escala
 con Williams y se actualiza con un índice de costos (motor/costeo.py hace esas dos cuentas).
 
 - Tavily: POST https://api.tavily.com/search con JSON {api_key, query, search_depth "basic", max_results 5, include_answer true}
-  y 15 s de espera máxima. Clave en st.secrets["TAVILY_API_KEY"] (archivo .streamlit/secrets.toml, fuera de GitHub) o en la
+  y 15 s de espera máxima. Clave en st.secrets["TAVILY_API_KEY"] (archivo.streamlit/secrets.toml, fuera de GitHub) o en la
   variable de entorno TAVILY_API_KEY. Plan gratuito: 1.000 créditos al mes; una búsqueda «basic» gasta uno.
 - Del texto que devuelve se sacan con expresiones regulares los precios (US$, CLP o EUR, convertidos a US$ con el dólar y el
   euro de motor/costos.py, Banco Central de Chile, 26-10-2026) y el tamaño si aparece (HP, kW, m², m³/h, t/h, kg/h, pulgadas).
@@ -20,9 +21,11 @@ from datetime import datetime
 URL_TAVILY = "https://api.tavily.com/search"
 TIMEOUT_S = 15
 MAX_RESULTADOS = 5
-HP_KW = 0.7457              # kW por HP (1 hp mecánico = 745,7 W)
+MAX_BUSQUEDAS_SESION = 20     # búsquedas en internet por sesión del navegador: cada una gasta un crédito de la cuenta del dueño
+CLAVE_BUSQUEDAS = "_busquedas_en_linea"
+HP_KW = 0.7457
 PULGADA_MM = 25.4
-PRECIO_MIN_USD, PRECIO_MAX_USD = 50.0, 5e7   # PAT 135, Supuesto: fuera de esa banda la cifra no es el precio de un equipo
+PRECIO_MIN_USD, PRECIO_MAX_USD = 50.0, 5e7
 
 ESQUEMA_PRECIOS = """
 CREATE TABLE IF NOT EXISTS precios_equipos (
@@ -41,7 +44,6 @@ CREATE INDEX IF NOT EXISTS ix_precios_equipo ON precios_equipos(equipo, fecha_co
 """
 
 
-# ---------------------------------------------------------------- clave
 def obtener_clave(secretos=None) -> str | None:
     """Clave de Tavily: st.secrets["TAVILY_API_KEY"] (o el diccionario secretos de las pruebas) y, si no está, la variable de
     entorno TAVILY_API_KEY. None si no hay."""
@@ -51,21 +53,64 @@ def obtener_clave(secretos=None) -> str | None:
             import streamlit as st
             secretos = st.secrets
         clave = secretos["TAVILY_API_KEY"]
-    except Exception:                       # sin Streamlit, sin secrets.toml o sin la clave
+    except Exception:
         clave = None
     clave = (str(clave).strip() if clave else "") or os.environ.get("TAVILY_API_KEY", "").strip()
     return clave or None
 
 
-# ---------------------------------------------------------------- llamada a Tavily
+class TopeBusquedas(Exception):
+    """Se alcanzó el máximo de búsquedas en internet de la sesión. El mensaje se explica solo y se muestra tal cual."""
+
+
+def aviso_tope(maximo: int = MAX_BUSQUEDAS_SESION) -> str:
+    """Aviso para el usuario cuando una sesión llega al máximo de búsquedas en internet, sin términos internos."""
+    return (f"Se usaron las {maximo} búsquedas en internet permitidas en esta sesión. Para seguir, use los precios y las fichas ya guardados "
+            "o los del catálogo, o abra el simulador de nuevo en otra sesión.")
+
+
+def _estado_sesion():
+    """Diccionario de la sesión de Streamlit donde se cuentan las búsquedas (st.session_state), o None si el código corre fuera de
+    una sesión de la aplicación (pruebas, servidor MCP, scripts), donde no se aplica el máximo."""
+    try:
+        from streamlit.runtime.scriptrunner import get_script_run_ctx
+        if get_script_run_ctx() is None:
+            return None
+        import streamlit as st
+        return st.session_state
+    except Exception:
+        # Sin Streamlit o sin sesión activa no hay a quién limitarle las búsquedas.
+        return None
+
+
+def busquedas_usadas() -> int:
+    """Cantidad de búsquedas en internet que lleva la sesión actual (0 fuera de una sesión de la aplicación)."""
+    est = _estado_sesion()
+    return int(est.get(CLAVE_BUSQUEDAS, 0)) if est is not None else 0
+
+
+def contar_busqueda(maximo: int = MAX_BUSQUEDAS_SESION) -> int:
+    """Suma una búsqueda a la cuenta de la sesión y devuelve cuántas lleva. Es el único lugar donde se cuentan: si ya se usaron
+    maximo, lanza TopeBusquedas con el aviso y no suma. Fuera de una sesión de la aplicación no cuenta ni limita."""
+    est = _estado_sesion()
+    if est is None:
+        return 0
+    usadas = int(est.get(CLAVE_BUSQUEDAS, 0))
+    if usadas >= maximo:
+        raise TopeBusquedas(aviso_tope(maximo))
+    est[CLAVE_BUSQUEDAS] = usadas + 1
+    return usadas + 1
+
+
 def buscar_tavily(consulta: str, clave: str, timeout: float = TIMEOUT_S, _abrir=None, max_resultados: int | None = None,
                   texto_completo: bool = False) -> dict:
     """Llama a Tavily y devuelve el JSON de respuesta. _abrir reemplaza a urllib.request.urlopen en las pruebas.
     Levanta la excepción de red o de formato: quien llama decide el respaldo.
-    PAT 136, T23 (retrocompatible): max_resultados cambia los 5 resultados por omisión y texto_completo pide además el texto
+    T23 (retrocompatible): max_resultados cambia los 5 resultados por omisión y texto_completo pide además el texto
     de cada página (include_raw_content), que las fichas de máquinas de motor/fichas.py leen con expresiones regulares."""
     if not clave:
         raise ValueError("No hay clave de Tavily")
+    contar_busqueda()
     pedido = dict(api_key=clave, query=consulta, search_depth="basic", max_results=int(max_resultados or MAX_RESULTADOS),
                   include_answer=True)
     if texto_completo:
@@ -79,7 +124,6 @@ def buscar_tavily(consulta: str, clave: str, timeout: float = TIMEOUT_S, _abrir=
     return json.loads(datos.decode("utf-8") if isinstance(datos, bytes) else datos)
 
 
-# ---------------------------------------------------------------- lectura de números, precios y tamaños
 def leer_numero(txt: str) -> float:
     """Número escrito en formato inglés (12,345.67) o chileno (12.345,67); también 12 345 y 1.5."""
     t = txt.strip().replace(" ", "").replace(" ", "")
@@ -91,7 +135,7 @@ def leer_numero(txt: str) -> float:
     elif "." in t:
         partes = t.split(".")
         if len(partes) > 2 or (len(partes) == 2 and len(partes[1]) == 3 and len(partes[0]) <= 3 and partes[0] != "0"):
-            t = t.replace(".", "")          # 12.345 o 1.234.567: punto de miles
+            t = t.replace(".", "")
     return float(t)
 
 
@@ -104,7 +148,7 @@ _PATRONES = [
     ("USD", re.compile(_NUM + _MULT + r"\s*(?:USD|US\$|dólares|dollars)\b", re.I)),
     ("EUR", re.compile(r"(?:€|EUR)\s*" + _NUM + _MULT, re.I)),
     ("EUR", re.compile(_NUM + _MULT + r"\s*(?:€|EUR|euros)\b", re.I)),
-    ("USD", re.compile(r"(?<![A-Za-z])\$\s*" + _NUM + _MULT)),          # signo $ solo: dólar (páginas en inglés)
+    ("USD", re.compile(r"(?<![A-Za-z])\$\s*" + _NUM + _MULT)),
 ]
 _FACTOR_MULT = {"k": 1e3, "mil": 1e3, "million": 1e6, "millones": 1e6, "mm": 1e6, "m": 1e6}
 
@@ -170,7 +214,6 @@ def extraer_tamano(texto: str, unidad: str | None = None) -> tuple[float, str] |
     return (mejor[0], mejor[1]) if mejor else None
 
 
-# ---------------------------------------------------------------- caché SQLite
 def ruta_bd(bd) -> str:
     """Ruta de la base de una instancia de BaseDatos (o la ruta misma si se pasa un texto)."""
     return str(getattr(bd, "ruta", bd))
@@ -198,6 +241,7 @@ def _conexion(bd):
 
 
 def crear_tabla(bd) -> None:
+    """Crea la tabla de precios de equipos en la base de datos si no existe."""
     with _conexion(bd) as con:
         con.executescript(ESQUEMA_PRECIOS)
 
@@ -231,6 +275,8 @@ def ultimo_precio(bd, equipo: str, origen: str | None = None) -> dict | None:
 
 
 def listar_precios(bd, equipo: str | None = None) -> list[dict]:
+    """Lista los precios guardados, del más reciente al más antiguo, opcionalmente solo los del equipo dado; devuelve
+    una lista vacía si hay un error."""
     try:
         crear_tabla(bd)
         with _conexion(bd) as con:
@@ -242,14 +288,13 @@ def listar_precios(bd, equipo: str | None = None) -> list[dict]:
         return []
 
 
-# ---------------------------------------------------------------- elección del precio en la respuesta
 def elegir_precio(respuesta: dict, unidad: str | None, tamano_req: float | None, dolar: float, euro: float) -> dict | None:
     """Recorre la respuesta de Tavily (answer y cada resultado). Prefiere el precio cuyo texto trae el tamaño en la unidad
     pedida y más cercano al requerido (en razón); si ninguno trae tamaño, el primer precio encontrado."""
     res = respuesta.get("results") or []
     textos = [(f"{r.get('title', '')}. {r.get('content', '')}", r.get("title", "") or "Tavily", r.get("url", "")) for r in res]
     cand = _candidatos(textos, unidad, dolar, euro)
-    if not cand and respuesta.get("answer"):      # PAT 135: la respuesta resumida no trae URL propia; solo si ninguna página sirve
+    if not cand and respuesta.get("answer"):
         cand = _candidatos([(str(respuesta["answer"]), "Tavily (respuesta resumida, sin página propia)", "")], unidad, dolar, euro)
     if not cand:
         return None
@@ -261,6 +306,8 @@ def elegir_precio(respuesta: dict, unidad: str | None, tamano_req: float | None,
 
 
 def _candidatos(textos, unidad, dolar, euro) -> list[dict]:
+    """Arma los candidatos de precio desde los textos encontrados, con el primer precio, el tamaño en la unidad
+    pedida, la fuente y la URL; omite los textos sin precio. Devuelve la lista de candidatos."""
     cand = []
     for txt, fuente, url in textos:
         precios = extraer_precios(txt, dolar, euro)
@@ -288,11 +335,13 @@ def obtener_precio(equipo: str, consulta: str, unidad: str | None, tamano_req: f
                     try:
                         guardar_precio(bd, equipo, c["tamano"], c["unidad"], c["precio"], c["moneda"], c["fuente"], c["url"],
                                        "internet", fecha)
-                    except Exception as e:      # la caché falla, el precio igual sirve
+                    except Exception as e:
                         nota = f"No se pudo guardar en la caché: {e}. "
                 return dict(precio_usd=c["precio_usd"], tamano=c["tamano"], unidad=c["unidad"], fuente=c["fuente"], url=c["url"],
                             fecha=fecha, origen="internet", nota=nota + f"Búsqueda: «{consulta}»")
             nota = "La búsqueda no trajo precios legibles. "
+        except TopeBusquedas as e:
+            nota = f"{e} "
         except Exception as e:
             nota = f"Sin conexión con Tavily ({type(e).__name__}). "
     elif buscar:
@@ -307,6 +356,7 @@ def obtener_precio(equipo: str, consulta: str, unidad: str | None, tamano_req: f
                             fecha=u["fecha_consulta"], origen=u["origen"] + (" (guardado)" if guardado else ""),
                             nota=nota + "Último precio guardado en la base")
             except Exception:
+                # Si el último precio guardado no se puede leer, se pasa al respaldo.
                 pass
     if respaldo is not None:
         r = respaldo()

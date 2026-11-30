@@ -1,23 +1,24 @@
-"""Proyectos del usuario en la interfaz (PAT 138, pedido de Jaime del 13-11-2026).
+# Título: Proyectos del usuario en la interfaz
+"""Proyectos del usuario en la interfaz.
 
 Una sola forma de guardar: el botón «Guardar proyecto» de la barra lateral, la pantalla Proyectos, el botón «Guardar» del lienzo
-de Planta ficticia y el de Escenario usan guardar() de este módulo. Cada proyecto se llama «Proyecto de <persona> <n>» (la
+de Planta ficticia y el de Escenario usan guardar de este módulo. Cada proyecto se llama «Proyecto de <persona> <n>» (la
 persona es el nombre escrito en Desafío o el usuario con sesión; sin nombre, «Proyecto <n>») y guarda la planta, el estado de la
 sesión (pat_sim/datos/estado_sesion.py) y las cifras clave. Cargar deja la planta como planta única (C.fijar_planta) y el estado
 como estaba al guardar, para que todas las pantallas queden como se dejaron.
 
-La carga se pide con pedir_carga() y se aplica al comienzo de la ejecución siguiente (C.iniciar_estado), antes de dibujar los
+La carga se pide con pedir_carga y se aplica al comienzo de la ejecución siguiente (C.iniciar_estado), antes de dibujar los
 widgets: Streamlit no deja cambiar el valor de un widget ya dibujado.
 
-PAT 140 g (17-11-2026): guardado automático tipo «partida». autoguardar() corre al final de cada ejecución (app.py): si la sesión
+Guardado automático tipo «partida». autoguardar corre al final de cada ejecución (app.py): si la sesión
 cambió, sobrescribe la ranura de autoguardado del proyecto abierto (o crea uno con el nombre automático), como máximo una vez cada
 INTERVALO segundos o al cambiar de pantalla; un fragmento con run_every guarda lo que quedó pendiente aunque el usuario no toque
-nada. Al abrir la aplicación, oferta_partida() ofrece «Continuar con el último proyecto». Las versiones numeradas siguen siendo solo las
+nada. Al abrir la aplicación, oferta_partida ofrece «Continuar con el último proyecto». Las versiones numeradas siguen siendo solo las
 del botón «Guardar proyecto». Con PAT_AUTOGUARDADO=0 no se guarda solo (para pruebas que lo necesiten).
 
-PAT 144 b (tarea T8, 20-11-2026): con sesión en la nube (ui/nube_ui.py), almacen() entrega los proyectos de la cuenta en Supabase
+Con sesión en la nube (ui/nube_ui.py), almacen entrega los proyectos de la cuenta en Supabase
 (pat_sim/datos/nube.AlmacenNube, con los mismos métodos que la base local) y todo lo de este módulo, también el guardado automático,
-la última partida y los archivos .json, trabaja contra la nube. Lo que cada cuenta ve o cambia lo deciden las reglas RLS de la base;
+la última partida y los archivos.json, trabaja contra la nube. Lo que cada cuenta ve o cambia lo deciden las reglas RLS de la base;
 la cuenta de visita es de solo lectura y no se guarda sola. Sin sesión, todo sigue igual con la base local.
 """
 from __future__ import annotations
@@ -28,40 +29,38 @@ from pat_sim.datos.bd import NombreRepetido, limpiar_nombre, nombre_equipo, part
 from . import comun as C
 from . import nube_ui as NU
 
-CLAVE_ABIERTO = "proyecto_abierto"          # {id, nombre, version}
-CLAVE_GUARDADO = "_proyecto_guardado"       # {v, hp, foto}: versión y huella de la planta y foto del estado al guardar o cargar
-CLAVE_PENDIENTE = "_proyecto_por_cargar"    # (id, versión o None)
-CLAVE_AVISO = "_proyecto_aviso"             # (tipo, texto) para la pantalla Proyectos
+CLAVE_ABIERTO = "proyecto_abierto"
+CLAVE_GUARDADO = "_proyecto_guardado"
+CLAVE_PENDIENTE = "_proyecto_por_cargar"
+CLAVE_AVISO = "_proyecto_aviso"
 CLAVE_AVISO_LATERAL = "_proyecto_aviso_lateral"
-CLAVE_AUTO = "_autoguardado"                # {h, hp0, foto0, t, fecha, pid, pagina, pendiente, al_dia, error, ajeno}
-CLAVE_OFERTA = "_partida_oferta"            # última partida ofrecida al abrir ({} si no hay o ya se decidió)
-CLAVE_ARCHIVO = "_partida_archivo"          # huella del último archivo de partida cargado (para no cargarlo dos veces)
-INTERVALO = 20                              # segundos entre dos guardados automáticos (o antes, al cambiar de pantalla)
-# claves que, si aparecen en una sesión nueva, cuentan como trabajo del usuario (crean el proyecto del guardado automático)
+CLAVE_AUTO = "_autoguardado"
+CLAVE_OFERTA = "_partida_oferta"
+CLAVE_ARCHIVO = "_partida_archivo"
+INTERVALO = 20
 _CLAVES_TRABAJO = ("desafio", "persona_nombre", "datos_medidos", "distribuciones")
-# resultados y avisos de la planta anterior que se borran al cargar (las pantallas los recalculan con la planta cargada)
 _BORRAR_AL_CARGAR = ("op", "op_compra", "op_resultado", "op_meta", "linea_resultado", "alt_res", "alt_opt", "alt_clave", "rg_resultado",
                      "mce_resultado", "mce_tornado_res", "tb_demo", "dp_aplicado", "dp_informe", "xl_aplicado", "xl_detalle",
                      "error_resolucion", "error_operacion", "aviso_diseno", "aviso_conexion", "aviso_rubro", "aviso_operacion",
                      "aviso_evaluacion", "aviso_curso", "des_variante", "des_modelo", "des_tamano", "des_distribucion", "dis_tipo_planta", "dis_demanda",
                      "esc_rubro", "rc_dT", "rc_Tfin", "eco_inv_auto", "eco_inv_auto_b", "lienzo_mensajes",
-                     "des_rubro", "des_agar_modelo", "des_agar_tamano", "des_agar_distribucion")     # PAT 144 a: rubro y listas del agar
+                     "des_rubro", "des_agar_modelo", "des_agar_tamano", "des_agar_distribucion")
 
 
 def almacen():
-    """PAT 144 b: dónde viven los proyectos: la nube con sesión iniciada o la base local (SQLite)."""
+    """Dónde viven los proyectos: la nube con sesión iniciada o la base local (SQLite)."""
     a = NU.almacen()
     return a if a is not None else C.obtener_bd()
 
 
 def _cuenta() -> dict:
-    """Cuenta con sesión: la de la nube (PAT 144 b) o la del acceso controlado (PAT 138)."""
+    """Cuenta con sesión: la de la nube o la del acceso controlado."""
     ss = st.session_state
     return ss.get(NU.CLAVE_USUARIO) or ss.get("usuario_acceso") or {}
 
 
 def solo_lectura() -> bool:
-    """PAT 144 b: la cuenta de visita de la nube no guarda proyectos."""
+    """La cuenta de visita de la nube no guarda proyectos."""
     return NU.solo_lectura()
 
 
@@ -76,12 +75,13 @@ def persona() -> str:
 
 
 def usuario() -> str:
+    """Nombre de usuario de la cuenta vigente, limpio; cadena vacía si no hay."""
     return limpiar_nombre(_cuenta().get("usuario") or "")
 
 
 def dueno() -> str | None:
-    """PAT 139: con acceso controlado, el estudiante solo ve y escribe sus proyectos (devuelve su usuario). El docente, y la
-    aplicación sin acceso controlado (el computador de Jaime), ven todos (None). PAT 144 b: con sesión en la nube, None: lo que
+    """Con acceso controlado, el estudiante solo ve y escribe sus proyectos (devuelve su usuario). El docente, y la
+    aplicación sin acceso controlado, ven todos (None). con sesión en la nube, None: lo que
     se ve lo filtran las reglas RLS (los propios, los ejemplos y, para el docente, los de todas las cuentas)."""
     if NU.activa():
         return None
@@ -111,6 +111,7 @@ def abierto() -> dict | None:
 
 
 def _economia_defecto() -> dict:
+    """Parámetros económicos por defecto de un proyecto nuevo: precio del gas, dólar, inversión, costo anual, años, tasa y precio de la biomasa."""
     return dict(precio_gas=C.HENRY_HUB, dolar=C.DOLAR, inversion=0.0, costo_anual=0.0, anios=20, tasa=0.10,
                 precio_biomasa=C.PRECIO_BIOMASA)
 
@@ -126,6 +127,7 @@ def capturar() -> tuple[dict, dict]:
 
 
 def _marcar_guardado():
+    """Anota en la sesión la versión, la huella de la planta y la foto del estado recién guardado, para detectar luego cambios sin guardar."""
     ss = st.session_state
     ss[CLAVE_GUARDADO] = dict(v=C.version_planta(), hp=ES.huella_planta(C.planta()), foto=ES.foto(ss))
 
@@ -141,7 +143,7 @@ def cambios_sin_guardar() -> bool:
     v = C.version_planta()
     if v == g.get("v"):
         return False
-    if ES.huella_planta(C.planta()) == g.get("hp"):   # la versión subió sin cambiar el contenido (se volvió a resolver)
+    if ES.huella_planta(C.planta()) == g.get("hp"):
         g["v"] = v
         return False
     return True
@@ -166,7 +168,7 @@ def guardar(nombre: str | None = None, nota: str = "", nuevo: bool = False, sobr
         return dict(ok=False, repetido=None, mensaje=f"No se pudo guardar el proyecto: {e}")
     ss[CLAVE_ABIERTO] = dict(id=g["id"], nombre=g["nombre"], version=g["version"])
     _marcar_guardado()
-    autoguardar(forzar=True)                  # la última partida queda igual a la versión recién guardada
+    autoguardar(forzar=True)
     omit = (estado.get("_meta") or {}).get("omitidas") or []
     txt = (f"Guardado «{g['nombre']}»" + (" (proyecto nuevo)." if g["nuevo"] else f", versión {g['version']}.")
            + (f" No se guardaron {', '.join(omit)} (no se pueden escribir en la base)." if omit else ""))
@@ -180,6 +182,7 @@ def pedir_carga(proyecto_id: int, version: int | None = None):
 
 
 def aplicar_pendiente() -> dict | None:
+    """Carga el proyecto pendiente de abrir que haya en la sesión, deja su aviso y devuelve el resultado; None si no hay pendiente."""
     ss = st.session_state
     p = ss.pop(CLAVE_PENDIENTE, None)
     if not p:
@@ -207,15 +210,14 @@ def cargar(proyecto_id: int, version: int | str | None = None) -> dict:
     C.fijar_planta(d["planta"])
     ES.restaurar(ss, d["estado"], C.version_planta(), defectos=dict(cop=2.0, economia=_economia_defecto()))
     if ss.get("persona_nombre"):
-        ss["des_nombre"] = ss["persona_nombre"]            # el campo «Su nombre» de Desafío vuelve con el nombre guardado
+        ss["des_nombre"] = ss["persona_nombre"]
     else:
         ss.pop("des_nombre", None)
     p = d["proyecto"]
     ss[CLAVE_ABIERTO] = dict(id=p["id"], nombre=p["nombre"], version=d["version"])
     if not auto or d.get("igual_a_version"):
         _marcar_guardado()
-    ss[CLAVE_OFERTA] = {}                     # ya hay partida en la sesión: no se ofrece otra
-    # la ranura de autoguardado queda con lo cargado al final de esta ejecución (la próxima vez se retoma desde aquí)
+    ss[CLAVE_OFERTA] = {}
     ss[CLAVE_AUTO] = dict(h="", hp0="", foto0={}, t=0.0, fecha=d.get("fecha") if auto else None, pid=p["id"],
                           pagina=ss.get("pagina"), pendiente=True, al_dia=False, error=None, ajeno=False)
     if auto:
@@ -232,7 +234,6 @@ def cerrar():
     st.session_state.pop(CLAVE_ABIERTO, None); st.session_state.pop(CLAVE_GUARDADO, None); st.session_state.pop(CLAVE_AUTO, None)
 
 
-# ---------------------------------------------------------------- PAT 140 g: guardado automático tipo «partida»
 def fecha_corta(t: str | None, segundos: bool = False) -> str:
     """2026-11-17T16:39:05 → 17-11 16:39 (con segundos, 17-11 16:39:05)."""
     if not t or len(t) < 16:
@@ -241,14 +242,17 @@ def fecha_corta(t: str | None, segundos: bool = False) -> str:
 
 
 def autoguardado_activo() -> bool:
+    """Indica si el autoguardado está activo, salvo que su variable de entorno lo desactive con 0, no o false."""
     return (os.environ.get("PAT_AUTOGUARDADO") or "1").strip().lower() not in ("0", "no", "false")
 
 
 def _con_acceso() -> bool:
+    """Indica si hay una cuenta con acceso."""
     return bool(_cuenta())
 
 
 def _estado_actual() -> dict:
+    """Captura el estado actual de la sesión para guardarlo, fijando antes el nombre de la persona si falta."""
     ss = st.session_state
     p = persona()
     if p and not ss.get("persona_nombre"):
@@ -257,7 +261,7 @@ def _estado_actual() -> dict:
 
 
 def huella_sesion(estado: dict | None = None) -> tuple[str, str]:
-    """(huella de la sesión, huella de la planta). La huella de la sesión es la de capturar() sin la fecha de _meta y sin el
+    """(huella de la sesión, huella de la planta). La huella de la sesión es la de capturar sin la fecha de _meta y sin el
     número de versión de la planta que llevan el costeo y el layout (sube al volver a resolver sin cambiar nada)."""
     e = dict(estado if estado is not None else _estado_actual())
     meta = e.pop("_meta", None) or {}
@@ -282,13 +286,13 @@ def autoguardar(forzar: bool = False) -> dict | None:
     """Guarda solo la sesión si cambió (ver el comienzo del módulo). Nunca lanza un error: si falla, lo deja anotado para el
     aviso de la barra lateral y reintenta después de INTERVALO segundos. Devuelve {id, nombre, fecha, nuevo} si escribió."""
     ss = st.session_state
-    if not autoguardado_activo() or "pl" not in ss or solo_lectura():     # PAT 144 b: la visita no se guarda sola
+    if not autoguardado_activo() or "pl" not in ss or solo_lectura():
         return None
     A = ss.get(CLAVE_AUTO)
     try:
         estado = _estado_actual()
         h, hp = huella_sesion(estado)
-        if A is None:                         # primera ejecución de la sesión: punto de partida, sin escribir
+        if A is None:
             ss[CLAVE_AUTO] = dict(h=h, hp0=hp, foto0=ES.foto(ss), t=0.0, fecha=None, pid=None, pagina=ss.get("pagina"),
                                   pendiente=False, al_dia=False, error=None, ajeno=False)
             if not forzar:
@@ -303,7 +307,7 @@ def autoguardar(forzar: bool = False) -> dict | None:
         if ab is None and not forzar and not _trabajo_nuevo(A, hp):
             A["h"] = h; A["pendiente"] = False
             return None
-        if ab is not None and _con_acceso():  # con acceso controlado solo en los proyectos propios (también el docente)
+        if ab is not None and _con_acceso():
             p = bd.obtener_proyecto_usuario(ab["id"])
             if p is not None and not bd.es_dueno(p, usuario()):
                 A.update(h=h, pendiente=False, al_dia=False, ajeno=True)
@@ -323,9 +327,9 @@ def autoguardar(forzar: bool = False) -> dict | None:
         elif ab.get("nombre") != g["nombre"]:
             ss[CLAVE_ABIERTO] = dict(ab, nombre=g["nombre"])
         A.update(h=h, t=time.monotonic(), fecha=g["fecha"], pid=g["id"], pendiente=False, al_dia=True, error=None)
-        ss[CLAVE_OFERTA] = {}                 # la sesión ya tiene su propia partida
+        ss[CLAVE_OFERTA] = {}
         return g
-    except Exception as e:                    # el guardado automático nunca bota la aplicación
+    except Exception as e:
         A = ss.setdefault(CLAVE_AUTO, dict(h="", hp0="", foto0={}, pagina=ss.get("pagina")))
         A.update(error=str(e) or type(e).__name__, t=time.monotonic(), pendiente=True, al_dia=False)
         return None
@@ -353,7 +357,6 @@ def oferta_partida():
     if not p or abierto() is not None:
         return
     with st.container(border=True):
-        # PAT 140 h (pedido de Jaime, 19-11-2026): «Continuar con el último proyecto», tres botones y la explicación en un ⓘ desplegable
         st.markdown(C.esc(f"**Continuar con el último proyecto** (proyecto {p['nombre']}, guardado el {fecha_corta(p['fecha'])})"))
         with st.expander("ⓘ Cómo funciona"):
             st.caption("El simulador guarda solo cada cambio. «Continuar» deja la planta y todas las pantallas como se dejaron; "
@@ -376,6 +379,7 @@ def _ir_a_proyectos():
 
 
 def _proyecto_abierto_lateral(auto: bool = False):
+    """Muestra en el panel lateral qué proyecto está abierto o cómo se crea uno si no hay."""
     ab = abierto()
     if ab:
         st.caption(C.esc(f"Proyecto abierto: **{ab['nombre']}**"))
@@ -388,7 +392,7 @@ def _proyecto_abierto_lateral(auto: bool = False):
 def _indicador():
     """Proyecto abierto y estado del guardado en la barra lateral (va en un fragmento que se repite mientras haya algo por guardar)."""
     _proyecto_abierto_lateral(auto=True)
-    if solo_lectura():                        # PAT 144 b: cuenta de visita de la nube
+    if solo_lectura():
         st.caption(":gray[Cuenta de solo lectura: los cambios no se guardan]")
         return
     A = st.session_state.get(CLAVE_AUTO) or {}
@@ -403,9 +407,7 @@ def _indicador():
         st.caption(":green[Todo guardado]" if numerado_al_dia else ":gray[Versión numerada: cambios sin guardar]")
     elif numerado_al_dia:
         st.caption(":green[Todo guardado]")
-    elif autoguardado_activo() and not A.get("pendiente") and abierto() is None and not A.get("error"):
-        pass                                  # sin cambios todavía: la línea de arriba ya lo explica
-    else:
+    elif not (autoguardado_activo() and not A.get("pendiente") and abierto() is None and not A.get("error")):
         st.caption(":orange[Hay cambios sin guardar]")
 
 
@@ -416,7 +418,8 @@ def _indicador_con_repeticion():
     primera = [True]
 
     def cuerpo():
-        if not primera[0]:                    # repetición del fragmento (no la ejecución completa): guarda lo pendiente
+        """Cuerpo del indicador de guardado: autoguarda salvo en la primera ejecución y dibuja el indicador."""
+        if not primera[0]:
             autoguardar()
         primera[0] = False
         _indicador()
@@ -431,7 +434,7 @@ def exportar_partida() -> tuple[bytes, str]:
     ab = abierto()
     nombre = ab["nombre"] if ab else almacen().nombre_sugerido(persona())
     texto = partida_a_json(C.planta(), _estado_actual(), nombre)
-    archivo = (re.sub(r"[^0-9A-Za-zÁÉÍÓÚÑáéíóúñ_-]+", "_", nombre).strip("_") or "Proyecto_simulador") + ".json"   # PAT 141: «Proyecto_de_Ana_1.json»
+    archivo = (re.sub(r"[^0-9A-Za-zÁÉÍÓÚÑáéíóúñ_-]+", "_", nombre).strip("_") or "Proyecto_simulador") + ".json"
     return texto.encode("utf-8"), archivo
 
 
@@ -455,10 +458,10 @@ def importar_partida(contenido: bytes) -> dict:
 
 
 def barra_lateral(autoguardado: bool = False):
-    """Arriba del índice: proyecto abierto, si hay cambios sin guardar y el botón «Guardar proyecto». PAT 140 g: con
+    """Arriba del índice: proyecto abierto, si hay cambios sin guardar y el botón «Guardar proyecto». con
     autoguardado=True (app.py, al final de cada ejecución) primero guarda solo la sesión y muestra «Guardado automático: hh:mm:ss»."""
     ss = st.session_state
-    try:                                      # PAT 144 b: modo local, ingreso a la nube o la cuenta con su rol
+    try:
         NU.panel_lateral()
     except Exception as e:
         st.caption(f":gray[Modo local: no se pudo mostrar el ingreso a la nube ({e}).]")

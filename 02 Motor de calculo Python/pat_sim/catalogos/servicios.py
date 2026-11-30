@@ -1,10 +1,16 @@
-"""Equipos de servicios: caldera a gas natural (balance de combustión con datos de Engineering ToolBox)."""
+# Título: Equipos de servicios
+"""Equipos de servicios: caldera a gas natural (balance de combustión con datos de Engineering ToolBox).
+
+Los parámetros por defecto de la caldera salen de cat_equipo_parametro al crearla (clase ParametrosDeCatalogo de biomasa.py, etapa 4b de
+la migración de catálogos), en la planta basada en Agrozzi, en el escenario de agar y en las plantas automáticas; sin lectura de la nube ni
+de la copia local, de params_base, que queda como respaldo."""
 from __future__ import annotations
 from ..motor.equipos import Equipo, Puerto, Resultado, P
 from ..motor.corrientes import Corriente
+from .biomasa import ParametrosDeCatalogo
 
 
-class CalderaGas(Equipo):
+class CalderaGas(ParametrosDeCatalogo, Equipo):
     """Generador de vapor a gas natural (metano). Su carga es la suma de la demanda de vapor de los equipos
     conectados a su puerto de vapor. Combustible en base de poder calorífico superior, como en fuel.py."""
     tipo = "caldera_gas"; nombre_tipo = "Caldera a gas natural"; rubro = "general"
@@ -22,13 +28,17 @@ class CalderaGas(Equipo):
 
     @property
     def eta_pcs(self) -> float:
+        """Rendimiento de la caldera referido al poder calorífico superior, a partir del rendimiento sobre el inferior
+        y la razón entre ambos poderes caloríficos."""
         return float(self.v("eta_pci")) * float(self.v("LHV")) / float(self.v("HHV"))
 
     def calcular(self, ent):
+        """Calcula el gas natural quemado para entregar la demanda de vapor, con el aire de combustión, los humos y el
+        CO2. Recibe la demanda en la entrada y devuelve el Resultado."""
         Q = float(ent.get("_demanda_vapor_kW", 0.0))
-        fuel_kW = Q / self.eta_pcs                    # en base de poder calorífico superior
-        kg = fuel_kW * 3.6 / float(self.v("HHV"))     # kg/h
-        air_st = 4.0 / 0.232                          # kg de aire estequiométrico por kg de CH4 (O2 23,2 % en masa)
+        fuel_kW = Q / self.eta_pcs
+        kg = fuel_kW * 3.6 / float(self.v("HHV"))
+        air_st = 4.0 / 0.232
         exc = float(self.v("exceso_aire")); air = kg * air_st * (1 + exc)
         humos = Corriente("Humos", "humos", m=kg + air, T=0.0, fase="vapor",
                           extra=dict(CO2=kg * 2.75, H2O=kg * 2.25, O2=kg * 4 * exc, N2=air * 0.768))

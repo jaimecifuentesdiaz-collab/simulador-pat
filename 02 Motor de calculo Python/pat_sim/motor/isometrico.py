@@ -1,4 +1,5 @@
-"""Vista isométrica del layout al estilo Anatomy (PAT 135, tarea T15; pedido del profesor Torres del 04-11-2026).
+# Título: Vista isométrica del layout al estilo Anatomy
+"""Vista isométrica del layout al estilo Anatomy.
 
 Qué hace: dibuja en SVG la planta del layout (motor/layout.py) en proyección isométrica de 30°, con los equipos como sólidos
 (prismas para equipos rectangulares; cilindros verticales para estanques, evaporadores y columnas; cilindros horizontales para
@@ -7,12 +8,12 @@ cañerías como tubos con el color de su tipo de corriente (el mismo de la leyen
 cañerías, la sala eléctrica (CCM), la bandeja eléctrica y los alimentadores. El orden de dibujo es el algoritmo del pintor: lo
 más lejano primero, con un orden parcial entre cajas separadas por un eje (ordenamiento topológico).
 
-Cámara (convención PAT 135): x al este, y al norte, z hacia arriba. La cámara gira en 4 orientaciones alrededor del centro de la
+Cámara: x al este, y al norte, z hacia arriba. La cámara gira en 4 orientaciones alrededor del centro de la
 planta: 0° desde el sureste, 90° desde el noreste, 180° desde el noroeste y 270° desde el suroeste. En coordenadas de cámara
 (a, b) el observador queda hacia +a, +b y arriba; pantalla: sx = (b − a)·cos 30°, sy = (a + b)·sen 30° − z (y hacia abajo).
 La cara +a se ve a la izquierda y la +b a la derecha.
 
-Relación con Anatomy (skill de Claude, https://github.com/wheresryan22/anatomy, v1.1.0): se usa la misma cámara isométrica y el
+Relación con Anatomy: se usa la misma cámara isométrica y el
 sombreado de cuatro tonos, pero calculado al instante desde el layout, porque Anatomy necesita un agente y minutos por figura.
 Gancho: si la tabla simbolos del mantenedor trae un SVG con norma «ISO-ISOMETRICO» para el símbolo, el tipo o la familia del
 equipo (figuras hechas después con Anatomy), se usa esa figura en vez del sólido genérico, ajustada a la caja proyectada.
@@ -22,6 +23,7 @@ import heapq
 import json
 import math
 import re
+from .formato import esc_xml as _esc
 from . import layout as LY
 from .corrientes import TIPOS as TIPOS_CORRIENTE
 
@@ -29,14 +31,14 @@ COS30 = math.cos(math.radians(30))
 SIN30 = 0.5
 NORMA_FIGURAS = "ISO-ISOMETRICO"
 VISTAS = {0: "Vista desde el sureste", 90: "Vista desde el noreste", 180: "Vista desde el noroeste", 270: "Vista desde el suroeste"}
-R_TUBO_M = 0.15        # m; Supuesto de dibujo: radio aparente de los tubos (no es el diámetro de cálculo)
-SEP_RACK_M = 0.3       # m; Supuesto de dibujo: separación vertical entre las cañerías que comparten el rack (cuatro niveles)
-ANCHO_RACK_M = 1.2     # m; Supuesto de dibujo: ancho de la viga del rack
-ANCHO_BANDEJA_M = 0.4  # m; Supuesto de dibujo: ancho de la bandeja portaconductores
-PASO_POSTE_M = 6.0     # m; Supuesto de dibujo: distancia entre postes del rack
+R_TUBO_M = 0.15
+SEP_RACK_M = 0.3
+ANCHO_RACK_M = 1.2
+ANCHO_BANDEJA_M = 0.4
+PASO_POSTE_M = 6.0
 COLOR_CCM = "#e8c547"
 COLOR_RACK = "#8d99a3"
-COLOR_BANDEJA = "#d4ac0d"   # «Energía eléctrica» de la leyenda de Diseño
+COLOR_BANDEJA = "#d4ac0d"
 FORMA_FAMILIA = {"evaporador": "cilindro_v", "recipiente": "cilindro_v", "columna": "cilindro_v", "enfriador": "cilindro_v",
                  "intercambiador": "cilindro_h", "secador_rotatorio": "cilindro_h", "caldera": "cilindro_h"}
 COLOR_FAMILIA = {"tolva": "#a9b98e", "separador": "#9fb4c8", "molienda": "#b5a48e", "intercambiador": "#9cc3cf", "evaporador": "#b9cbd6",
@@ -46,14 +48,13 @@ COLOR_FAMILIA = {"tolva": "#a9b98e", "separador": "#9fb4c8", "molienda": "#b5a48
                  "general": "#b4c3cb"}
 
 
-# ------------------------------------------------------------------------------------------- cámara y proyección
 def camara(x: float, y: float, rot: int = 0, cx: float = 0.0, cy: float = 0.0) -> tuple[float, float]:
     """Coordenadas de cámara (a, b) del punto (x, y) para la orientación rot (0, 90, 180 o 270) alrededor de (cx, cy)."""
     r = int(round(float(rot or 0) / 90.0)) % 4
     u, v = x - cx, y - cy
-    for _ in range(r):                    # girar el mundo −90° por cada paso de cámara: (u, v) → (v, −u)
+    for _ in range(r):
         u, v = v, -u
-    return -v, u                          # rot 0: a = −y (sur hacia el observador), b = x (este hacia el observador)
+    return -v, u
 
 
 def proyectar(a: float, b: float, z: float) -> tuple[float, float]:
@@ -67,8 +68,8 @@ def caja_camara(h: tuple, z1: float, z2: float, rot: int, cx: float, cy: float) 
     return (min(p[0] for p in pts), max(p[0] for p in pts), min(p[1] for p in pts), max(p[1] for p in pts), z1, z2)
 
 
-# ------------------------------------------------------------------------------------------- colores
 def _rgb(c: str) -> tuple[int, int, int]:
+    """Convierte un color hexadecimal de 3 o 6 dígitos, con almohadilla inicial, en la tupla de enteros (rojo, verde, azul)."""
     c = c.lstrip("#")
     if len(c) == 3:
         c = "".join(ch * 2 for ch in c)
@@ -92,13 +93,13 @@ def forma(familia: str) -> str:
     return FORMA_FAMILIA.get(familia, "prisma")
 
 
-# ------------------------------------------------------------------------------------------- algoritmo del pintor
 def _antes(A: tuple, B: tuple, eps: float = 1e-6) -> bool:
     """A va detrás de B (se pinta antes) si un eje los separa con A del lado lejano (a, b menores) o abajo (z menor)."""
     return A[1] <= B[0] + eps or A[3] <= B[2] + eps or A[5] <= B[4] + eps
 
 
 def _bbox_pantalla(c: tuple) -> tuple[float, float, float, float]:
+    """Rectángulo en pantalla (xmin, ymin, xmax, ymax) que encierra la proyección de los 8 vértices de la caja c."""
     ps = [proyectar(a, b, z) for a in c[0:2] for b in c[2:4] for z in c[4:6]]
     return (min(p[0] for p in ps), min(p[1] for p in ps), max(p[0] for p in ps), max(p[1] for p in ps))
 
@@ -122,13 +123,14 @@ def orden_pintor(items: list[dict]) -> list[dict]:
                 sig[j].append(i); grado[i] += 1
 
     def clave(i):
+        """Clave de ordenamiento del algoritmo del pintor para el elemento i: suma de las coordenadas medias de su caja en la base, luego su altura media y su índice."""
         c = items[i]["caja"]
         return ((c[0] + c[1]) / 2 + (c[2] + c[3]) / 2, (c[4] + c[5]) / 2, i)
     listos = [clave(i) for i in range(n) if grado[i] == 0]
     heapq.heapify(listos)
     hecho = [False] * n; out = []
     while len(out) < n:
-        if not listos:                                    # ciclo: el más lejano de los que faltan
+        if not listos:
             i = min((k for k in range(n) if not hecho[k]), key=clave)
             grado[i] = 0; heapq.heappush(listos, clave(i))
         i = heapq.heappop(listos)[2]
@@ -142,7 +144,6 @@ def orden_pintor(items: list[dict]) -> list[dict]:
     return out
 
 
-# ------------------------------------------------------------------------------------------- recorridos
 def ruta_tubo(p1, p2, z_rack: float = LY.H_RACK_M, por_rack: bool = True) -> list[tuple]:
     """Recorrido ortogonal de la cañería entre puertos (x, y, z): sube al rack, va según x y después según y, y baja. Sin rack
     (transportadores) va a la altura de la salida y baja o sube al final."""
@@ -174,8 +175,8 @@ def _convexa(pts: list[tuple]) -> list[tuple]:
     return lo[:-1] + hi[:-1]
 
 
-# ------------------------------------------------------------------------------------------- sólidos (SVG)
 def _pol(pts, fill, stroke, sw=1.0, extra="") -> str:
+    """Polígono SVG con los puntos pts, el color de relleno y de borde, el grosor del borde y atributos adicionales."""
     return (f'<polygon points="{" ".join(f"{x:.1f},{y:.1f}" for x, y in pts)}" fill="{fill}" stroke="{stroke}" '
             f'stroke-width="{sw}" stroke-linejoin="round"{extra}/>')
 
@@ -229,13 +230,14 @@ def cilindro_h(P, caja: tuple, t: dict, n: int = 32) -> str:
     ang = [2 * math.pi * i / n for i in range(n)]
 
     def aro(u):
+        """Puntos de la circunferencia del cilindro a la posición u de su eje, orientada según el eje del cilindro."""
         if eje_a:
             return [(u, bc + r * math.cos(q), zc + r * math.sin(q)) for q in ang]
         return [(ac + r * math.cos(q), u, zc + r * math.sin(q)) for q in ang]
     e1, e2 = (aro(a1), aro(a2)) if eje_a else (aro(b1), aro(b2))
     pr = lambda pts: [P(*p) for p in pts]
     o = []
-    if zc - r > z1 + 1e-6:                                 # silletas al 20 % y al 80 % del largo
+    if zc - r > z1 + 1e-6:
         for f in (0.2, 0.8):
             if eje_a:
                 u = a1 + f * (a2 - a1); cj = (u - 0.15, u + 0.15, bc - 0.8 * r, bc + 0.8 * r, z1, zc)
@@ -263,8 +265,8 @@ def tubo(P, pts: list[tuple], color: str, ancho: float, raya: str = "") -> str:
             f'<polyline points="{s2}" {base} stroke="{mezcla(color, "#ffffff", 0.55)}" stroke-width="{max(1.0, ancho * 0.3):.1f}" opacity="0.8"{raya}/>')
 
 
-# ------------------------------------------------------------------------------------------- figuras de Anatomy (gancho)
 def _limpiar_svg(svg: str) -> str:
+    """Limpia un texto SVG: quita la declaración XML, el DOCTYPE, los comentarios, los scripts y los atributos de eventos on...; devuelve el texto sin espacios en los bordes."""
     s = re.sub(r"<\?xml[^>]*\?>|<!DOCTYPE[^>]*>|<!--.*?-->", "", str(svg or ""), flags=re.S)
     s = re.sub(r"<script\b.*?</script\s*>", "", s, flags=re.S | re.I)
     s = re.sub(r"\son\w+\s*=\s*(\"[^\"]*\"|'[^']*')", "", s, flags=re.I)
@@ -303,11 +305,6 @@ def figuras_isometricas(mant=None) -> dict:
         return {}
 
 
-# ------------------------------------------------------------------------------------------- escena
-def _esc(s) -> str:
-    return str(s).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
-
-
 def escena(posiciones: dict, dims: dict, corrientes: list | None = None, red: dict | None = None, rot: int = 0,
            h_rack: float = LY.H_RACK_M, nombres: dict | None = None, codigos: dict | None = None, figuras: dict | None = None) -> dict:
     """Ítems 3D de la escena en coordenadas de cámara, ya ordenados por el pintor. Cada ítem: clase (eq, ccm, co, rack, ba, ca),
@@ -329,6 +326,7 @@ def escena(posiciones: dict, dims: dict, corrientes: list | None = None, red: di
                           caja=caja_camara(LY.huella(red["ccm"], red["ccm_dim"]), 0.0, float(red["ccm_dim"]["alto"]), rot, cx, cy)))
 
     def seg_caja(p, q, ancho=0.0, z1=None, z2=None):
+        """Caja (A1, A2, B1, B2, z1, z2) que cubre el segmento de p a q en la proyección de la cámara; con ancho se engrosa un segmento degenerado, y z1 y z2 reemplazan las alturas mínima y máxima si se dan."""
         a1, b1 = cam(p[0], p[1]); a2, b2 = cam(q[0], q[1])
         A1, A2, B1, B2 = min(a1, a2), max(a1, a2), min(b1, b2), max(b1, b2)
         if ancho:
@@ -440,7 +438,6 @@ def isometrico_svg(posiciones: dict, dims: dict, corrientes: list | None = None,
             tp = next((k for k, v in TIPOS_CORRIENTE.items() if v[1] == it["color"]), None)
             if tp and tp not in tipos_usados:
                 tipos_usados.append(tp)
-    # rótulos encima de todo
     rot_ = []
     for it in items:
         if it["clase"] not in ("eq", "ccm"):
@@ -451,7 +448,6 @@ def isometrico_svg(posiciones: dict, dims: dict, corrientes: list | None = None,
                     f'font-weight="bold" fill="#173243" stroke="#ffffff" stroke-width="3" paint-order="stroke">{_esc(it["id"])}</text>'
                     + (f'<text x="{x:.1f}" y="{y + 5:.1f}" text-anchor="middle" font-size="9.5" fill="#3b5562" stroke="#ffffff" '
                        f'stroke-width="2.5" paint-order="stroke">{_esc(str(it.get("nombre") or "")[:24])}</text>' if it.get("nombre") else "") + "</g>")
-    # norte y leyenda
     nx, ny = _norte(rot)
     bx, by = W - 46, 40
     norte = (f'<g transform="translate({bx},{by})"><circle r="18" fill="#ffffff" stroke="#c7d6dc"/>'

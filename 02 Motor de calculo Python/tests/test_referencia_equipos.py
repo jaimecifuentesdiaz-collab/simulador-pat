@@ -1,4 +1,5 @@
-"""Pruebas de la base de respaldo de equipos reales y del ajuste de Williams (PAT 139, equipo E2, 14-11-2026): siembra idempotente,
+# Título: Pruebas de la base de respaldo de equipos reales y del ajuste de Williams
+"""Pruebas de la base de respaldo de equipos reales y del ajuste de Williams: siembra idempotente,
 tres puntos por tipo, regresión log-log con un caso conocido, precio por interpolación y por extrapolación, candidatos sin red y con
 Tavily simulado, estado de Tavily (sin clave, clave rechazada, sin red, créditos agotados y caché) y conversiones. Sin internet."""
 import csv, re, json, urllib.error
@@ -54,12 +55,10 @@ def _tavily_falso(uso=USO_OK, paginas=(PAGINA,)):
     return abrir
 
 
-# ---------------------------------------------------------------- siembra
 def test_siembra_idempotente(bd):
     n1 = RE.sembrar(bd)
     assert n1 == len(DAT.FILAS) > 40
     assert RE.sembrar(bd) == 0
-    # una base nueva sobre el mismo archivo no duplica
     assert RE.sembrar(BaseDatos(bd.ruta)) == 0
     total = sum(len(RE.referencias(t, bd)) for t in RE.tipos(bd))
     assert total == len(DAT.FILAS)
@@ -80,7 +79,6 @@ def test_la_tabla_vive_en_la_misma_sqlite(bd):
     assert {"equipos_referencia", "proyectos", "fuentes"} <= nombres
 
 
-# ---------------------------------------------------------------- tres puntos por tipo
 def test_tres_puntos_por_tipo_los_que_tienen_tres(bd):
     completos = []
     for t in RE.tipos(bd):
@@ -99,12 +97,12 @@ def test_cada_dato_trae_su_fuente_y_nada_inventado(bd):
         assert t in RE.UNIDAD_TIPO
         for r in RE.referencias(t, bd):
             assert r["url"].startswith("http"), r["modelo"]
-            assert r["fecha_consulta"] in ("2026-11-14", "2026-11-16")   # PAT 140: filas nuevas del 16-11
+            assert r["fecha_consulta"] in ("2026-11-14", "2026-11-16")
             assert r["fabricante"] and r["modelo"]
-            for k in ("mtbf_h", "mttr_h"):   # PAT 140: de literatura con su fuente, o «sin dato»
+            for k in ("mtbf_h", "mttr_h"):
                 assert r[k] is None or r[k] > 0, (r["modelo"], k)
             if r["mtbf_h"] or r["mttr_h"]:
-                assert re.search(r"(19|20)\d\d", r["confiabilidad_texto"] or ""), r["modelo"]   # cita con autor y año
+                assert re.search(r"(19|20)\d\d", r["confiabilidad_texto"] or ""), r["modelo"]
             if r["precio_puntual"]:
                 assert r["precio_usd"] and r["precio_texto"]
             if r["usar_en_ajuste"]:
@@ -124,7 +122,6 @@ def test_unidades_de_trabajo_coinciden_con_costeo():
             assert ref["unidad"] == DAT.UNIDAD_TIPO[tipo], tipo
 
 
-# ---------------------------------------------------------------- Williams
 def test_n_exacto_con_precios_de_una_potencia():
     pts = [(10.0, 5000.0 * 10 ** 0.55), (40.0, 5000.0 * 40 ** 0.55), (250.0, 5000.0 * 250 ** 0.55)]
     a = RE.ajustar_williams("trituradora", puntos=pts)
@@ -147,11 +144,11 @@ def test_menos_de_dos_puntos_usa_el_n_de_costeo_y_lo_dice():
     b = RE.ajustar_williams("trituradora", puntos=[])
     assert b["n"] == CO.N_SEIS_DECIMOS and "No hay equipos reales" in b["aviso"] and b["C1"] is None
     c = RE.ajustar_williams("intercambiador", puntos=[(5.0, 100.0)])
-    assert c["n"] == 0.60                                                # Turton et al. (2018)
+    assert c["n"] == 0.60
 
 
 def test_ajuste_no_fisico_se_descarta():
-    a = RE.ajustar_williams("trituradora", puntos=[(1.0, 1000.0), (2.0, 100.0)])     # n negativo
+    a = RE.ajustar_williams("trituradora", puntos=[(1.0, 1000.0), (2.0, 100.0)])
     assert a["metodo"] == "costeo" and "fuera de la banda" in a["aviso"]
 
 
@@ -159,7 +156,7 @@ def test_ajuste_de_la_serie_ato_con_la_base(bd):
     a = RE.ajustar_williams("bomba_centrifuga", bd)
     assert a["metodo"] == "regresión" and len(a["puntos"]) == 3
     assert 0.3 < a["n"] < 0.7 and a["r2"] > 0.9
-    assert all(p["fabricante"].startswith("ATO") for p in a["puntos"])   # las Alfa Laval (serie premium) no entran
+    assert all(p["fabricante"].startswith("ATO") for p in a["puntos"])
 
 
 def test_precio_williams_interpola(bd):
@@ -169,7 +166,6 @@ def test_precio_williams_interpola(bd):
     assert pts["medio"]["precio_usd"] < w["precio_usd"] < pts["maximo"]["precio_usd"]
     assert w["rango"] == (0.55, 3.0) and w["n"] == pytest.approx(RE.ajustar_williams("bomba_centrifuga", bd)["n"])
     assert "Williams" in w["fuente"] and "Regresión log-log" in w["fuente"]
-    # en un punto de la base devuelve algo cercano a su precio (ajuste por mínimos cuadrados)
     w1 = RE.precio_williams("bomba_centrifuga", pts["medio"]["capacidad"], bd)
     assert w1["precio_usd"] == pytest.approx(pts["medio"]["precio_usd"], rel=0.15)
 
@@ -182,7 +178,7 @@ def test_precio_williams_avisa_si_extrapola(bd):
 
 def test_precio_williams_actualiza_con_cepci_si_hay_indice(bd, monkeypatch):
     base = RE.precio_williams("bomba_centrifuga", 1.0, bd)
-    assert base["factor_cepci"] == 1.0 and any("sin CEPCI" in a for a in base["avisos"])    # 2026 no tiene índice público
+    assert base["factor_cepci"] == 1.0 and any("sin CEPCI" in a for a in base["avisos"])
     monkeypatch.setattr(RE, "ANIO_PRECIO_REFERENCIAS", 2020)
     w = RE.precio_williams("bomba_centrifuga", 1.0, bd, cepci_hoy=797.9)
     assert w["factor_cepci"] == pytest.approx(797.9 / CO.CEPCI_ANUAL[2020])
@@ -192,9 +188,9 @@ def test_precio_williams_actualiza_con_cepci_si_hay_indice(bd, monkeypatch):
 def test_sin_puntos_usa_la_bibliografia_de_costeo(bd):
     w = RE.precio_williams("caldera_gas", 3000.0, bd)
     assert w["metodo"] == "bibliografía" and w["precio_usd"] > 0 and "Towler" in w["fuente"]
-    e = RE.precio_williams("evaporador_multiefecto", 20000.0, bd)         # 20.000 kg/h: el tamaño de referencia de costeo.py
+    e = RE.precio_williams("evaporador_multiefecto", 20000.0, bd)
     assert e["metodo"] == "bibliografía" and e["precio_usd"] > 1e5
-    est = RE.precio_williams("estanque_pulmon", 10.0, bd)                 # un punto real (0,3 m3) y n de costeo
+    est = RE.precio_williams("estanque_pulmon", 10.0, bd)
     assert est["metodo"] == "costeo" and est["extrapola"]
 
 
@@ -203,7 +199,6 @@ def test_precio_williams_rechaza_capacidad_no_positiva(bd):
         RE.precio_williams("bomba_centrifuga", 0.0, bd)
 
 
-# ---------------------------------------------------------------- conversiones
 def test_conversiones():
     assert RE.convertir("caldera_gas", 1.0, "t/h vapor", "kW") == pytest.approx(1000 * CO.DH_VAPOR / 3600)
     assert RE.convertir("caldera_gas", 655.5555, "kW", "t/h vapor") == pytest.approx(1.0, rel=1e-5)
@@ -217,7 +212,6 @@ def test_conversiones():
     assert 60 < RE.kw_por_t_h("hot_break") < 80 and 40 < RE.kw_por_t_h("esterilizador") < 50
 
 
-# ---------------------------------------------------------------- candidatos sin red
 def test_candidatos_sin_red_devuelven_respaldo_y_williams(bd):
     r = RE.candidatos_con_avisos("trituradora", 100.0, "t/h", en_linea=True, secretos={}, bd=bd)
     c = r["candidatos"]
@@ -245,7 +239,7 @@ def test_candidatos_convierte_la_unidad_pedida(bd):
     assert next(x for x in c if x["origen"] == "Respaldo")["precio_usd"] == 14000.0
     c2 = RE.candidatos("caldera_gas", 2.0, "t/h vapor", en_linea=False, bd=bd)
     assert c2 and all(x["unidad"] == "t/h vapor" for x in c2)
-    assert all(x["precio_estimado"] or x["precio_usd"] for x in c2)   # PAT 140: calderas usadas con precio puntual
+    assert all(x["precio_estimado"] or x["precio_usd"] for x in c2)
 
 
 def test_referencias_sin_precio_puntual_se_estiman_y_se_marcan(bd):
@@ -263,7 +257,6 @@ def test_tipo_desconocido_no_falla(bd):
     assert r["candidatos"] == [] and r["avisos"]
 
 
-# ---------------------------------------------------------------- candidatos con Tavily simulado
 def test_candidatos_con_tavily_en_vivo_simulado(bd):
     abrir = _tavily_falso()
     r = RE.candidatos_con_avisos("bomba_centrifuga", 4.0, "kW", en_linea=True, secretos={"TAVILY_API_KEY": "tvly-prueba"}, bd=bd, _abrir=abrir)
@@ -274,7 +267,7 @@ def test_candidatos_con_tavily_en_vivo_simulado(bd):
     assert t[0]["precio_usd"] == pytest.approx(1500.0) and not t[0]["precio_estimado"] and t[0]["url"] == PAGINA["url"]
     assert "ejemplo.test" in t[0]["fuente"] and t[0]["peso_kg"] == 35.0
     assert any(x["origen"] == "Respaldo" for x in r["candidatos"])
-    assert "tvly-prueba" not in json.dumps(r, default=str)                     # la clave no se filtra al resultado
+    assert "tvly-prueba" not in json.dumps(r, default=str)
 
 
 def test_tavily_sin_precio_en_la_pagina_se_estima_con_williams(bd):
@@ -293,7 +286,6 @@ def test_tavily_que_falla_cae_al_respaldo(bd):
     assert r["candidatos"] and {x["origen"] for x in r["candidatos"]} == {"Respaldo"}
 
 
-# ---------------------------------------------------------------- estado de Tavily
 def test_estado_sin_clave_dice_por_que():
     e = RE.estado_tavily(secretos={})
     assert e["en_linea"] is False and "Sin clave" in e["motivo"] and "TAVILY_API_KEY" in e["motivo"]
@@ -303,7 +295,7 @@ def test_estado_con_clave_valida():
     abrir = _tavily_falso()
     e = RE.estado_tavily(secretos={"TAVILY_API_KEY": "tvly-x"}, _abrir=abrir)
     assert e["en_linea"] is True and "Conectado" in e["motivo"] and e["creditos_usados"] == 12 and e["limite"] == 1000
-    assert abrir.llamadas == ["GET"]                                    # solo la consulta de uso: ninguna búsqueda
+    assert abrir.llamadas == ["GET"]
 
 
 def test_estado_clave_rechazada_y_sin_red_y_creditos_agotados():
@@ -340,7 +332,7 @@ def test_estado_se_guarda_diez_minutos(monkeypatch):
     e2 = RE.estado_tavily(secretos={"TAVILY_API_KEY": "x"}, _ahora=lambda: t[0] + 300)
     assert len(llamadas) == 1 and e1["desde_cache"] is False and e2["desde_cache"] is True and e2["en_linea"]
     RE.estado_tavily(secretos={"TAVILY_API_KEY": "x"}, _ahora=lambda: t[0] + 601)
-    assert len(llamadas) == 2                                            # pasados 10 minutos se vuelve a probar
+    assert len(llamadas) == 2
     RE.estado_tavily(secretos={"TAVILY_API_KEY": "x"}, forzar=True, _ahora=lambda: t[0] + 602)
     assert len(llamadas) == 3
 
@@ -353,7 +345,6 @@ def test_la_clave_nunca_se_guarda_en_archivos(bd, tmp_path, monkeypatch):
     assert b"tvly-SECRETA-123" not in Path(bd.ruta).read_bytes()
 
 
-# ---------------------------------------------------------------- CSV
 def test_csv_legible_con_todo_y_sin_dato(bd, tmp_path):
     ruta = RE.exportar_csv(tmp_path / "ref.csv", bd)
     with open(ruta, encoding="utf-8-sig", newline="") as fh:
@@ -361,7 +352,7 @@ def test_csv_legible_con_todo_y_sin_dato(bd, tmp_path):
     assert len(filas) == len(DAT.FILAS)
     assert all(f["url"].startswith("http") for f in filas)
     assert any(f["mtbf_h"] == "sin dato" for f in filas)
-    assert all(f["mtbf_h"] == "sin dato" or float(f["mtbf_h"].replace(".", "").replace(",", ".")) > 0 for f in filas)   # PAT 140
+    assert all(f["mtbf_h"] == "sin dato" or float(f["mtbf_h"].replace(".", "").replace(",", ".")) > 0 for f in filas)
     assert next(f for f in filas if f["modelo"] == "ATO-50SF6-18-1,1" or f["modelo"] == "ATO-50SF6-18-1.1")["precio_usd"] == "730,21"
 
 

@@ -1,8 +1,7 @@
 streamlit==1.65.0
 iapws==1.5.4
-numpy>=1.26
-pandas>=2.2
-pytest>=8
-ezdxf>=1.1
-reportlab>=4
-supabase>=2.30,<3
+numpy~=2.5.3
+pandas~=3.0.5
+ezdxf~=1.4.5
+reportlab~=5.0.1
+supabase~=2.34.1

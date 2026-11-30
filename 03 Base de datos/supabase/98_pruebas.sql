@@ -1,4 +1,4 @@
--- Simulador PAT en Supabase, archivo 98: pruebas de permisos (PAT 144 b, tarea T8, 20-11-2026).
+-- Simulador PAT en Supabase, archivo 98: pruebas de permisos.
 -- Se ejecuta en SQL Editor después de 01 a 04. Crea cuentas de prueba DENTRO de una transacción, actúa como cada una
 -- (set local role authenticated y request.jwt.claims, como lo hace la Data API) y al final deshace todo con rollback:
 -- no deja cuentas, proyectos ni actividad. Si una regla falla, se detiene con «FALLA: …»; si todo está bien, el último
@@ -122,6 +122,42 @@ begin
     raise exception 'FALLA: el estudiante ve perfiles de otras cuentas';
   end if;
 end $$;
+
+-- los topes de guardado: 5 MB por guardado, 30 proyectos y 100 versiones por proyecto (todo se deshace al final del bloque)
+do $$
+declare
+  r jsonb;
+  v_id bigint;
+  i integer;
+begin
+  begin
+    begin
+      perform public.guardar_proyecto(null, 'Proyecto enorme', jsonb_build_object('relleno', repeat('a', 5300000)));
+      raise exception 'FALLA: se aceptó un guardado de más de 5 MB';
+    exception when sqlstate '54000' then null;
+    end;
+    r := public.guardar_proyecto(null, 'Proyecto de los topes', '{"planta":{},"estado":{}}'::jsonb);
+    v_id := (r ->> 'id')::bigint;
+    for i in 2..100 loop
+      perform public.guardar_proyecto(v_id, '', '{"planta":{},"estado":{}}'::jsonb, '{}'::jsonb, '', '', i - 1);
+    end loop;
+    begin
+      perform public.guardar_proyecto(v_id, '', '{"planta":{},"estado":{}}'::jsonb, '{}'::jsonb, '', '', 100);
+      raise exception 'FALLA: se aceptó la versión 101 de un proyecto';
+    exception when sqlstate '54000' then null;
+    end;
+    while (select count(*) from public.proyectos where owner_id = auth.uid()) < 30 loop
+      perform public.guardar_proyecto(null, 'Proyecto de relleno ' || clock_timestamp()::text, '{"planta":{},"estado":{}}'::jsonb);
+    end loop;
+    begin
+      perform public.guardar_proyecto(null, 'Proyecto número 31', '{"planta":{},"estado":{}}'::jsonb);
+      raise exception 'FALLA: se aceptó el proyecto 31 de la cuenta';
+    exception when sqlstate '54000' then null;
+    end;
+    raise exception 'topes_ok' using errcode = 'P0099';
+  exception when sqlstate 'P0099' then null;                 -- se deshace todo lo creado en el bloque
+  end;
+end $$;
 reset role;
 
 -- ---------------------------------------------------------------- estudiante dos: no ve ni toca lo del uno
@@ -194,6 +230,11 @@ begin
   begin
     perform public.asignar_perfil(auth.uid(), 'visita');
     raise exception 'FALLA: el docente cambió su propio rol';
+  exception when insufficient_privilege then null;
+  end;
+  begin                                                    -- las cuentas docentes no se crean ni se quitan desde la aplicación
+    perform public.asignar_perfil('00000000-0000-4000-8000-00000000e002', 'docente');
+    raise exception 'FALLA: el docente creó otra cuenta docente';
   exception when insufficient_privilege then null;
   end;
   perform public.asignar_perfil('00000000-0000-4000-8000-00000000e002', 'visita');

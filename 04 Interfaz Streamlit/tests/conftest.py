@@ -1,4 +1,5 @@
-"""PAT 145 (20-11-2026): las pruebas de la interfaz nunca leen el .streamlit/secrets.toml real.
+# Título: Las pruebas de la interfaz nunca leen el.streamlit/secrets.toml real
+"""Las pruebas de la interfaz nunca leen el.streamlit/secrets.toml real.
 
 Con las claves verdaderas, la aplicación busca precios en Tavily (gasta créditos y cambia los candidatos) y entra a Supabase
 en vez de quedar en «Modo local», y tres pruebas fallaban en Windows. AppTest solo reemplaza st.secrets cuando su diccionario

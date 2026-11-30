@@ -1,3 +1,4 @@
+# Título: Pestaña Informe
 """Pestaña Informe: arma un informe HTML y un JSON con la planta, el diagrama y las cifras; los descarga."""
 from __future__ import annotations
 import html, json
@@ -7,15 +8,16 @@ from pat_sim.datos.bd import planta_a_dict, a_json
 from pat_sim.motor import economia as eco
 from pat_sim.motor.diagrama import planta_svg
 from . import comun as C
-from . import ayudas_tablas as AT   # PAT 134: «?» de cada tabla
+from . import ayudas_tablas as AT
 from .p_diseno import tabla_corrientes, COLS_CORRIENTES
 
 
 def construir_html(pl, r, E, cop) -> str:
+    """Documento HTML de resultados de la planta (equipos, parámetros con fuente, corrientes, cierres, instrumentación, recuperación de calor y economía), con la fecha de generación."""
     hoy = datetime.now().strftime("%d-%m-%Y")
     h = [f"<!doctype html><html lang='es'><head><meta charset='utf-8'><title>Informe del simulador PAT</title>{C.ESTILO}"
          "<style>body{font-family:Arial,sans-serif;max-width:1100px;margin:24px auto;padding:0 16px;color:#222}h1,h2{color:#1b7a5a}"
-         "details.ayuda > summary h2{font-size:1.5em;margin:0.6em 0 0.3em 0}</style></head><body>",   # PAT 134: «?» de cada tabla
+         "details.ayuda > summary h2{font-size:1.5em;margin:0.6em 0 0.3em 0}</style></head><body>",
          f"<h1>Informe del simulador PAT</h1><p>{html.escape(pl.nombre)} · rubro {html.escape(pl.rubro)} · generado el {hoy}</p>"]
     h.append(AT.html("inf_equipos", "Equipos") + C.tabla([dict(id=e.id, n=e.nombre, t=e.nombre_tipo, c=f"{e.iso_categoria} · {e.iso_letra}") for e in pl.equipos.values()],
                                           [("id", "Identificador", "txt", 0), ("n", "Nombre", "txt", 0), ("t", "Tipo", "txt", 0), ("c", "ISO 10628 (categoría · letra)", "txt", 0)]))
@@ -25,6 +27,7 @@ def construir_html(pl, r, E, cop) -> str:
     try:
         h.append("<h2>Diagrama de flujo</h2><div class='contenedor-svg'>" + planta_svg(pl, tabla=False) + "</div>")
     except Exception:
+        # Si el diagrama no se puede dibujar, el documento se genera sin él.
         pass
     if pl.resuelta:
         h.append(AT.html("inf_corrientes", "Tabla de corrientes") + C.tabla(tabla_corrientes(pl), COLS_CORRIENTES))
@@ -55,11 +58,12 @@ def construir_html(pl, r, E, cop) -> str:
             [dict(n="Ahorro por año (M$)", v=des["m3"] * precio / 1e6)], [("n", "Concepto", "txt", 0), ("v", "Valor", "mm", 1)]))
         h.append(f"<p>Precio de la biomasa {C.fmt(precio, 0)} $/m³ estéreo ({html.escape(C.FUENTE_BIOMASA)}). "
                  "El CO2 de la biomasa es biogénico: se informa aparte y no suma al inventario nacional (IPCC, 2006, vol. 2, sec. 2.3.3.4).</p>")
-    h.append("<p class='nota'>Cifras de la planta basada en Agrozzi: Modelo_PAT_Agrozzi_v2.xlsx. Símbolos de equipos: ISO 10628; instrumentación: ISA-5.1 y estructura de ISA-5.4.</p></body></html>")
+    h.append("<p class='nota'>Cifras de la planta basada en Agrozzi: Modelo Agrozzi v2. Símbolos de equipos: ISO 10628; instrumentación: ISA-5.1 y estructura de ISA-5.4.</p></body></html>")
     return "".join(h)
 
 
 def mostrar():
+    """Dibuja la pantalla de descargas: el documento HTML y los datos JSON de la planta, más las exportaciones adicionales."""
     ss = st.session_state; pl = C.planta()
     st.subheader("Informe")
     if not C.exigir_resuelta():
@@ -70,7 +74,7 @@ def mostrar():
     a, b = st.columns(2)
     a.download_button("Descargar el informe (HTML)", doc, file_name="Informe_simulador_PAT.html", mime="text/html", type="primary")
     b.download_button("Descargar los datos (JSON)", a_json(datos), file_name="Datos_simulador_PAT.json", mime="application/json")
-    from . import s_exportar                        # PAT 133, mejora 18: balance a Excel con fórmulas e informe imprimible a PDF
+    from . import s_exportar
     s_exportar.mostrar(pl, r)
     with st.expander("Vista previa del informe", expanded=True):
         st.html(doc.split("<body>")[1].replace("</body></html>", ""))

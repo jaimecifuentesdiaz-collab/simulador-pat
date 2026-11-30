@@ -1,10 +1,10 @@
+# Título: Corrientes de materia y de energía
 """Corrientes de materia y de energía."""
 from __future__ import annotations
 from dataclasses import dataclass, field, replace
 from .propiedades import CPW, sat
 
 TIPOS = {
-    # tipo: (descripción, color del diagrama, grosor relativo)
     "producto": ("Producto o materia prima", "#1b7a5a", 4),
     "subproducto": ("Subproducto o descarte", "#7a5a1b", 2),
     "vapor": ("Vapor de agua", "#c0392b", 2),
@@ -23,7 +23,7 @@ TIPOS = {
 class Corriente:
     """Corriente de materia.
 
-    m: caudal total (kg/h); s: sólidos (kg/h; en el tomate, sólidos solubles); T: temperatura (°C);
+    M: caudal total (kg/h); s: sólidos (kg/h; en el tomate, sólidos solubles); T: temperatura (°C);
     fase: 'liquido', 'vapor' o 'solido'; cp: calor específico fijo (kJ/kg·K) si la corriente no se
     modela por sólidos; cps: calor específico de los sólidos (kJ/kg·K) para el modelo cp = cpw − (cpw − cps)·x.
     humedad: fracción de agua en base húmeda (biomasa).
@@ -46,10 +46,12 @@ class Corriente:
 
     @property
     def brix(self) -> float:
+        """Concentración de sólidos solubles en °Brix: 100 por la fracción x."""
         return 100 * self.x
 
     @property
     def cp_mezcla(self) -> float:
+        """Calor específico de la mezcla: el cp dado si existe; si no, el interpolado entre el del agua y el de los sólidos (cps) según la fracción x."""
         if self.cp is not None:
             return self.cp
         return CPW - (CPW - self.cps) * self.x
@@ -67,9 +69,11 @@ class Corriente:
         return self.m * self.cp_mezcla / 3600
 
     def fraccion(self, f: float) -> "Corriente":
+        """Nueva corriente con los flujos m y s multiplicados por la fracción f (copia el diccionario extra)."""
         return replace(self, m=self.m * f, s=self.s * f, extra=dict(self.extra))
 
     def a_dict(self) -> dict:
+        """Resumen de la corriente como diccionario: nombre, tipo, flujos, temperatura, fase, cp, brix y entalpía H en kW."""
         return dict(nombre=self.nombre, tipo=self.tipo, m=self.m, s=self.s, T=self.T, fase=self.fase,
                     cp=self.cp, brix=self.brix, H_kW=self.H())
 

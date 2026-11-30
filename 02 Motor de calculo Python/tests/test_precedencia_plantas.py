@@ -1,4 +1,5 @@
-"""Precedencia de estados en los equipos de las 10 plantas (PAT 136, tarea T22, punto 8 de los comentarios del profesor Torres):
+# Título: Precedencia de estados en los equipos de las 10 plantas
+"""Precedencia de estados en los equipos de las 10 plantas:
 motor/precedencia.tabla_plantas, cobertura y mensaje_claro, y su uso al conectar en el lienzo de una planta de cada tipo nuevo."""
 import os, sys
 import pytest
@@ -7,7 +8,6 @@ from pat_sim.motor import precedencia as PR, lienzo as LZ, sintesis as SI
 from pat_sim.catalogos import plantas_genericas as PG
 from pat_sim.datos import mantenedor as M
 
-# PAT 143 b: el agar ya tiene escenario, pero su planta automática sigue armándose con los tipos genéricos de su cadena
 NUEVAS = [p for p in PG.IDS_PLANTAS if not PG.PLANTAS[p]["escenario"] or p == "agar"]
 
 
@@ -24,10 +24,10 @@ def test_la_tabla_del_mantenedor_no_cambia():
     t = PR.tabla_plantas(base)
     viejas = {(f["rubro"], f["tipo"]): f for f in base["precedencia"]}
     nuevas = {(f["rubro"], f["tipo"]): f for f in t["precedencia"]}
-    assert all(nuevas[k] == v for k, v in viejas.items())            # las filas de PAT 135 quedan iguales
+    assert all(nuevas[k] == v for k, v in viejas.items())
     assert len(t["estados"]) > len(base["estados"]) and not t["libre"]
     assert PR.tabla_plantas(dict(base, libre=True))["libre"]
-    assert PR.tabla_plantas(PR.Precedencia.desde(base))["precedencia"]   # también desde un objeto Precedencia
+    assert PR.tabla_plantas(PR.Precedencia.desde(base))["precedencia"]
 
 
 @pytest.mark.parametrize("pid", NUEVAS)
@@ -58,7 +58,7 @@ def test_versiones_simplificadas_y_alternativas_tienen_fila():
     t = PR.de_planta("agar")
     assert t.entrega("agar", "simple_secador_banda") == t.entrega("agar", "secador_banda") == "agar_seco"
     t2 = PR.de_planta("jugo_manzana")
-    assert t2.entrega("jugo_manzana", "evaporador_mvr") == "jugo_concentrado"          # alternativa del evaporador
+    assert t2.entrega("jugo_manzana", "evaporador_mvr") == "jugo_concentrado"
     assert t2.entrega("pellet", "simple_secador_biomasa") == t2.entrega("pellet", "secador_biomasa")
 
 
@@ -68,7 +68,7 @@ def test_diagnostico_muestra_la_conexion_fuera_de_orden():
     rec = next(e for e in pl.equipos.values() if e.tipo == "iso_bascula")
     fin = next(e for e in pl.equipos.values() if e.tipo == "iso_bomba_desplazamiento")
     pl.conexiones = [c for c in pl.conexiones if c.destino != fin.id]
-    pl.conectar(rec.id, "salida", fin.id, "entrada", 50.0)             # forzada sin pasar por el lienzo
+    pl.conectar(rec.id, "salida", fin.id, "entrada", 50.0)
     v = PR.violaciones(pl, tabla)
     assert len(v) == 1 and "necesita" in v[0][2]
     d = LZ.diagnostico(pl, None, None, tabla)

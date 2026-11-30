@@ -1,4 +1,5 @@
-"""Pruebas del servidor MCP (PAT 135). Sin el paquete mcp: se instala un sustituto mínimo de FastMCP que registra las
+# Título: Pruebas del servidor MCP
+"""Pruebas del servidor MCP. Sin el paquete mcp: se instala un sustituto mínimo de FastMCP que registra las
 herramientas con su decorador, y cada herramienta se llama como función normal."""
 import importlib.util
 import json
@@ -14,7 +15,7 @@ RUTA = RAIZ / "09 Servidor MCP" / "servidor_mcp_pat.py"
 
 
 class FastMCPSustituto:
-    """Sustituto mínimo de mcp.server.fastmcp.FastMCP: guarda las funciones decoradas con @tool()."""
+    """Sustituto mínimo de mcp.server.fastmcp.FastMCP: guarda las funciones decoradas con @tool."""
     def __init__(self, nombre="x", *a, **k):
         self.nombre = nombre; self.herramientas = {}
 
@@ -54,7 +55,7 @@ def S():
 
 def _t(S, nombre, **kw):
     r = S.mcp.herramientas[nombre](**kw)
-    json.dumps(r, allow_nan=False)            # debe ser JSON puro
+    json.dumps(r, allow_nan=False)
     return r
 
 
@@ -140,7 +141,7 @@ def test_proponer_layout(S, rubro):
     pid = _t(S, "crear_planta", rubro=rubro)["planta_id"]
     r = _t(S, "proponer_layout", planta_id=pid)
     assert set(r["posiciones"]) == set(S._PLANTAS[pid].equipos) and r["superposiciones"] == [] and r["costo"] >= 0
-    assert "lenguaje" not in r["metodo"].lower()      # algoritmo propio, sin modelo de lenguaje
+    assert "lenguaje" not in r["metodo"].lower()
 
 
 def test_guardar_y_cargar_version(S):

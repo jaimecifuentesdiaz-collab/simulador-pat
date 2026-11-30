@@ -1,10 +1,11 @@
-"""Pantalla Proyectos (PAT 138, pedido de Jaime del 13-11-2026): guardar el proyecto actual con su nombre automático
+# Título: Pantalla Proyectos
+"""Pantalla Proyectos: guardar el proyecto actual con su nombre automático
 «Proyecto de <persona> <n>» (editable y sin repetir), lista de proyectos guardados con buscador, y Cargar, Renombrar y Eliminar.
 Cada proyecto guarda la planta y el estado de la sesión (desafío, economía, temporada, layout y demás) con su historial de
-versiones. Las plantas de ejemplo y las versiones guardadas antes de PAT 138 se cargan desde el desplegable del final.
-PAT 140 g (17-11-2026): cada proyecto muestra su último guardado automático (la «partida») y permite abrirlo; «Descargar partida
+versiones. Las plantas de ejemplo y las versiones guardadas antes de la versión 2 de los proyectos se cargan desde el desplegable del final.
+cada proyecto muestra su último guardado automático (la «partida») y permite abrirlo; «Descargar partida
 (.json)» y «Cargar partida (.json)» llevan la partida a un archivo, para la versión publicada en internet.
-PAT 144 b (tarea T8, 20-11-2026): con sesión en la nube la pantalla lista, guarda y abre los proyectos de Supabase (los propios,
+con sesión en la nube la pantalla lista, guarda y abre los proyectos de Supabase (los propios,
 los ejemplos y, para el docente, los de todas las cuentas, según las reglas RLS); la cuenta de visita solo abre y descarga."""
 from __future__ import annotations
 import streamlit as st
@@ -15,10 +16,11 @@ from . import comun as C
 from . import nube_ui as NU
 from . import proyectos as PRY
 
-MAX_FILAS = 100          # filas de la tabla; el buscador y el selector llegan a todos
+MAX_FILAS = 100
 
 
 def _tipo(r: dict) -> str:
+    """Texto del tipo de planta de un proyecto: nombre de la planta o de la variante de tomate, con su distribución de llegada si la tiene."""
     t = r.get("tipo_planta") or ""
     nombre = PG.PLANTAS[t]["nombre"] if t in PG.PLANTAS else (t or "—")
     v = r.get("variante_tomate")
@@ -38,15 +40,17 @@ def _fecha(t: str | None) -> str:
 
 
 def _aviso():
+    """Muestra una sola vez el aviso de la sesión, en verde si fue exitoso y en rojo si no."""
     av = st.session_state.pop(PRY.CLAVE_AVISO, None)
     if av:
         (st.success if av[0] == "ok" else st.error)(C.esc(av[1]))
 
 
 def _guardar_seccion(bd, ab):
+    """Sección para guardar el proyecto actual, como nueva versión del proyecto abierto o como proyecto nuevo; una cuenta de solo lectura no puede guardar."""
     ss = st.session_state
     st.markdown("#### Guardar el proyecto actual")
-    if PRY.solo_lectura():                       # PAT 144 b: cuenta de visita de la nube
+    if PRY.solo_lectura():
         st.info("La cuenta de visita es de solo lectura: puede abrir los proyectos de ejemplo de la lista y descargarlos en un "
                 "archivo (.json), pero no guardarlos en la nube.")
         return
@@ -89,17 +93,17 @@ def _guardar_seccion(bd, ab):
             ss.pop("_pys_repetido", None); st.rerun()
 
 
-def _lista(bd, ab):
-    ss = st.session_state
+def _buscar_proyectos(bd):
+    """Título y buscador de la sección; devuelve (proyectos encontrados, total, sesión de nube) o None si no hay ninguno que mostrar."""
     st.markdown("#### Proyectos guardados")
     buscar = st.text_input("Buscar por nombre o persona", key="pys_buscar", placeholder="Por ejemplo, Ana o pérez")
-    du = PRY.dueno()                             # PAT 139: con acceso controlado, el estudiante ve solo sus proyectos
+    du = PRY.dueno()
     filas = bd.listar_proyectos_usuario(buscar=buscar, usuario=du)
     total = bd.contar_proyectos_usuario()["proyectos"] if du is None else len(bd.listar_proyectos_usuario(usuario=du))
     nube = NU.sesion()
     if du is not None:
         st.caption(f"Proyectos del usuario {du}. Los de otros usuarios no se ven ni se pueden cambiar.")
-    elif nube is not None:                       # PAT 144 b: qué deja ver la nube a cada rol
+    elif nube is not None:
         st.caption({"docente": "Se ven los proyectos de todas las cuentas del curso. Solo se guarda, renombra o elimina en los "
                                "propios; los de los estudiantes se abren para revisarlos.",
                     "estudiante": "Se ven sus proyectos y los ejemplos que publica el docente. Los de otras cuentas no se ven.",
@@ -107,7 +111,12 @@ def _lista(bd, ab):
     if not filas:
         st.info("No hay proyectos guardados con ese nombre." if buscar and total else
                 "Todavía no hay proyectos guardados. Arme la planta (Desafío o Planta ficticia) y presione «Guardar proyecto».")
-        return
+        return None
+    return filas, total, nube
+
+
+def _tabla_proyectos(bd, ab, filas: list, total: int, nube) -> dict:
+    """Tabla de los proyectos más recientes con su ayuda y el recuento; devuelve las fechas de guardado automático por proyecto."""
     try:
         autos = bd.fechas_autoguardado()
     except Exception:
@@ -124,13 +133,19 @@ def _lista(bd, ab):
             "Guardado automático: la última vez que el simulador guardó solo los cambios (lo que se retoma al volver a abrir el simulador). Capacidad: tomate (u otra materia prima) de diseño por hora. "
             "kW recuperados: calor de la cascada en serie. Inversión: la de la pantalla Economía; VAN de la cascada con esa inversión "
             "(solo si se ingresó una). «—»: la cifra no aplica o la planta no estaba resuelta al guardar.", "Lista de proyectos", 5)
-    col_cuenta = [("cuenta", "Cuenta", "txt", 0)] if nube is not None and nube.es_docente() else []   # PAT 144 b
+    col_cuenta = [("cuenta", "Cuenta", "txt", 0)] if nube is not None and nube.es_docente() else []
     C.mostrar_tabla(tabla, [("abierto", "", "txt", 0), ("nombre", "Proyecto", "txt", 0)] + col_cuenta + [("persona", "Persona", "txt", 0),
                             ("mod", "Guardado", "txt", 0), ("auto", "Guardado automático", "txt", 0), ("tipo", "Tipo de planta", "txt", 0), ("eq", "Equipos", "num", 0),
                             ("cap", "Capacidad (t/h)", "num", 1), ("kw", "kW recuperados", "num", 1), ("inv", "Inversión (M$)", "mm", 1),
                             ("van", "VAN (M$)", "mm", 1), ("n", "Versiones", "num", 0)])
     st.caption(f"{len(filas)} de {total} proyectos" + (f"; la tabla muestra los {MAX_FILAS} más recientes, el selector de abajo los tiene todos."
                                                       if len(filas) > MAX_FILAS else "."))
+    return autos
+
+
+def _selector_proyecto(bd, ab, filas: list, autos: dict, nube):
+    """Selectores de proyecto y de versión; devuelve el proyecto elegido, la versión, los proyectos por id y si el proyecto es propio."""
+    ss = st.session_state
     ids = [p["id"] for p in filas]; por_id = {p["id"]: p for p in filas}
     i0 = ids.index(ab["id"]) if ab and ab["id"] in ids else 0
     if ss.get("pys_sel") not in ids:
@@ -139,9 +154,9 @@ def _lista(bd, ab):
     sel = a.selectbox("Proyecto", ids, index=i0, key="pys_sel",
                       format_func=lambda i: f"{por_id[i]['nombre']} · {_fecha(por_id[i]['modificado'])}")
     vers = bd.listar_versiones_usuario(sel)
-    opciones = [0] + [v["numero"] for v in vers]; por_num = {v["numero"]: v for v in vers}   # 0: la última
-    fa = autos.get(sel)                          # PAT 140 g: -1 es el guardado automático del proyecto
-    if fa:                                       # primero si tiene cambios más nuevos que la última versión numerada
+    opciones = [0] + [v["numero"] for v in vers]; por_num = {v["numero"]: v for v in vers}
+    fa = autos.get(sel)
+    if fa:
         ultima = vers[0]["fecha"] if vers else ""
         try:
             igual = bool(vers) and bd.autoguardado_igual_a_version(sel)
@@ -155,7 +170,13 @@ def _lista(bd, ab):
     ver = b.selectbox("Versión", opciones, key=f"pys_ver_{sel}",
                       format_func=lambda n: f"Guardado automático · {_fecha(fa)}" if n == -1 else "La última" if not n else
                       f"v{n} · {_fecha(por_num[n]['fecha'])}" + (f" · {por_num[n]['nota']}" if por_num[n]["nota"] else ""))
-    propio = nube is None or por_id[sel].get("propio", True)   # PAT 144 b: en la nube solo la cuenta dueña renombra o elimina
+    propio = nube is None or por_id[sel].get("propio", True)
+    return sel, ver, por_id, propio
+
+
+def _acciones_proyecto(bd, ab, sel, ver, por_id: dict, propio: bool) -> None:
+    """Botones del proyecto elegido: cargar, renombrar y eliminar (con confirmación)."""
+    ss = st.session_state
     x, y, z = st.columns(3)
     if x.button("Cargar", type="primary", key="pys_cargar", width="stretch",
                 help="Reemplaza la planta y la sesión por las del proyecto. Guarde antes si tiene cambios."):
@@ -180,7 +201,7 @@ def _lista(bd, ab):
                 if ab and ab["id"] == sel:
                     PRY.cerrar()
                 ss[PRY.CLAVE_AVISO] = ("ok", f"Proyecto «{por_id[sel]['nombre']}» eliminado.")
-            except N.ErrorNube as e:                 # PAT 144 b: la nube no deja eliminar lo ajeno
+            except N.ErrorNube as e:
                 ss[PRY.CLAVE_AVISO] = ("error", str(e) + ".")
             ss.pop("_pys_confirmar", None); ss.pop("pys_sel", None)
             st.rerun()
@@ -189,7 +210,12 @@ def _lista(bd, ab):
     elif z.button("Eliminar", key="pys_eliminar", width="stretch", disabled=not propio):
         ss["_pys_confirmar"] = sel
         st.rerun()
-    if nube is not None and nube.es_docente():  # PAT 144 b: el docente publica ejemplos para todas las cuentas
+
+
+def _publicar_ejemplo(bd, sel, por_id: dict, nube) -> None:
+    """Botón del docente para publicar el proyecto elegido como ejemplo o quitarlo de los ejemplos."""
+    ss = st.session_state
+    if nube is not None and nube.es_docente():
         ej = bool(por_id[sel].get("es_ejemplo"))
         if st.button("Quitar de los ejemplos" if ej else "Publicar como ejemplo", key="pys_ejemplo",
                      help="Un ejemplo lo ven y lo abren todas las cuentas, también la de visita; solo su dueño lo cambia."):
@@ -201,8 +227,20 @@ def _lista(bd, ab):
             st.rerun()
 
 
+def _lista(bd, ab):
+    """Sección de proyectos guardados: búsqueda por nombre o persona, tabla de los más recientes y selector de proyecto con sus acciones."""
+    busqueda = _buscar_proyectos(bd)
+    if busqueda is None:
+        return
+    filas, total, nube = busqueda
+    autos = _tabla_proyectos(bd, ab, filas, total, nube)
+    sel, ver, por_id, propio = _selector_proyecto(bd, ab, filas, autos, nube)
+    _acciones_proyecto(bd, ab, sel, ver, por_id, propio)
+    _publicar_ejemplo(bd, sel, por_id, nube)
+
+
 def _partida_archivo():
-    """PAT 140 g: la partida en un archivo, para llevarla a otro computador o guardarla fuera de la versión publicada."""
+    """La partida en un archivo, para llevarla a otro computador o guardarla fuera de la versión publicada."""
     ss = st.session_state
     st.markdown("#### Subir o descargar un proyecto en un archivo")
     st.caption("«Subir proyecto desde un archivo» abre el explorador de archivos del computador para elegir un .json, como cuando se "
@@ -216,7 +254,7 @@ def _partida_archivo():
                                                "vuelve a abrir con «Subir proyecto desde un archivo (.json)».")
     except Exception as e:
         a.caption(f"No se pudo preparar el proyecto para descargar: {e}")
-    if PRY.solo_lectura():                       # PAT 144 b: subir crea un proyecto; la visita solo descarga
+    if PRY.solo_lectura():
         return
     sub = b.file_uploader("Subir proyecto desde un archivo (.json)", type=["json"], key="pys_partida_subir",
                           help="Abre un proyecto descargado antes. Queda como un proyecto nuevo (versión 1) y se carga en todas las pantallas.")
@@ -227,7 +265,7 @@ def _partida_archivo():
             contenido = sub.read()
         import hashlib
         h = hashlib.sha1(contenido or b"").hexdigest()
-        if ss.get(PRY.CLAVE_ARCHIVO) != h:     # el archivo queda en el campo después de cargarlo: se carga una sola vez
+        if ss.get(PRY.CLAVE_ARCHIVO) != h:
             ss[PRY.CLAVE_ARCHIVO] = h
             r = PRY.importar_partida(contenido)
             ss[PRY.CLAVE_AVISO] = ("ok" if r["ok"] else "error", r["mensaje"])
@@ -237,7 +275,7 @@ def _partida_archivo():
 def _antiguas(bd):
     """Plantas de ejemplo y versiones de la fase 4 (tablas proyectos y versiones): se cargan solo como planta."""
     ss = st.session_state
-    with st.expander("Plantas de ejemplo y versiones guardadas antes de PAT 138"):
+    with st.expander("Plantas de ejemplo y versiones guardadas antes de la versión 2 de los proyectos"):
         st.caption("La planta basada en Agrozzi, los escenarios de pellet, chip y leña y las versiones guardadas antes de esta "
                    "pantalla. Se cargan como planta de la sesión; el resto de la sesión no cambia.")
         proy = bd.listar_proyectos()
@@ -267,7 +305,8 @@ def _antiguas(bd):
 
 
 def mostrar():
-    bd = PRY.almacen()                           # PAT 144 b: la nube con sesión iniciada; si no, la base local
+    """Dibuja la pestaña Proyectos: explica el guardado automático y por versiones y muestra las secciones de guardar y de proyectos guardados."""
+    bd = PRY.almacen()
     st.subheader("Proyectos")
     st.caption("El simulador guarda solo cada cambio, como una partida de juego, y al volver a abrirlo ofrece «Continuar con el "
                "último proyecto». «Guardar proyecto» deja además una versión numerada, para volver a ella cuando quiera.")
@@ -293,8 +332,8 @@ def mostrar():
         _guardar_seccion(bd, ab)
         st.divider()
         _lista(bd, ab)
-    except N.ErrorNube as e:                     # PAT 144 b: sin red la pantalla avisa; la sesión sigue con lo que tiene
+    except N.ErrorNube as e:
         st.error(f"No se pudo leer la nube: {e}")
     st.divider()
     _partida_archivo()
-    _antiguas(C.obtener_bd())                    # las plantas de ejemplo y las versiones antiguas son de la base local
+    _antiguas(C.obtener_bd())

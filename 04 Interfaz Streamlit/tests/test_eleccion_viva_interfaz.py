@@ -1,4 +1,5 @@
-"""PAT 139 (punto 6): recorrido de la Planta real y de Equipos auxiliares con el probador de Streamlit: elegir un candidato,
+# Título: Recorrido de la Planta real y de Equipos auxiliares con el probador de Streamlit
+"""Recorrido de la Planta real y de Equipos auxiliares con el probador de Streamlit: elegir un candidato,
 generar automáticamente, deshacer dos veces, eventos del lienzo (elegir y mover) y planta vacía, sin excepciones."""
 import shutil
 from pathlib import Path
@@ -12,7 +13,7 @@ BD_ORIGEN = Path(__file__).resolve().parents[2] / "03 Base de datos" / "simulado
 def _app(tmp_path, monkeypatch, inicio="ejemplo"):
     bd = tmp_path / "t.db"; shutil.copyfile(BD_ORIGEN, bd)
     monkeypatch.setenv("PAT_SIM_DB", str(bd)); monkeypatch.setenv("PAT_INICIO", inicio)
-    monkeypatch.delenv("PAT_TODAS_LAS_PAGINAS", raising=False); monkeypatch.delenv("TAVILY_API_KEY", raising=False)   # sin internet
+    monkeypatch.delenv("PAT_TODAS_LAS_PAGINAS", raising=False); monkeypatch.delenv("TAVILY_API_KEY", raising=False)
     at = AppTest.from_file(APP, default_timeout=240); at.run()
     assert not at.exception, [e.value for e in at.exception]
     return at

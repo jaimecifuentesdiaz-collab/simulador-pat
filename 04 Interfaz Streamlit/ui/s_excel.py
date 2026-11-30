@@ -1,4 +1,5 @@
-"""Sección «Excel de ida y vuelta» de la pestaña Datos de entrada (PAT 134), como las tablas globales y el Excel
+# Título: Sección «Excel de ida y vuelta» de la pestaña Datos de entrada, como las tablas globales y el Excel
+"""Sección «Excel de ida y vuelta» de la pestaña Datos de entrada, como las tablas globales y el Excel
 Import/Export de FlexSim: descargar la plantilla con las tablas de la planta, subir el libro editado, revisar la
 validación, aplicar los cambios (planta, temporada, economía y datos medidos) y descargar los resultados de las corridas.
 Motor en pat_sim/motor/libro_planta.py."""
@@ -7,17 +8,19 @@ import hashlib
 import streamlit as st
 from pat_sim.motor import libro_planta as L
 from . import comun as C
-from . import ayudas_tablas as AT   # PAT 134: «?» de cada tabla
+from . import ayudas_tablas as AT
 
 MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 DESTINOS = {"planta": "Planta", "temporada": "Temporada", "economia": "Economía", "datos_medidos": "Datos medidos"}
 
 
 def _txt(v) -> str:
+    """Texto de un valor para la tabla de cambios, con el formato del lector de Excel."""
     return L._t(v)
 
 
 def _bytes(arch) -> bytes:
+    """Contenido en bytes de un archivo subido; acepta bytes o texto y devuelve bytes vacíos si no reconoce el tipo."""
     try:
         return arch.getvalue()
     except AttributeError:
@@ -25,7 +28,8 @@ def _bytes(arch) -> bytes:
 
 
 def _tabla_cambios(cambios):
-    AT.tabla("xl_cambios", "Cambios del Excel")   # PAT 134: «?» de la tabla
+    """Tabla de los cambios del Excel que se aplicarían: destino, hoja y fila, parámetro, valor anterior y nuevo, y unidad."""
+    AT.tabla("xl_cambios", "Cambios del Excel")
     C.mostrar_tabla([dict(c, dest=DESTINOS.get(c["destino"], c["destino"]), ant=_txt(c["antes"]), des=_txt(c["despues"]),
                           lugar=f"{c['hoja']}, fila {c['fila']}") for c in cambios],
                     [("dest", "Destino", "txt", 0), ("lugar", "Hoja y fila", "txt", 0), ("objeto", "Equipo o tabla", "txt", 0),
@@ -34,7 +38,7 @@ def _tabla_cambios(cambios):
 
 
 def _aplicar(pl, v):
-    """Aplica la validación: la planta se resuelve con C.resolver() (si no resuelve, se deshace); la temporada, la economía
+    """Aplica la validación: la planta se resuelve con C.resolver (si no resuelve, se deshace); la temporada, la economía
     y los datos medidos se guardan en la sesión."""
     ss = st.session_state
     det = L.aplicar(pl, v)
@@ -54,8 +58,9 @@ def _aplicar(pl, v):
 
 
 def _resultados(pl):
+    """Ofrece descargar en Excel los resultados de las corridas (temporada, operación, distribuciones y recuperación de calor) cuando la planta está resuelta."""
     ss = st.session_state
-    C.ayuda("La temporada se simula con los parámetros de la pestaña Temporada; la recuperación de calor sale del resumen de la planta.",   # PAT 134: ayuda «?»
+    C.ayuda("La temporada se simula con los parámetros de la pestaña Temporada; la recuperación de calor sale del resumen de la planta.",
             "Resultados de las corridas", 5)
     op = C.operacion() if ss.get("op") is not None and getattr(ss.get("op"), "turnos", None) else None
     dist = ss.get("distribuciones")
@@ -70,20 +75,21 @@ def _resultados(pl):
     except Exception as e:
         st.error(f"No se pudo armar el libro de resultados: {e}")
         return
-    st.download_button("Descargar los resultados de las corridas (Excel)", b, file_name=f"Resultados_corridas_{pl.rubro}_PAT134.xlsx",
+    st.download_button("Descargar los resultados de las corridas (Excel)", b, file_name=f"Resultados_corridas_{pl.rubro}.xlsx",
                        mime=MIME, key="xl_resultados", width="stretch")
 
 
 def mostrar():
+    """Dibuja el Excel de ida y vuelta: descarga de la plantilla de la planta, subida de la editada, revisión de cambios y aplicación a la planta."""
     ss = st.session_state; pl = C.planta()
-    C.ayuda("Descargue la plantilla, edite en Excel solo las columnas que indica la hoja Leame (valores de los equipos, capacidades, "   # PAT 134
+    C.ayuda("Descargue la plantilla, edite en Excel solo las columnas que indica la hoja Leame (valores de los equipos, capacidades, "
             "supuestos de temporada, economía y datos medidos) y súbala. Se acepta coma decimal. Nada cambia hasta presionar «Aplicar a la planta».",
             "Excel de ida y vuelta (como las tablas globales de FlexSim)", 5)
     tem = (ss.get("temporada") or {}).get(pl.rubro); eco = ss.get("economia"); dm = ss.get("datos_medidos") or {}
     a, b = st.columns(2)
     try:
         plantilla = L.plantilla_xlsx(pl, temporada=tem, economia=eco, datos_medidos=dm)
-        a.download_button("Descargar la plantilla de la planta (Excel)", plantilla, file_name=f"Plantilla_planta_{pl.rubro}_PAT134.xlsx",
+        a.download_button("Descargar la plantilla de la planta (Excel)", plantilla, file_name=f"Plantilla_planta_{pl.rubro}.xlsx",
                           mime=MIME, key="xl_plantilla", width="stretch")
     except Exception as e:
         a.error(f"No se pudo armar la plantilla: {e}")
@@ -114,13 +120,13 @@ def mostrar():
                 _tabla_cambios(v["cambios"])
                 if v["errores"]:
                     st.caption("Las filas con error no se aplican; el resto de los cambios sí.")
-                if ss.get("xl_aplicado") == (huella, C.version_planta()):   # PAT 137: ya aplicado a esta versión de la planta
+                if ss.get("xl_aplicado") == (huella, C.version_planta()):
                     st.success("Este libro ya está aplicado.")
                 elif st.button("Aplicar a la planta", type="primary", key="xl_aplicar"):
                     det = _aplicar(pl, v)
                     if det is not None:
                         if g["planta"]:
-                            C.marcar_cambio()        # PAT 137 (estado único): las demás pantallas se recalculan
+                            C.marcar_cambio()
                         ss["xl_aplicado"] = (huella, C.version_planta()); ss["xl_detalle"] = det
                         txt = f"Se aplicaron {len(det)} cambios" if len(det) != 1 else "Se aplicó 1 cambio"
                         st.success(txt + (" y la planta se volvió a resolver" if g["planta"] else "") + ". Guarde una versión para conservarlos.")

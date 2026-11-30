@@ -1,3 +1,4 @@
+# Título: Escenario
 """Escenario: planta de leña seca de eucalipto (rubro leña).
 
 Línea: recepción de trozas, procesadora (sierra de trozado y partidora), secador de leña (cámara) y acopio con el
@@ -7,6 +8,7 @@ from ..motor.planta import Instrumento
 from ..catalogos import biomasa as B
 from .biomasa_comun import nueva_planta, fijar_produccion
 from . import capacidades as _cap
+from ..datos import catalogos as _CAT, catalogos_adaptadores_etapa4a as _AD4
 
 NOMBRE = "Planta de leña seca (escenario base)"
 BASE = dict(produccion=2.0, M0=0.53, Mseco=0.18, Tae=80.0, Tas=50.0, dias=300, hpd=24, Tfin=30.0, dT=5.0)
@@ -22,19 +24,35 @@ PARAMS = [
 ]
 
 
+def _partida() -> tuple[dict, list]:
+    """BASE y PARAMS del escenario de leña desde cat_parametro_defecto (ámbito escenario); sin catálogo, las constantes del código."""
+    todos = _CAT.catalogo(_AD4.TABLA_PARTIDA, _AD4.escenarios_de_partida, lambda: {"lena": (BASE, PARAMS)})
+    return todos.get("lena", (BASE, PARAMS))
+
+
+def base() -> dict:
+    """Parámetros de partida del escenario (BASE), con lo que el docente cambió en el catálogo."""
+    return _partida()[0]
+
+
+def params() -> list:
+    """Parámetros que se pueden mover en la pantalla Escenario (PARAMS): clave, etiqueta, mínimo, máximo, paso y formato."""
+    return _partida()[1]
+
+
 def crear(capacidades=True, **kw):
-    p = dict(BASE); p.update(kw)
+    """Crea y resuelve la planta de leña seca con sus equipos, conexiones, producción e instrumentos; los parámetros
+    se pueden reemplazar con argumentos y las capacidades se aplican si se pide. Devuelve la Planta."""
+    p = dict(base()); p.update(kw)
     pl = nueva_planta(NOMBRE, "lena", p); E = pl.agregar
-    # E. nitens verde del Biobío: 101 a 129 % en base seca (Omonte et al., 2019), cerca de 115 % = 53 % en base húmeda
     E(B.AlimentacionBiomasa("B1", "Recepción de trozas", 40, 120, materia="Trozas verdes de eucalipto", humedad=p["M0"],
                             dias=p["dias"], horas_dia=p["hpd"]))
     E(B.SierraLena("A1", "Procesadora de leña", 200, 120))
     E(B.SecadorLena("T1", "Secador de leña", 360, 120, humedad_salida=p["Mseco"], T_aire_entrada=p["Tae"], T_aire_salida=p["Tas"],
                     T_condensacion=p["Tfin"]))
-    # leña seca: humedad menor que 25 % en base seca, NCh2907 Tabla 1 (DS 47/2015 MMA, art. 3; SMA, 2018)
     E(B.DespachoBiomasa("A2", "Acopio de leña seca", 520, 120, norma="Leña seca, NCh2907 (menos de 25 % en base seca)", humedad_max=0.25,
                         base_humedad="bs", PCI_min=0.0))
-    pl.equipos["A2"].set("humedad_max", 0.25, fuente="Superintendencia del Medio Ambiente (2018): NCh2907, Tabla 1, leña seca con humedad menor que 25 % en base seca")   # PAT 131
+    pl.equipos["A2"].set("humedad_max", 0.25, fuente="Superintendencia del Medio Ambiente (2018): NCh2907, Tabla 1, leña seca con humedad menor que 25 % en base seca")
     pl.equipos["A2"].set("norma", "Leña seca, NCh2907 (menos de 25 % en base seca)", fuente="Superintendencia del Medio Ambiente (2018): NCh2907")
     E(B.GeneradorCalorBiomasa("D1", "Generador de calor a despuntes", 360, 290, combustible_nombre="Despuntes y aserrín de eucalipto"))
     C = pl.conectar
@@ -47,6 +65,6 @@ def crear(capacidades=True, **kw):
     ]
     pl._p = p
     pl.resolver()
-    if capacidades:                       # capacidad nominal de partida (PAT 132), como el simulador del profesor
+    if capacidades:
         _cap.aplicar(pl)
     return pl

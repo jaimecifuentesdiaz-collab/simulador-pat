@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Plano de disposición en planta</title>
-<!-- PAT 135 (T7.3) y PAT 140 (plano detallado): plano en planta del layout. Un solo archivo, sin internet: HTML, CSS y JavaScript con SVG
+<!-- y plano en planta del layout. Un solo archivo, sin internet: HTML, CSS y JavaScript con SVG
      nativo; componente bidireccional de Streamlit (apiVersion 1, por postMessage).
      Recibe {equipos, posiciones, corrientes, pasillo, version, ultimo_seq, y_corte, plano: {capas, simbolos, ext}, css: {plano, color},
      leyenda, cajetin, vista} y devuelve {posiciones, seq, version, vista} cada vez que el usuario suelta o rota un equipo o cambia la
@@ -37,7 +37,7 @@ label.capa input{margin:0;accent-color:#173243}
 .marca-sel{fill:none;stroke:var(--sel)}
 .marca-mal{fill:#bd4b4022;stroke:var(--rojo)}
 .previa{fill:none;stroke:#2563eb;stroke-dasharray:6 4}
-/* PAT 140 i: las marcas rojas de superposición, el recorrido provisorio, la línea de corte y las capas dibujadas sobre los equipos
+/* las marcas rojas de superposición, el recorrido provisorio, la línea de corte y las capas dibujadas sobre los equipos
    (cañerías, bandeja, textos y cotas) no capturan el puntero; así un equipo marcado en rojo se puede arrastrar para separarlo */
 #mundo > g:not(#g-eq), #sobre, #grilla{pointer-events:none}
 </style>
@@ -100,7 +100,7 @@ function recibir(datos) {
     if (D.vista.modo === "color" || D.vista.modo === "plano") modo = D.vista.modo;
     if (Array.isArray(D.vista.capas)) capasOn = new Set(D.vista.capas.filter(c => GRUPOS[c]));
   }
-  if (primera && D.sel && !sel) sel = D.sel;        // PAT 140 i: la selección vuelve de Python si el componente se volvió a montar
+  if (primera && D.sel && !sel) sel = D.sel;        // la selección vuelve de Python si el componente se volvió a montar
   if (sel && !eqPor(sel)) sel = null;
   armarCapas(); ponerModo(false);
   dibujarEstatico();
@@ -111,7 +111,7 @@ function recibir(datos) {
 function enviar() {
   seq += 1;
   const p = {};
-  // PAT 140: sin redondear; redondear a 0,01 m acercaba a menos del pasillo a equipos que la propuesta deja justo a 1,5 m
+  // sin redondear; redondear a 0,01 m acercaba a menos del pasillo a equipos que la propuesta deja justo a 1,5 m
   for (const [k, v] of Object.entries(POS)) p[k] = [v[0], v[1], v[2]];
   aST("streamlit:setComponentValue", {value: {posiciones: p, seq, version, sel, vista: {modo, capas: [...capasOn]}}, dataType: "json"});
 }
@@ -292,7 +292,7 @@ function pintarSobre(W, H) {
     o.push(`<rect x="${lx}" y="${ly}" width="${lw}" height="${lh}" fill="#ffffffe6" stroke="#c9d6db" rx="4"/>`);
     o.push(`<text x="${lx + 10}" y="${ly + 16}" font-size="11.5" font-weight="700" fill="${tinta}">Servicios (código de línea)</text>`);
     ley.forEach((it, i) => {
-      // PAT 140 i: muestra y abreviatura con el color del servicio en las dos vistas (en la vista de plano los trazos siguen en negro,
+      // muestra y abreviatura con el color del servicio en las dos vistas (en la vista de plano los trazos siguen en negro,
       // pero el código de cada línea va con este color)
       const y = ly + 32 + i * 16, c = it.color || tinta, da = it.srv === "electricidad" ? ' stroke-dasharray="6 2 1.5 2"' : "";
       o.push(`<line x1="${lx + 10}" y1="${y - 4}" x2="${lx + 36}" y2="${y - 4}" stroke="${c}" stroke-width="${it.srv === "electricidad" ? 2 : 3.5}"${da}/>`);
@@ -312,7 +312,7 @@ function pintarSobre(W, H) {
 
 // ------------------------------------------------------------------ interacción
 function punto(ev) { const r = $("svg").getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; }
-// PAT 140 i: si el puntero cae sobre algo que no es un equipo, se busca el equipo cuya huella contiene el punto (el más chico si se
+// si el puntero cae sobre algo que no es un equipo, se busca el equipo cuya huella contiene el punto (el más chico si se
 // superponen), para que un equipo superpuesto o tapado se pueda tomar igual
 function equipoEn(mx, my) {
   let mejor = null, area = Infinity;

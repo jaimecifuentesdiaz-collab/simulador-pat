@@ -1,4 +1,5 @@
-"""Ficha de máquina comercial (PAT 136, tarea T23; punto 9 de los comentarios del profesor Torres del 13-11-2026).
+# Título: Ficha de máquina comercial
+"""Ficha de máquina comercial.
 
 Una ficha reúne lo que se sabe de una máquina real: nombre, fabricante, modelo, capacidad con su unidad, precio con moneda,
 fecha y URL, MTBF y MTTR (o disponibilidad), potencia, dimensiones, peso, material, garantía y plazo de entrega. Cada campo
@@ -6,7 +7,7 @@ trae su fuente (URL y fecha de consulta, más la frase de la página de donde se
 
 Cómo se arma (sin internet en las pruebas)
 - consulta_tavily(tipo, capacidad, unidad): la consulta en inglés para Tavily, a partir de la referencia de costeo.py del tipo.
-- extraer_ficha(texto, ...): lee el texto de una página (resultado de Tavily) con expresiones regulares y reglas. Lo que no
+- extraer_ficha(texto,...): lee el texto de una página (resultado de Tavily) con expresiones regulares y reglas. Lo que no
   aparece queda en «sin dato». Un número solo se acepta si trae su unidad y, para potencia, peso, garantía y plazo, su etiqueta.
 - buscar_fichas(...): llama a Tavily (datos/precios_web.py, clave de st.secrets o de la variable de entorno) y arma una ficha por
   resultado. Sin clave o sin red devuelve el motivo y ninguna ficha: la interfaz usa entonces el catálogo Supuesto de 99 modelos
@@ -33,7 +34,6 @@ HP_KW = PW.HP_KW
 H_POR_DIA = 24.0
 SEM_POR_MES = 52.0 / 12.0
 
-# campo: (título, unidad que se muestra)
 CAMPOS = {
     "nombre": ("Nombre", ""),
     "fabricante": ("Fabricante", ""),
@@ -57,8 +57,8 @@ CLAVES = tuple(CAMPOS)
 _N = r"(\d{1,3}(?:[.,\s]\d{3})+(?:[.,]\d+)?|\d+(?:[.,]\d+)?)"
 
 
-# ---------------------------------------------------------------- estructura
 def _hoy() -> str:
+    """Fecha de hoy en formato ISO (aaaa-mm-dd)."""
     return date.today().isoformat()
 
 
@@ -74,11 +74,13 @@ def ficha_vacia(tipo_equipo: str, url: str = "", fecha: str | None = None, titul
 
 
 def tiene(ficha: dict, clave: str) -> bool:
+    """Indica si el campo clave de la ficha existe y tiene un valor distinto de None y de texto vacío."""
     c = (ficha.get("campos") or {}).get(clave)
     return bool(c) and c.get("valor") not in (None, "")
 
 
 def valor(ficha: dict, clave: str, defecto=None):
+    """Valor del campo clave de la ficha, o defecto si el campo no existe o está vacío."""
     return ficha["campos"][clave]["valor"] if tiene(ficha, clave) else defecto
 
 
@@ -93,6 +95,7 @@ def completitud(ficha: dict) -> float:
 
 
 def _fmt(v, d: int = 2) -> str:
+    """Formatea v en notación chilena: los float con d decimales (sin decimales si son casi enteros o desde 1000), los enteros con punto de miles y el resto como texto."""
     if isinstance(v, float):
         if abs(v - round(v)) < 1e-9 or abs(v) >= 1000:
             d = 0
@@ -122,7 +125,7 @@ def fuente_campo(ficha: dict, clave: str) -> str:
     if not tiene(ficha, clave):
         return SIN_DATO
     c = ficha["campos"][clave]
-    if ficha.get("origen") == "Supuesto":        # catálogo del mantenedor: la fuente es el texto que lo justifica
+    if ficha.get("origen") == "Supuesto":
         return c.get("cita") or "Supuesto"
     partes = [p for p in (c.get("url"), ("consultado el " + c["fecha"]) if c.get("fecha") else "") if p]
     return ", ".join(partes) if partes else (c.get("cita") or "Supuesto")
@@ -134,7 +137,6 @@ def tabla_ficha(ficha: dict) -> list[dict]:
                  cita=(ficha["campos"][k].get("cita") or "") if tiene(ficha, k) else "") for k in CAMPOS]
 
 
-# ---------------------------------------------------------------- consulta a Tavily
 SUFIJO_FICHA = "manufacturer model specifications capacity power weight dimensions warranty lead time"
 
 
@@ -143,10 +145,11 @@ def consulta_tavily(tipo_equipo: str, capacidad: float | None = None, unidad: st
     precio) más las palabras que traen la ficha técnica. Tipo sin referencia: consulta genérica con el nombre del equipo."""
     from . import costeo as CO
     ref = None
-    if tipo_equipo in CO._LINEA:
-        ref = CO.REFERENCIAS.get(CO._LINEA[tipo_equipo][0])
-    elif tipo_equipo in CO.REFERENCIAS:
-        ref = CO.REFERENCIAS[tipo_equipo]
+    lin, refs = CO.linea(), CO.referencias()
+    if tipo_equipo in lin:
+        ref = refs.get(lin[tipo_equipo][0])
+    elif tipo_equipo in refs:
+        ref = refs[tipo_equipo]
     cap = f"{capacidad:.3g}" if capacidad else ""
     if ref is not None:
         q = ref["consulta"].format(s=cap).replace("  ", " ").strip()
@@ -156,7 +159,6 @@ def consulta_tavily(tipo_equipo: str, capacidad: float | None = None, unidad: st
     return f"{q} {SUFIJO_FICHA}"[:390]
 
 
-# ---------------------------------------------------------------- conversión de capacidades
 _CAP_UNIDADES = [
     ("t/h", re.compile(r"(?:t/h|t/hr|tph|ton/h|tons?\s+per\s+hour|tonnes?\s+per\s+hour|toneladas\s+por\s+hora)\b", re.I)),
     ("kg/h", re.compile(r"(?:kg/h|kgs/h|kg/hr|kg\s+per\s+hour|kilogramos\s+por\s+hora)\b", re.I)),
@@ -182,6 +184,7 @@ def convertir_capacidad(v: float, de: str, a: str) -> float | None:
 
 
 def _norm_ud(u: str) -> str:
+    """Normaliza la escritura de una unidad (l/h a L/h, kw a kW, m² a m2); el resto queda igual."""
     return {"l/h": "L/h", "kw": "kW", "m²": "m2"}.get((u or "").lower(), u)
 
 
@@ -214,12 +217,13 @@ def extraer_capacidad(texto: str, unidad_pref: str | None = None):
     return mejor["v"], mejor["u"], mejor["frase"]
 
 
-# ---------------------------------------------------------------- lectores de cada campo
 def _frase(t: str, m, antes: int = 30, despues: int = 12) -> str:
+    """Fragmento del texto t alrededor de la coincidencia m, con los caracteres de contexto indicados antes y después y los espacios colapsados."""
     return re.sub(r"\s+", " ", t[max(0, m.start() - antes):m.end() + despues]).strip()
 
 
 def _num(txt):
+    """Convierte el texto en número con PW.leer_numero; devuelve None si no es válido."""
     try:
         return PW.leer_numero(txt)
     except ValueError:
@@ -233,6 +237,7 @@ _MARCAS = ("Alfa Laval", "GEA", "Tetra Pak", "Bühler", "Buhler", "Andritz", "SP
 
 
 def leer_fabricante(t: str):
+    """Busca el fabricante en el texto t, primero por una etiqueta (fabricante, brand, marca) y luego por las marcas conocidas; devuelve (nombre, cita) o None."""
     m = re.search(r"\b(?i:manufacturer|fabricante|brand|marca|made by|fabricado por)\s*[:：]\s*([A-ZÁÉÍÓÚÑ0-9][\w&.\-áéíóúñÁÉÍÓÚÑ ]{1,40})", t)
     if m:
         v = _PARAR.split(m.group(1))[0].strip(" .-")
@@ -246,6 +251,7 @@ def leer_fabricante(t: str):
 
 
 def leer_modelo(t: str):
+    """Busca el modelo en el texto t tras una etiqueta (model, modelo, part number y similares), exigiendo al menos un dígito; devuelve (modelo, cita) o None."""
     m = re.search(r"\b(?:model(?:\s+(?:number|no\.?))?|modelo|item\s+no\.?|part\s+number|type|tipo)\s*[:：#]\s*"
                   r"([A-Za-z0-9][A-Za-z0-9\-_/.]*(?:\s[A-Za-z0-9\-_/.]+){0,2})", t, re.I)
     if m:
@@ -270,6 +276,7 @@ def leer_precio(t: str, dolar: float, euro: float):
 
 
 def _horas(t: str, clave: str):
+    """Busca en el texto t un número de horas después de la etiqueta clave; devuelve (horas, cita) o None."""
     m = re.search(clave + r"\b[^0-9\n]{0,25}" + _N + r"\s*(?:h\b|hrs?\b|hours?\b|horas?\b)", t, re.I)
     if m:
         v = _num(m.group(1))
@@ -279,6 +286,7 @@ def _horas(t: str, clave: str):
 
 
 def leer_disponibilidad(t: str):
+    """Busca en el texto t una disponibilidad en porcentaje (entre 0 y 100) y la devuelve como fracción con su cita, o None."""
     m = re.search(r"(?:availability|disponibilidad|uptime)\b[^0-9\n]{0,25}" + _N + r"\s*%", t, re.I)
     if m:
         v = _num(m.group(1))
@@ -288,6 +296,7 @@ def leer_disponibilidad(t: str):
 
 
 def leer_potencia(t: str):
+    """Busca en el texto t una potencia con unidad kW, HP, CV o W y la devuelve convertida a kW con su cita, o None."""
     m = re.search(r"(?:installed power|total power|rated power|motor power|main motor|power consumption|power|potencia(?: instalada| total| nominal)?|"
                   r"motor)\b[^0-9\n]{0,25}" + _N + r"\s*(kW|HP|hp|CV|W)\b", t, re.I)
     if not m:
@@ -325,6 +334,7 @@ def leer_dimensiones(t: str) -> dict:
 
 
 def leer_peso(t: str):
+    """Busca en el texto t un peso con unidad kg, t o lb y lo devuelve convertido a kg con su cita, o None."""
     m = re.search(r"(?:net weight|gross weight|machine weight|weight|peso(?: neto| bruto)?)\b[^0-9\n]{0,20}" + _N +
                   r"\s*(kgs?|t|tons?|tonnes?|toneladas?|lbs?)\b", t, re.I)
     if not m:
@@ -342,6 +352,7 @@ _MATERIAL = re.compile(r"(stainless\s+steel(?:\s+(?:AISI\s*)?(?:304L?|316L?))?|a
 
 
 def leer_material(t: str):
+    """Busca en el texto t el material de construcción con el patrón _MATERIAL; devuelve (material, cita) o None."""
     m = _MATERIAL.search(t)
     if not m:
         return None
@@ -349,6 +360,7 @@ def leer_material(t: str):
 
 
 def leer_garantia(t: str):
+    """Busca en el texto t una garantía en años o meses y la devuelve en meses con su cita, o None."""
     for pat in (r"(?:warranty|garant[ií]a)\b[^0-9\n]{0,25}" + _N + r"\s*(years?|yrs?|months?|meses|a[ñn]os?)\b",
                 _N + r"[\s-]*(years?|yrs?|months?|meses|a[ñn]os?)\s+(?:limited\s+)?warranty\b",
                 _N + r"\s*(a[ñn]os?|meses)\s+de\s+garant[ií]a\b"):
@@ -361,6 +373,7 @@ def leer_garantia(t: str):
 
 
 def leer_plazo(t: str):
+    """Busca en el texto t un plazo de entrega en semanas, días o meses y lo devuelve en semanas con su cita (el extremo mayor si es un rango), o None."""
     m = re.search(r"(?:lead time|delivery(?: time)?|plazo de entrega|tiempo de entrega|entrega)\b[^0-9\n]{0,25}" + _N +
                   r"(?:\s*(?:-|–|—|to|a)\s*" + _N + r")?\s*(weeks?|semanas?|days?|d[ií]as?|months?|meses)\b", t, re.I)
     if not m:
@@ -374,7 +387,6 @@ def leer_plazo(t: str):
     return sem, _frase(t, m, 4, 0) + (" (extremo mayor del rango)" if b is not None else "")
 
 
-# ---------------------------------------------------------------- extractor
 def extraer_ficha(texto: str, tipo_equipo: str, url: str = "", fecha: str | None = None, titulo: str = "",
                   unidad_capacidad: str | None = None, dolar: float = costos.DOLAR, euro: float = costos.EURO) -> dict:
     """Ficha leída del texto de una página (resultado de Tavily). Solo con expresiones regulares y reglas: lo que el texto no
@@ -385,6 +397,7 @@ def extraer_ficha(texto: str, tipo_equipo: str, url: str = "", fecha: str | None
     c = f["campos"]; fe = f["fecha"]
 
     def poner(k, v, u="", cita="", nota="", **ex):
+        """Guarda en el diccionario de campos c el campo k con valor v, unidad (la de CAMPOS si no se da), url, fecha, cita y nota."""
         c[k] = campo(v, u or CAMPOS[k][1], url, fe, cita, nota, **ex)
 
     if titulo.strip():
@@ -428,7 +441,6 @@ def extraer_ficha(texto: str, tipo_equipo: str, url: str = "", fecha: str | None
     return f
 
 
-# ---------------------------------------------------------------- Tavily
 def texto_resultado(r: dict, maximo: int = 30000) -> str:
     """Texto de un resultado de Tavily: contenido resumido y, si vino, el texto completo de la página."""
     partes = [str(r.get("content") or ""), str(r.get("raw_content") or "")[:maximo]]
@@ -447,6 +459,10 @@ def buscar_fichas(tipo_equipo: str, capacidad: float | None, unidad: str | None,
         return out
     try:
         resp = PW.buscar_tavily(consulta, clave, _abrir=_abrir, max_resultados=max_resultados, texto_completo=True)
+    except PW.TopeBusquedas as e:
+        out["avisos"].append(f"{e} Se usa el catálogo Supuesto.")
+        out["origen"] = "catálogo"
+        return out
     except Exception as e:
         out["avisos"].append(f"Sin conexión con Tavily ({type(e).__name__}): se usa el catálogo Supuesto.")
         out["origen"] = "catálogo"
@@ -466,7 +482,6 @@ def buscar_fichas(tipo_equipo: str, capacidad: float | None, unidad: str | None,
     return out
 
 
-# ---------------------------------------------------------------- catálogo Supuesto como ficha
 def ficha_desde_catalogo(fila: dict) -> dict:
     """Ficha de una fila del catálogo comercial del mantenedor (99 modelos Supuesto): cada campo trae su fuente escrita."""
     f = ficha_vacia(fila["tipo"], fila.get("url") or "", str(fila.get("anio_precio") or ""), fila["modelo"], origen="Supuesto")
@@ -487,7 +502,6 @@ def ficha_desde_catalogo(fila: dict) -> dict:
     return f
 
 
-# ---------------------------------------------------------------- base de datos
 def ficha_a_modelo(ficha: dict) -> dict:
     """Ficha → dict para genericos.guardar_modelo. Sin modelo escrito en la página se usa el nombre (título) con una nota."""
     c = ficha["campos"]
@@ -566,7 +580,6 @@ def ficha_desde_modelo(row: dict) -> dict:
     return f
 
 
-# ---------------------------------------------------------------- hacia motor/seleccion.py
 def usd_de_precio(ficha: dict, dolar: float = costos.DOLAR, euro: float = costos.EURO) -> float | None:
     """Precio de la ficha en US$ (None sin precio o con una moneda desconocida)."""
     if not tiene(ficha, "precio"):
@@ -607,7 +620,7 @@ def ficha_a_fila_catalogo(ficha: dict, unidad: str, tipo_catalogo: str | None = 
         mttr = LF.FALLAS_TIPO[LF.categoria(tipo)][1]
         f_conf += f"; MTTR Supuesto de motor/linea_fluida.py ({str(mttr).replace('.', ',')} h)"
     elif mtbf is None and mttr is not None:
-        mtbf = None; mttr = None; f_conf = ""      # solo el MTTR no define la disponibilidad: se usa el Supuesto por tipo
+        mtbf = None; mttr = None; f_conf = ""
     usd = usd_de_precio(ficha, dolar, euro)
     anio = None
     if tiene(ficha, "precio"):

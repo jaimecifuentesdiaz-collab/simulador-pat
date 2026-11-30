@@ -1,12 +1,16 @@
+# Título: Variables de calidad del laboratorio virtual y del control estadístico (pestaña Calidad SPC), por rubro
 """Variables de calidad del laboratorio virtual y del control estadístico (pestaña Calidad SPC), por rubro.
 
-Equivale a la constante QC y a qualityMean del simulador del profesor (Scorm_pellet_profesor.html), adaptadas al PAT:
+Equivale a la constante QC y a qualityMean del simulador del profesor, adaptadas al PAT:
 la media de cada variable sale de la planta resuelta (el °Brix de la pasta, la temperatura del esterilizador, la
 humedad que deja el secador), así que las acciones correctivas son los mismos parámetros del diseño y cambian también
 el vapor y la recuperación de calor. Cada límite lleva su fuente; lo que no tiene fuente es Supuesto con su justificación.
 """
 from __future__ import annotations
 from dataclasses import dataclass, asdict
+from functools import lru_cache
+
+from ..datos import catalogos as _CAT, catalogos_adaptadores_etapa3 as _AD3
 
 FUENTE_CODEX = "Codex Alimentarius (1981), CODEX STAN 57-1981, concentrados de tomate elaborados, sec. 3.2.4"
 FUENTE_CEE = "Reglamento (CEE) n.º 1764/86 de la Comisión (1986), requisitos mínimos del concentrado de tomate: pH no mayor que 4,5"
@@ -19,21 +23,24 @@ class Variable:
     id: str
     nombre: str
     unidad: str
-    lo: float | None            # límite inferior de especificación (None: sin límite)
-    hi: float | None            # límite superior de especificación
-    sd: float                   # desviación estándar de la variabilidad común, con el equipo en buen estado
-    media: float                # media del proceso con la planta actual
+    lo: float | None
+    hi: float | None
+    sd: float
+    media: float
     fuente_espec: str
     fuente_media: str
     categoria: str = "Supuesto"
-    equipo_control: str | None = None   # su estado (desgaste) aumenta la variabilidad
+    equipo_control: str | None = None
     decimales: int = 2
-    consigna: float | None = None       # PAT 135: valor del balance cuando la banda de guarda movió la media
+    consigna: float | None = None
 
     def a_dict(self) -> dict:
+        """Devuelve la variable como diccionario con todos sus campos."""
         return asdict(self)
 
     def especificacion(self) -> str:
+        """Texto de la especificación de la variable: rango, máximo, mínimo o sin especificación, con la unidad y los
+        decimales de la variable."""
         f = lambda v: f"{v:,.{self.decimales}f}".replace(",", "X").replace(".", ",").replace("X", ".")
         if self.lo is not None and self.hi is not None:
             return f"{f(self.lo)} a {f(self.hi)} {self.unidad}".strip()
@@ -45,10 +52,13 @@ class Variable:
 
 
 def _equipo(pl, *tipos):
+    """Primer equipo de la planta cuyo tipo comienza con alguno de los prefijos dados; devuelve None si no hay."""
     return next((e for e in pl.equipos.values() if any(e.tipo.startswith(t) for t in tipos)), None)
 
 
 def _v(eq, clave, defecto):
+    """Valor numérico del parámetro clave del equipo; devuelve el valor por defecto si el equipo o el parámetro no
+    existen o no es convertible."""
     try:
         v = eq.params[clave].valor if eq is not None and clave in eq.params else None
         return float(v) if v is not None else defecto
@@ -68,10 +78,13 @@ def producto_final(pl):
 
 
 def _clamp(v, lo, hi):
+    """Limita el valor v al intervalo entre lo y hi."""
     return max(lo, min(hi, v))
 
 
 def variables_tomate(pl) -> list[Variable]:
+    """Variables de calidad de la pasta de tomate de la planta (Brix, esterilización, hot break y otras) con su
+    especificación, desviación y media desde el balance. Recibe la planta y devuelve la lista de Variable."""
     _eq, s = producto_final(pl)
     brix = float(s.brix) if s is not None and getattr(s, "brix", None) else 30.0
     evap = next((e.equipo_var for e in pl.especs if e.param == "brix_salida"), None) or (_equipo(pl, "evaporador_multiefecto").id if _equipo(pl, "evaporador_multiefecto") else None)
@@ -103,6 +116,8 @@ def variables_tomate(pl) -> list[Variable]:
 
 
 def variables_biomasa(pl) -> list[Variable]:
+    """Variables de calidad del producto de biomasa (humedad y poder calorífico, entre otras) con su especificación y
+    media desde el balance. Recibe la planta y devuelve la lista de Variable."""
     desp = _equipo(pl, "despacho"); seca = _equipo(pl, "secador")
     d = desp.resultado.detalle if desp is not None and desp.resultado is not None else {}
     base = str(desp.v("base_humedad")) if desp is not None and "base_humedad" in desp.params else "bh"
@@ -118,7 +133,7 @@ def variables_biomasa(pl) -> list[Variable]:
            Variable("pci", "Poder calorífico inferior (base húmeda)", "MJ/kg", pci_min if pci_min > 0 else None, None, 0.12, pci,
                     f"{norma}: {fuente_norma}" if pci_min > 0 else "La norma no fija un mínimo",
                     "Balance de la planta: poder calorífico del producto despachado (ISO 18125)", categoria="Oficial", equipo_control=ctrl, decimales=2)]
-    if "ENplus" in norma:          # pellet: el resto de las propiedades de la ENplus A1, como el simulador del profesor
+    if "ENplus" in norma:
         dm = abs(Mbh - 9.5)
         out += [
             Variable("cenizas", "Cenizas", "%", None, 0.7, 0.026, 0.45, f"ENplus A1: {fuente_norma}",
@@ -135,7 +150,7 @@ def variables_biomasa(pl) -> list[Variable]:
 
 
 def variables_agar(pl) -> list[Variable]:
-    """PAT 143 b: humedad del agar en polvo frente a la especificación del envasado (catalogos/agar.py)."""
+    """Humedad del agar en polvo frente a la especificación del envasado (catalogos/agar.py)."""
     env = _equipo(pl, "envasado_agar"); seca = _equipo(pl, "secador")
     d = env.resultado.detalle if env is not None and env.resultado is not None else {}
     hmax = 100 * _v(env, "humedad_max", 0.18)
@@ -146,11 +161,50 @@ def variables_agar(pl) -> list[Variable]:
                      decimales=2)]
 
 
-# PAT 135 (T8): banda de guarda de los lazos de control. Supuesto: el operador fija la consigna del lazo a 3 desviaciones
-# estándar dentro del límite de especificación, que corresponde a un índice de capacidad Cpk = 1,0 (Montgomery, 2020,
-# Introduction to Statistical Quality Control, cap. 8). Sin ella, una consigna de diseño puesta justo en el límite (el
-# esterilizador a 103 °C, mínimo de la DIA; el secador a 10 % de humedad, máximo de la ENplus A1) deja la mitad del
-# producto fuera de especificación y la conformidad cae a 50 %.
+CAMPOS_FIJOS = ("nombre", "unidad", "sd", "categoria", "decimales", "fuente_media")
+CAMPOS_LIMITE = ("lo", "hi", "fuente_espec")
+
+
+@lru_cache(maxsize=None)
+def _especificaciones_del_codigo() -> dict[tuple[str, str], dict]:
+    """Datos fijos de cada variable de calidad calculados con las plantas base del código (las filas que genera la carga de la
+    etapa 3), en la forma que entrega el adaptador. Es el respaldo del catálogo y lo que se compara para ver qué editó el docente."""
+    from ..datos import catalogos_filas_etapa3 as F3
+    return _AD3.especificaciones_calidad(F3.variables_calidad())
+
+
+def especificaciones() -> dict[tuple[str, str], dict] | None:
+    """Datos fijos de cada variable de calidad (rubro de la tabla e id) desde cat_calidad_variable; None si no hay lectura del
+    catálogo (los datos del código son los de _especificaciones_del_codigo, que solo se calculan cuando hay catálogo que comparar)."""
+    return _CAT.catalogo("cat_calidad_variable", _AD3.especificaciones_calidad, lambda: None)
+
+
+def _clave_tabla(rubro: str, variable_id: str) -> tuple[str, str]:
+    """(rubro de la tabla, id) de una variable: la biomasa separa la humedad y el poder calorífico de las de ENplus."""
+    if rubro == "biomasa":
+        return ("biomasa" if variable_id in ("humedad", "pci") else "enplus"), variable_id
+    return rubro, variable_id
+
+
+def _con_catalogo(rubro: str, variables_: list[Variable]) -> list[Variable]:
+    """Variables con lo que el docente editó en cat_calidad_variable: cada dato que la tabla trae distinto del que calcula el código para
+    la planta base reemplaza al de la variable. Los límites y la fuente que salen de un parámetro del equipo (la humedad máxima, el
+    poder calorífico mínimo) no se reemplazan; la media sale siempre del balance. Sin catálogo no cambia nada."""
+    tabla_ = especificaciones()
+    if tabla_ is None:
+        return variables_
+    codigo = _especificaciones_del_codigo()
+    for v in variables_:
+        fila, ref = tabla_.get(_clave_tabla(rubro, v.id)), codigo.get(_clave_tabla(rubro, v.id))
+        if fila is None or ref is None:
+            continue
+        campos = CAMPOS_FIJOS + (() if fila["limite_desde_parametro"] else CAMPOS_LIMITE)
+        for c in campos:
+            if fila[c] != ref[c]:
+                setattr(v, c, fila[c])
+    return variables_
+
+
 Z_GUARDA = 3.0
 
 
@@ -160,7 +214,7 @@ def banda_guarda(v: Variable, z: float = Z_GUARDA) -> Variable:
     conformidad debe caer si el usuario baja la temperatura del esterilizador o deja el pellet más húmedo que la norma."""
     m, g = v.media, z * v.sd
     if v.lo is not None and v.hi is not None and (v.hi - v.lo) < 2 * g:
-        return v                                         # rango demasiado estrecho para la banda: se deja centrada
+        return v
     nueva = m
     if v.lo is not None and v.lo <= m < v.lo + g:
         nueva = v.lo + g
@@ -177,16 +231,16 @@ def banda_guarda(v: Variable, z: float = Z_GUARDA) -> Variable:
 def variables(pl) -> list[Variable]:
     """Variables de calidad de la planta actual (resuelta). Tomate, agar o biomasa; otra planta, sin variables."""
     if pl.rubro == "tomate":
-        return [banda_guarda(v) for v in variables_tomate(pl)]
-    if _equipo(pl, "envasado_agar") is not None:            # PAT 143 b
-        return [banda_guarda(v) for v in variables_agar(pl)]
+        return [banda_guarda(v) for v in _con_catalogo("tomate", variables_tomate(pl))]
+    if _equipo(pl, "envasado_agar") is not None:
+        return [banda_guarda(v) for v in _con_catalogo("agar", variables_agar(pl))]
     if _equipo(pl, "despacho") is not None:
-        return [banda_guarda(v) for v in variables_biomasa(pl)]
+        return [banda_guarda(v) for v in _con_catalogo("biomasa", variables_biomasa(pl))]
     return []
 
 
 def acciones(pl) -> list[dict]:
-    """Acciones correctivas de la pestaña Calidad (como los deslizadores del profesor): son parámetros de la planta."""
+    """Acciones correctivas de la pestaña Calidad: son parámetros de la planta."""
     out = []
     if pl.rubro == "tomate":
         for i, e in enumerate(pl.especs):

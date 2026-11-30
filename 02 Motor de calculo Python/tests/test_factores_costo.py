@@ -1,4 +1,5 @@
-"""PAT 136, T24: sistemas de costeo con factores de literatura (motor/factores_costo.py) y su integración en motor/costeo.py.
+# Título: Sistemas de costeo con factores de literatura (motor/factores_costo.py) y su integración en motor/costeo.py
+"""Sistemas de costeo con factores de literatura (motor/factores_costo.py) y su integración en motor/costeo.py.
 Valores de tabla reproducidos a mano: Lang (Brown, 2006, Tabla 3.1; Peters y Timmerhaus, 1991, Tabla 18), Hand (Brown, 2006,
 Tabla 3.2), desglose (Peters y Timmerhaus, 1991, Tabla 17), módulo desnudo (Turton et al., 2003, ejemplo del intercambiador de
 100 m²) y costos fijos de operación (Peters y Timmerhaus, 1991, Tabla 25 y pp. 204 y 205)."""
@@ -24,7 +25,6 @@ def _filas():
             dict(equipo="CAB", clave="cable_electrico", costo_usd=2000.0)]
 
 
-# ---------------------------------------------------------------- valores de tabla
 def test_lang_valores_de_tabla():
     L = FC.LANG
     assert (L["original"]["solidos"], L["original"]["mixta"], L["original"]["fluidos"]) == (3.10, 3.63, 4.74)
@@ -56,7 +56,6 @@ def test_om_rangos_de_literatura():
     assert FC.OM["impuestos"][1] == (1.0, 4.0) and "p. 205" in FC.OM["impuestos"][3]
 
 
-# ---------------------------------------------------------------- módulo desnudo (Turton)
 def test_fbm_ejemplo_turton_intercambiador_100_m2():
     """Turton et al. (2003), ejemplo del cap. 5: Cp0 = 25 kUS$; C_BM0 = 82,3; inoxidable a 1 bar 154; acero al carbono a
     100 bar 98,1; inoxidable a 100 bar 197,4 kUS$ (precios de acero al carbono: precio_en_material=False)."""
@@ -69,7 +68,7 @@ def test_fbm_ejemplo_turton_intercambiador_100_m2():
 
 
 def test_factor_presion_rangos():
-    assert FC.factor_presion("bomba_centrifuga", 5.0)[0] == pytest.approx(1.0)            # bajo 10 barg
+    assert FC.factor_presion("bomba_centrifuga", 5.0)[0] == pytest.approx(1.0)
     lp = math.log10(50.0)
     assert FC.factor_presion("bomba_centrifuga", 50.0)[0] == pytest.approx(10 ** (-0.3935 + 0.3957 * lp - 0.00226 * lp * lp))
     fp_max, nota = FC.factor_presion("hx_tubo_carcasa", 500.0)
@@ -81,7 +80,7 @@ def test_fbm_precio_ya_en_material_y_compresor():
     b = FC.f_bm("hx_tubo_carcasa", "inoxidable", 0.0, precio_en_material=True)
     assert b["factor_sobre_precio"] == pytest.approx((1.63 + 1.66 * 2.73) / 2.73)
     c = FC.f_bm("compresor", "inoxidable", 0.0, precio_en_material=False)
-    assert c["F_BM"] == pytest.approx(5.8)                                               # 2,8 en carbono, 5,8 en inoxidable
+    assert c["F_BM"] == pytest.approx(5.8)
     assert FC.f_bm("compresor", "inoxidable", 0.0, True)["factor_sobre_precio"] == pytest.approx(2.8)
 
 
@@ -97,7 +96,6 @@ def test_modulo_desnudo_totales_a_mano():
     assert r["recuperacion_usd"] == pytest.approx(1.18 * 100000 * 3.29 + 0.5 * 100000 * 3.29)
 
 
-# ---------------------------------------------------------------- otros métodos sobre filas
 def test_lang_hand_y_desglose_a_mano():
     filas = _filas()
     lang = FC.aplicar("lang", filas, tipo="mixta")
@@ -122,7 +120,7 @@ def test_factor_unico_incluye_granel_y_metodo_desconocido():
 
 
 def test_tipo_planta_regla_y_eleccion():
-    assert FC.tipo_planta(_filas())["tipo"] == "mixta"                                 # 110/160 = 69 % de fluidos
+    assert FC.tipo_planta(_filas())["tipo"] == "mixta"
     assert FC.tipo_planta([dict(clave="secador_rotatorio", costo_usd=1.0)])["tipo"] == "solidos"
     assert FC.tipo_planta([dict(clave="evaporador_mvr", costo_usd=1.0)])["tipo"] == "fluidos"
     assert FC.tipo_planta([], None)["tipo"] == "mixta"
@@ -149,7 +147,6 @@ def test_fuentes_completas():
     assert set(FC.METODOS) == {"factor_unico", "lang", "hand", "modulo_desnudo", "desglose"}
 
 
-# ---------------------------------------------------------------- integración con costeo.py
 def test_factor_unico_deja_costear_igual(pl):
     """El método por defecto deja los totales exactamente como antes de T24."""
     a = CT.costear(pl)
@@ -191,5 +188,5 @@ def test_comparar_metodos_planta_vacia_y_sin_resolver():
     c = CT.comparar_metodos(Planta())
     assert len(c["filas"]) == 5 and all(f["total_usd"] == 0.0 for f in c["filas"])
     assert any("vacía" in a for a in c["avisos"])
-    p = agrozzi.crear(); p.resuelta = False                        # sin resolver
+    p = agrozzi.crear(); p.resuelta = False
     assert any("Resuelva" in a for a in CT.comparar_metodos(p)["avisos"])

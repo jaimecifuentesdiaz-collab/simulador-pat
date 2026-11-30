@@ -1,4 +1,5 @@
-"""PAT 139: elección de equipos por costo total C = C_inv + C_op + C_inef (motor/costo_total.py y su integración en seleccion.py).
+# Título: Elección de equipos por costo total C = C_inv + C_op + C_inef (motor/costo_total.py y su integración en seleccion.py)
+"""Elección de equipos por costo total C = C_inv + C_op + C_inef (motor/costo_total.py y su integración en seleccion.py).
 
 Incluye el ejemplo del profesor Torres (hoja manuscrita del 14-11-2026): etapa que pide 200 u/h, opción a de 3 × 70 u a 200 US$
 cada una (se necesitan los 3, A_sist ≈ 93 %), opción b de 1 × 300 u a 300 US$ (A ≈ 97 %, opera a 200/300 bajo su peak de η) y opción c
@@ -14,14 +15,13 @@ from pat_sim.motor import costo_total as CT, seleccion as S, desafio as D, sinte
 CAT = M.semilla_catalogo_comercial()
 
 
-# ---------------------------------------------------------------- disponibilidad de un equipo
 def test_disponibilidad_equipo_formula_del_profesor():
     assert CT.disponibilidad_equipo(90, 10, 0.0) == pytest.approx(0.90)
     assert CT.disponibilidad_equipo(90, 10, 0.02) == pytest.approx(1 - (0.10 + 0.02))
-    assert CT.disponibilidad_equipo(90, 10) == pytest.approx(0.88)                   # t_MP por omisión: Supuesto de 2 %
+    assert CT.disponibilidad_equipo(90, 10) == pytest.approx(0.88)
     assert CT.T_MP == pytest.approx(0.02) and "Supuesto" in CT.SUPUESTOS["t_mp"].justificacion
     assert CT.disponibilidad_equipo(1000, 0, 0.0) == 1.0
-    assert CT.disponibilidad_equipo(10, 10, 0.9) == 0.0                              # acotada a [0, 1]
+    assert CT.disponibilidad_equipo(10, 10, 0.9) == 0.0
     assert CT.disponibilidad_equipo(1e9, 0.0, 0.0) <= 1.0
 
 
@@ -31,12 +31,11 @@ def test_disponibilidad_equipo_datos_malos_avisan(mtbf, mttr, t):
         CT.disponibilidad_equipo(mtbf, mttr, t)
 
 
-# ---------------------------------------------------------------- curva de eficiencia
 def test_curva_parabolica_con_maximo_en_el_peak():
     assert CT.curva_eficiencia(100, 100, 0.8) == pytest.approx(0.8)
     a = CT.A_CURVA
     assert CT.curva_eficiencia(50, 100, 0.8) == pytest.approx(0.8 * (1 - a * 0.25))
-    assert CT.curva_eficiencia(150, 100, 0.8) == pytest.approx(CT.curva_eficiencia(50, 100, 0.8))     # simétrica
+    assert CT.curva_eficiencia(150, 100, 0.8) == pytest.approx(CT.curva_eficiencia(50, 100, 0.8))
     assert CT.curva_eficiencia(2 / 3 * 300, 300) == pytest.approx(1 - a * (1 / 3) ** 2)
     assert CT.eta_relativa(50, 100) == pytest.approx(1 - a * 0.25)
     assert CT.eta_relativa(100, 100) == 1.0
@@ -50,9 +49,9 @@ def test_eta_nunca_negativa_ni_sobre_el_maximo():
             assert 0 < e <= 0.9 + 1e-12
             r = CT.eta_relativa(q, 10.0, a)
             assert CT.ETA_MIN_REL - 1e-12 <= r <= 1.0 + 1e-12
-    assert CT.curva_eficiencia(1e6, 10.0, 0.9) == pytest.approx(CT.ETA_MIN_REL * 0.9)                   # el piso
+    assert CT.curva_eficiencia(1e6, 10.0, 0.9) == pytest.approx(CT.ETA_MIN_REL * 0.9)
     assert CT.curva_eficiencia(1e6, 10.0, 0.9, eta_min=0.5) == pytest.approx(0.5)
-    assert CT.curva_eficiencia(7, 10.0, 0.9, a=0.0) == pytest.approx(0.9)                                # sin caída
+    assert CT.curva_eficiencia(7, 10.0, 0.9, a=0.0) == pytest.approx(0.9)
     with pytest.raises(ValueError):
         CT.curva_eficiencia(1, 0.0)
     with pytest.raises(ValueError):
@@ -64,12 +63,10 @@ def test_curva_se_ajusta_a_los_puntos_de_una_ficha():
     pts = [(q, verdad(q)) for q in (10, 20, 30, 40, 50, 60)]
     aj = CT.ajustar_curva(pts)
     assert aj["q_peak"] == pytest.approx(40.0) and aj["eta_max"] == pytest.approx(0.82) and aj["a"] == pytest.approx(0.9) and aj["r2"] == pytest.approx(1.0)
-    assert CT.curva_eficiencia(25, 999, 9.9, puntos=pts) == pytest.approx(verdad(25))                   # con puntos mandan los puntos
+    assert CT.curva_eficiencia(25, 999, 9.9, puntos=pts) == pytest.approx(verdad(25))
     assert CT.eta_relativa(25, 999, puntos=pts) == pytest.approx(verdad(25) / 0.82)
-    # dos puntos: peak y máximo del mejor punto, a por mínimos cuadrados
     dos = CT.ajustar_curva([(40, 0.82), (20, verdad(20))])
     assert dos["q_peak"] == 40 and dos["a"] == pytest.approx(0.9)
-    # un solo punto: queda el Supuesto
     uno = CT.ajustar_curva([(40, 0.82)])
     assert uno["a"] == CT.A_CURVA and uno["q_peak"] == 40 and "Supuesto" in uno["metodo"]
     with pytest.raises(ValueError):
@@ -83,16 +80,15 @@ def test_exponente_de_williams_con_las_referencias():
     assert r["n"] == pytest.approx(math.log(1.5) / math.log(300 / 70)) and r["C1"] == pytest.approx(200.0) and r["S1"] == 70
     r3 = CT.exponente_williams([(1, 10), (10, 10 * 10 ** 0.6), (100, 10 * 100 ** 0.6)])
     assert r3["n"] == pytest.approx(0.6) and r3["r2"] == pytest.approx(1.0)
-    assert CT.exponente_williams([(5, 100)])["n"] == pytest.approx(0.6)                                  # seis décimos
+    assert CT.exponente_williams([(5, 100)])["n"] == pytest.approx(0.6)
 
 
-# ---------------------------------------------------------------- ejemplo del profesor Torres
 ECO = dict(dolar=1.0, tasa=0.10, anios=20, f_inst=2.5, precio_kwh=0.01, valor_unitario_usd=0.01, mantencion_pct=6.0)
 REQ, HORAS, KW_POR_U = 200.0, 500.0, 0.1
 
 
 def _mtbf_para(A_eq, mttr, t_mp):
-    """MTBF con el que un equipo de ese MTTR y t_MP tiene la disponibilidad A_eq (fórmula del profesor)."""
+    """MTBF con el que un equipo de ese MTTR y t_MP tiene la disponibilidad A_eq."""
     falla = 1.0 - A_eq - t_mp
     return mttr * (1.0 / falla - 1.0)
 
@@ -109,7 +105,7 @@ def _opcion_b():
 
 
 def _opcion_c():
-    w = CT.exponente_williams([(70, 200.0), (300, 300.0)])               # Williams con las referencias de a y b
+    w = CT.exponente_williams([(70, 200.0), (300, 300.0)])
     precio = 200.0 * (200.0 / 70.0) ** w["n"]
     return dict(modelo="c: 1 × 200 u (Williams)", n=1, capacidad=200.0, precio_usd=precio, potencia_kw=200 * KW_POR_U, mtbf_h=_mtbf_para(0.97, 8.0, 0.02),
                 mttr_h=8.0, t_mp_frac=0.02), w
@@ -119,11 +115,10 @@ def test_ejemplo_del_profesor_reproduce_93_y_97_por_ciento():
     a = CT.costo_total_opcion(_opcion_a(), REQ, HORAS, ECO)
     b = CT.costo_total_opcion(_opcion_b(), REQ, HORAS, ECO)
     assert (a["k"], a["n"]) == (3, 3) and (b["k"], b["n"]) == (1, 1)
-    assert a["A"] == pytest.approx(0.93, abs=0.005)                       # se necesitan los 3: A_etapa = A_equipo³
+    assert a["A"] == pytest.approx(0.93, abs=0.005)
     assert a["A"] == pytest.approx(a["A_equipo"] ** 3)
     assert b["A"] == pytest.approx(0.97, abs=0.005)
     assert a["A_equipo"] == pytest.approx(CT.disponibilidad_equipo(a["detalle"]["mtbf_h"], 8.0, 0.02))
-    # la etapa k de n sale de seleccion.k_de_n
     assert a["A"] == pytest.approx(S.k_de_n(a["A_equipo"], 3, 3))
 
 
@@ -131,39 +126,35 @@ def test_ejemplo_del_profesor_componentes_de_c():
     a = CT.costo_total_opcion(_opcion_a(), REQ, HORAS, ECO)
     b = CT.costo_total_opcion(_opcion_b(), REQ, HORAS, ECO)
     crf = S.crf(0.10, 20)
-    # C_inv = precio × n × factor de instalación × CRF (600 US$ contra 300 US$)
     assert a["C_inv"] == pytest.approx(600.0 * 2.5 * crf) and b["C_inv"] == pytest.approx(300.0 * 2.5 * crf)
-    assert a["C_inv"] > b["C_inv"]                                         # a tiene mayor C_inv
-    # C_inef = (1 − A_sist) × producción anual × valor unitario: b, más disponible, pierde menos
+    assert a["C_inv"] > b["C_inv"]
     prod = REQ * HORAS
     assert a["C_inef"] == pytest.approx((1 - a["A"]) * prod * 0.01) and b["C_inef"] == pytest.approx((1 - b["A"]) * prod * 0.01)
-    assert b["C_inef"] < a["C_inef"]                                       # b tiene menor C_inef
-    # b opera a 200/300 del peak: η menor y más energía por la misma producción
+    assert b["C_inef"] < a["C_inef"]
     assert b["q_unidad"] == pytest.approx(200.0) and b["eta_relativa"] == pytest.approx(1 - CT.A_CURVA * (1 / 3) ** 2)
     assert a["q_unidad"] == pytest.approx(200.0 / 3) and a["eta_relativa"] > b["eta_relativa"] > 0.9
     ea, eb = a["detalle"], b["detalle"]
-    assert ea["energia_kwh_anio_sin_curva"] == pytest.approx(eb["energia_kwh_anio_sin_curva"])      # misma carga: 20 kW
+    assert ea["energia_kwh_anio_sin_curva"] == pytest.approx(eb["energia_kwh_anio_sin_curva"])
     assert eb["energia_kwh_anio"] > ea["energia_kwh_anio"] and eb["energia_usd"] > ea["energia_usd"]
     assert eb["energia_kwh_anio"] == pytest.approx(eb["energia_kwh_anio_sin_curva"] / b["eta_relativa"])
-    # C_op = energía + mantenimiento (6 % del capital fijo); C = suma de las tres
     assert a["C_op"] == pytest.approx(ea["energia_usd"] + 0.06 * 600.0 * 2.5)
     for r in (a, b):
-        assert r["C"] == pytest.approx(r["C_inv"] + r["C_op"] + r["C_inef"]) and r["C_clp"] == pytest.approx(r["C"])      # dólar = 1
+        assert r["C"] == pytest.approx(r["C_inv"] + r["C_op"] + r["C_inef"]) and r["C_clp"] == pytest.approx(r["C"])
         assert r["fuentes"] and r["moneda"] == "US$/año" and not r["avisos"]
 
 
 def test_ejemplo_del_profesor_opcion_c_con_williams():
     c_op, w = _opcion_c()
-    assert w["n"] == pytest.approx(0.2787, abs=1e-3)                                        # exponente ajustado con las dos referencias
+    assert w["n"] == pytest.approx(0.2787, abs=1e-3)
     assert 200.0 < c_op["precio_usd"] < 300.0 and c_op["precio_usd"] == pytest.approx(300.0 * (200 / 300) ** w["n"])
     a = CT.costo_total_opcion(_opcion_a(), REQ, HORAS, ECO)
     b = CT.costo_total_opcion(_opcion_b(), REQ, HORAS, ECO)
     c = CT.costo_total_opcion(c_op, REQ, HORAS, ECO)
-    assert (c["k"], c["n"]) == (1, 1) and c["eta_relativa"] == pytest.approx(1.0)           # justo en su peak
+    assert (c["k"], c["n"]) == (1, 1) and c["eta_relativa"] == pytest.approx(1.0)
     assert c["detalle"]["energia_kwh_anio"] == pytest.approx(c["detalle"]["energia_kwh_anio_sin_curva"])
     assert c["C_inv"] < b["C_inv"] and c["C_inv"] < a["C_inv"]
     assert c["C_inef"] == pytest.approx(b["C_inef"], rel=0.01) and c["C_inef"] < a["C_inef"]
-    assert c["C"] < b["C"] < a["C"] or c["C"] < a["C"]                                      # la que calza con la etapa gana
+    assert c["C"] < b["C"] < a["C"] or c["C"] < a["C"]
 
 
 def test_ejemplo_del_profesor_se_elige_la_de_menor_c():
@@ -171,7 +162,6 @@ def test_ejemplo_del_profesor_se_elige_la_de_menor_c():
     res = {k: CT.costo_total_opcion(o, REQ, HORAS, ECO) for k, o in ops.items()}
     mejor = min(res, key=lambda k: res[k]["C"])
     assert res[mejor]["C"] == min(r["C"] for r in res.values()) and mejor in ("b", "c")
-    # con redundancia la opción b (n = 2, k = 1) gana disponibilidad: A = 1 − (1 − A)²
     b2 = CT.costo_total_opcion(dict(_opcion_b(), n=2), REQ, HORAS, ECO)
     assert b2["A"] == pytest.approx(1 - (1 - res["b"]["A_equipo"]) ** 2) and b2["C_inef"] < res["b"]["C_inef"] and b2["C_inv"] == pytest.approx(2 * res["b"]["C_inv"])
 
@@ -181,7 +171,6 @@ def test_disponibilidad_dada_manda_sobre_mtbf_y_mttr():
     assert r["A"] == pytest.approx(0.93) and not any("MTBF" in a for a in r["avisos"])
 
 
-# ---------------------------------------------------------------- bordes de costo_total_opcion
 def test_requerida_cero_no_pierde_produccion_ni_gasta_energia():
     r = CT.costo_total_opcion(dict(n=1, capacidad=10.0, precio_usd=1000.0, potencia_kw=5.0, mtbf_h=100, mttr_h=5), 0.0, 1000.0, ECO)
     assert r["k"] == 0 and r["A"] == 1.0 and r["C_inef"] == 0.0 and r["detalle"]["energia_kwh_anio"] == 0.0
@@ -211,11 +200,11 @@ def test_sin_potencia_avisa_y_sin_horas_usa_el_supuesto():
 
 def test_datos_obligatorios_y_k_insuficiente():
     with pytest.raises(ValueError):
-        CT.costo_total_opcion(dict(n=1, precio_usd=10.0), 5.0, 100.0, ECO)               # sin capacidad
+        CT.costo_total_opcion(dict(n=1, precio_usd=10.0), 5.0, 100.0, ECO)
     with pytest.raises(ValueError):
-        CT.costo_total_opcion(dict(n=1, capacidad=10.0), 5.0, 100.0, ECO)                # sin precio
+        CT.costo_total_opcion(dict(n=1, capacidad=10.0), 5.0, 100.0, ECO)
     r = CT.costo_total_opcion(dict(n=2, k=1, capacidad=10.0, precio_usd=100.0, A_equipo=0.9), 25.0, 100.0, ECO)
-    assert r["k"] == 3 and r["A"] == 0.0 and r["avisos"]                                 # k sube a ⌈25/10⌉ y con n = 2 no alcanza
+    assert r["k"] == 3 and r["A"] == 0.0 and r["avisos"]
     r = CT.costo_total_opcion(dict(n=1, capacidad=10.0, precio_usd=100.0, A_equipo=0.9), 10.0, 100.0, ECO)
     assert r["k"] == 1 and r["q_unidad"] == pytest.approx(10.0) and r["eta_relativa"] == pytest.approx(1.0)
 
@@ -235,7 +224,6 @@ def test_la_curva_de_la_ficha_cambia_el_costo_de_operar():
     assert 0 < ficha["eta"] <= 0.9 + 1e-9 and "ficha" in " ".join(f["fuente"] for f in ficha["fuentes"] if f["concepto"] == "Curva de eficiencia")
 
 
-# ---------------------------------------------------------------- candidatos y mejor opción
 def _planta_vacia():
     return D.planta_vacia(dict(titulo="V", enunciado="diseñar", producto="X", rubro="pellet",
                                demanda=dict(periodo="mes", unidad="t", valores=[1], fuente="Supuesto"), precios=[]))
@@ -275,7 +263,7 @@ def test_candidatos_coinciden_con_seleccionar_y_se_pueden_aplicar():
     e = next(x for x in S.seleccionar(pl, CAT)["etapas"] if x["equipo"] == "A1")
     por = {(a["modelo"], a["n"]): a for a in e["alternativas"]}
     for c in cands:
-        if (c["modelo"], c["n"]) in por:                       # mismo catálogo: mismas cifras
+        if (c["modelo"], c["n"]) in por:
             assert c["C_clp"] == pytest.approx(por[(c["modelo"], c["n"])]["C_clp"])
     assert S.aplicar(pl, {"A1": cands[0]}) == 1 and pl.equipos["A1"].v("unidades") == cands[0]["n"]
 
@@ -297,12 +285,12 @@ def test_candidatos_con_el_modulo_de_referencia_de_e2(monkeypatch):
     r = CT.candidatos_con_avisos(pl, "A1", buscar_en_linea=False)
     assert r["origen_candidatos"] == "referencia_equipos" and llamadas == [("pelletizadora", 5.155, "t/h", False)]
     modelos = {c["modelo"] for c in r["candidatos"]}
-    assert modelos == {"Pelletizadora X", "Pelletizadora Y"}                                 # sin capacidad o en otra unidad: descartadas
+    assert modelos == {"Pelletizadora X", "Pelletizadora Y"}
     x = next(c for c in r["candidatos"] if c["modelo"] == "Pelletizadora X" and c["n"] == 2)
     assert x["origen"] == "Tavily" and x["url"] == "https://x.test/a" and x["fabricante"] == "Fab SA" and x["precio_usd"] == pytest.approx(50000.0)
     assert x["potencia_unidad_kw"] == 90.0 and x["mtbf_h"] == 400.0
     y = next(c for c in r["candidatos"] if c["modelo"] == "Pelletizadora Y")
-    assert y["origen"] == "Williams" and y["precio_usd"] > 0                                   # sin precio: Williams con la referencia de costeo
+    assert y["origen"] == "Williams" and y["precio_usd"] > 0
     assert CT.mejor_opcion(pl, "A1", buscar_en_linea=False)["C"] == min(c["C"] for c in r["candidatos"])
 
 
@@ -317,7 +305,6 @@ def test_si_el_modulo_de_referencia_falla_se_usa_el_catalogo(monkeypatch):
     assert r["origen_candidatos"] == "catálogo comercial" and r["candidatos"] and any("respaldo" in a for a in r["avisos"])
 
 
-# ---------------------------------------------------------------- integración en seleccion.py
 def test_seleccionar_elige_por_c_y_conserva_las_claves_de_siempre():
     for m in (agrozzi, pellet):
         pl = m.crear(); r = S.seleccionar(pl, CAT)
@@ -327,7 +314,7 @@ def test_seleccionar_elige_por_c_y_conserva_las_claves_de_siempre():
             recomendada = e["recomendada"]
             con = next((a for a in e["alternativas"] if a["redundante"] and a["modelo"] == e["mejor"]["modelo"]), None)
             if con is not None:
-                assert recomendada["C_clp"] == pytest.approx(min(e["mejor"]["C_clp"], con["C_clp"]))     # la reserva conviene solo si baja C
+                assert recomendada["C_clp"] == pytest.approx(min(e["mejor"]["C_clp"], con["C_clp"]))
             for a in e["alternativas"]:
                 assert {"total_clp", "anual_clp", "ineficiencia_clp", "A_etapa", "etiqueta", "total_con_energia_clp"} <= set(a)
                 assert {"C_inv", "C_op", "C_inef", "C", "C_clp", "A", "eta"} <= set(a)

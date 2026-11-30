@@ -1,11 +1,12 @@
-"""Servidor MCP del motor pat_sim (PAT 135, 05-11-2026).
+# Título: Servidor MCP del motor pat_sim
+"""Servidor MCP del motor pat_sim.
 
 Expone el motor de ingeniería básica de planta como herramientas del Model Context Protocol (MCP), para que un agente
-(Claude Desktop, Claude Code o un agente LangChain) diseñe con la aplicación. Usa el SDK oficial de Python (paquete mcp,
+(un cliente MCP o un agente LangChain) diseñe con la aplicación. Usa el SDK oficial de Python (paquete mcp,
 FastMCP) y habla por stdio: python servidor_mcp_pat.py
 
 Las plantas viven en un registro en memoria (id de texto). Todas las herramientas devuelven datos JSON serializables.
-Nada de lo que hace requiere internet ni un modelo de lenguaje: el costeo usa la bibliografía y el layout el algoritmo propio.
+Nada de lo que hace requiere internet: el costeo usa la bibliografía y el layout el algoritmo propio.
 """
 from __future__ import annotations
 import itertools
@@ -13,26 +14,25 @@ import math
 import sys
 from pathlib import Path
 
-# PAT 135: el motor está en la carpeta hermana «02 Motor de calculo Python» (paquete pat_sim)
 RAIZ = Path(__file__).resolve().parents[1]
 MOTOR = RAIZ / "02 Motor de calculo Python"
 if str(MOTOR) not in sys.path:
     sys.path.insert(0, str(MOTOR))
 
-from mcp.server.fastmcp import FastMCP   # noqa: E402
+from mcp.server.fastmcp import FastMCP  # noqa: E402
 
-from pat_sim.escenarios import agrozzi, pellet, chip, lena   # noqa: E402
-from pat_sim.motor import resumen as RES, economia as ECO, riesgo as RIESGO, costeo as COSTEO   # noqa: E402
-from pat_sim.motor import mc_economico as MC, layout as LY, temporada as TM   # noqa: E402
+from pat_sim.escenarios import agrozzi, pellet, chip, lena  # noqa: E402
+from pat_sim.motor import resumen as RES, economia as ECO, riesgo as RIESGO, costeo as COSTEO  # noqa: E402
+from pat_sim.motor import mc_economico as MC, layout as LY, temporada as TM  # noqa: E402
 
 mcp = FastMCP("pat_sim")
 
 ESCENARIOS = {"agrozzi": agrozzi, "pellet": pellet, "chip": chip, "lena": lena}
-_PLANTAS: dict = {}                      # PAT 135: registro en memoria, id -> Planta
+_PLANTAS: dict = {}
 _CONTADOR = itertools.count(1)
+MAX_PLANTAS = 50   # tope de plantas vivas en el registro del servidor
 
 
-# ---------------------------------------------------------------- utilidades
 def _json(x):
     """Convierte a tipos JSON puros: numpy a número, tuplas a listas, inf y nan a None."""
     if isinstance(x, dict):
@@ -51,6 +51,7 @@ def _json(x):
 
 
 def _planta(planta_id: str):
+    """Planta vigente del servidor con ese identificador; si no existe lanza ValueError que indica cómo crearla y cuáles hay."""
     pl = _PLANTAS.get(str(planta_id))
     if pl is None:
         raise ValueError(f"No existe la planta «{planta_id}». Cree una con crear_planta; las vigentes son: {sorted(_PLANTAS) or 'ninguna'}")
@@ -58,23 +59,27 @@ def _planta(planta_id: str):
 
 
 def _resuelta(pl):
+    """Devuelve la planta, resolviendo antes su balance si todavía no está resuelta."""
     if not pl.resuelta:
         pl.resolver()
     return pl
 
 
 def _registrar(pl) -> str:
+    """Guarda la planta en el registro del servidor con un identificador correlativo (P1, P2, ...) y lo devuelve."""
     pid = f"P{next(_CONTADOR)}"
     _PLANTAS[pid] = pl
+    while len(_PLANTAS) > MAX_PLANTAS:      # tope del registro en la RAM: se retira la más antigua
+        _PLANTAS.pop(next(iter(_PLANTAS)))
     return pid
 
 
 def _bd():
+    """Abre la base de datos del simulador; importa BaseDatos al llamarla para no cargarla al iniciar el servidor."""
     from pat_sim.datos.bd import BaseDatos
-    return BaseDatos()       # respeta PAT_SIM_DB
+    return BaseDatos()
 
 
-# ---------------------------------------------------------------- herramientas
 @mcp.tool()
 def listar_escenarios() -> dict:
     """Lista los rubros que se pueden crear con crear_planta (agrozzi, pellet, chip, lena) con el nombre y la cantidad de equipos de cada uno."""
@@ -151,6 +156,7 @@ def recuperacion_calor(planta_id: str) -> dict:
 
 
 def _economia(pl, precio_gas, dolar, tasa, anios, inversion, costo_anual=0.0, precio_biomasa=6750.0):
+    """Resumen de la planta resuelta y diccionario de parámetros económicos (precios, dólar, inversión, costo anual, años y tasa) convertidos a número; devuelve ambos."""
     r = RES.resumen_planta(_resuelta(pl))
     E = dict(precio_gas=float(precio_gas), dolar=float(dolar), inversion=float(inversion), costo_anual=float(costo_anual),
              anios=int(anios), tasa=float(tasa), precio_biomasa=float(precio_biomasa))
@@ -204,7 +210,7 @@ def montecarlo_economico(planta_id: str, n: int = 500) -> dict:
 
 @mcp.tool()
 def proponer_layout(planta_id: str) -> dict:
-    """Propone la disposición en planta de los equipos con el algoritmo propio (tipo CRAFT, sin modelo de lenguaje): posiciones x e y, costo flujo por distancia, método y superposiciones detectadas."""
+    """Propone la disposición en planta de los equipos con el algoritmo propio (tipo CRAFT): posiciones x e y, costo flujo por distancia, método y superposiciones detectadas."""
     pl = _resuelta(_planta(planta_id))
     dims = LY.dimensiones_planta(pl)
     p = LY.proponer_layout(pl, dims)
@@ -237,9 +243,10 @@ def listar_desafios(solo_activos: bool = False) -> dict:
     """Lista los desafíos de diseño del mantenedor (título, enunciado, producto, rubro, demanda y precios)."""
     from pat_sim.datos import mantenedor as M
     bd = _bd()
-    M.sembrar(bd)
+    if not M.mantenedor(bd).contar()["desafios"]:     # solo siembra si la tabla está vacía: una consulta no escribe la base
+        M.sembrar(bd)
     return _json(dict(desafios=M.mantenedor(bd).listar_desafios(bool(solo_activos))))
 
 
 if __name__ == "__main__":
-    mcp.run()      # transporte stdio por defecto
+    mcp.run()

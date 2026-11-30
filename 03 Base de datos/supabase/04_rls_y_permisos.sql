@@ -1,4 +1,4 @@
--- Simulador PAT en Supabase, archivo 04 de 6: reglas RLS y permisos mínimos (PAT 144 b, tarea T8, 20-11-2026).
+-- Simulador PAT en Supabase, archivo 04 de 6: reglas RLS y permisos mínimos.
 -- Requiere 01 a 03. Se puede volver a ejecutar («drop policy if exists»).
 --
 -- Quién ve y quién cambia qué:
@@ -6,7 +6,7 @@
 --   docente     ve todos los proyectos del curso (todas las cuentas), sus versiones y la actividad; asigna roles a otras cuentas,
 --               publica ejemplos y escribe las asignaciones; edita solo sus propios proyectos
 --   visita      solo lectura de los proyectos de ejemplo
---   anon        nada (sin sesión no se lee ni se escribe ninguna tabla)
+--   anon        solo lectura de los catálogos cat_*, catalogo_version y los desafíos activos (06_catalogos_rls.sql); nada de las demás tablas
 -- Nadie cambia su propio rol: la columna rol no tiene permiso de update y el disparador pat_proteger_perfil lo impide.
 -- Los datos de un proyecto solo cambian con public.guardar_proyecto y public.autoguardar_proyecto (control de versión).
 
@@ -27,7 +27,6 @@ revoke all on schema privado from public, anon, authenticated;
 -- y después se da lo mínimo a las cuentas con sesión (authenticated)
 grant usage on schema public to authenticated;
 grant select on table public.perfiles to authenticated;
-grant update (nombre) on table public.perfiles to authenticated;
 grant select, delete on table public.proyectos to authenticated;
 grant update (nombre) on table public.proyectos to authenticated;
 grant select on table public.proyectos_versiones to authenticated;
@@ -66,11 +65,8 @@ create policy perfiles_ver on public.perfiles
   for select to authenticated
   using (id = (select auth.uid()) or (select public.es_docente()));
 
+-- el nombre visible lo fija el docente con public.asignar_perfil: ninguna cuenta actualiza su perfil directamente
 drop policy if exists perfiles_editar_nombre on public.perfiles;
-create policy perfiles_editar_nombre on public.perfiles
-  for update to authenticated
-  using (id = (select auth.uid()))
-  with check (id = (select auth.uid()));
 -- sin reglas de insert ni delete: los perfiles los crea el disparador y se borran con la cuenta
 
 -- ---------------------------------------------------------------- reglas RLS: proyectos

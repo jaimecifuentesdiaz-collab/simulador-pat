@@ -1,4 +1,5 @@
-"""Pestaña Calculadoras (PAT 132): herramientas de estimación sacadas por ingeniería inversa de simuladores de procesos
+# Título: Pestaña Calculadoras
+"""Pestaña Calculadoras: herramientas de estimación sacadas por ingeniería inversa de simuladores de procesos
 (DWSIM, CheCalc, Aspen Energy Analyzer, PinCH, SuperPro Designer, Engineering ToolBox, Simul8). Se abren con los datos de la
 planta actual cuando existen y cada una cita su fuente."""
 from __future__ import annotations
@@ -7,34 +8,39 @@ import streamlit as st
 from pat_sim.motor import calculadoras as K
 from pat_sim.motor import propiedades as PR
 from . import comun as C
-from . import ayudas_tablas as AT   # PAT 134: «?» de cada tabla
+from . import ayudas_tablas as AT
 
-PCI = {"Gas natural": 48.0, "Diésel (gas oil)": 43.0, "Gas licuado (GLP)": 47.3}      # MJ/kg, IPCC (2006), Vol. 2, Cap. 1, Tabla 1.2
+PCI = {"Gas natural": 48.0, "Diésel (gas oil)": 43.0, "Gas licuado (GLP)": 47.3}
 
 
 def _f(x, d=1):
+    """Formatea un número con d decimales; devuelve la marca de dato faltante si es None."""
     return "—" if x is None else C.fmt(x, d)
 
 
 def _fuente(clave):
-    C.ayuda(f"Fuente: {K.FUENTES[clave]}.")   # PAT 134: ayuda «?»
+    """Muestra la fuente bibliográfica de la clave indicada."""
+    C.ayuda(f"Fuente: {K.FUENTES[clave]}.")
 
 
 def _n(col, et, v, paso=1.0, f="%.2f", key=None, **kw):
+    """Campo numérico en la columna dada, con su valor inicial, paso y formato; devuelve el número ingresado."""
     return col.number_input(et, value=float(v), step=float(paso), format=f, key=key, **kw)
 
 
 def _equipo(pl, pref):
+    """Primer equipo ya resuelto de la planta cuyo tipo empieza con el prefijo, o None si no hay."""
     return next((e for e in pl.equipos.values() if e.tipo.startswith(pref) and e.resultado is not None), None)
 
 
 def mostrar():
+    """Dibuja la pestaña Calculadoras de ingeniería: reinicia sus valores si cambió la planta y muestra una subpestaña por calculadora."""
     pl = C.planta(); ss = st.session_state
-    if ss.get("k_planta") != pl.nombre:            # otra planta: las calculadoras vuelven a partir de sus datos
+    if ss.get("k_planta") != pl.nombre:
         for k in [k for k in ss.keys() if str(k).startswith("k_")]:
             ss.pop(k, None)
         ss["k_planta"] = pl.nombre
-    C.ayuda("Herramientas de estimación de los simuladores de procesos comerciales y libres, para revisar a mano lo que "   # PAT 134
+    C.ayuda("Herramientas de estimación de los simuladores de procesos comerciales y libres, para revisar a mano lo que "
             "calcula el motor o dimensionar una mejora. Parten con los datos de la planta actual cuando existen; cambie cualquier valor.",
             "Calculadoras de ingeniería", 3)
     t = st.tabs(["Intercambiador", "Pinch", "Vapor y evaporador", "Caldera y CO2", "Secador", "Letalidad", "Bombas y tuberías",
@@ -48,7 +54,7 @@ def mostrar():
 
 
 def _horas_planta(pl) -> float:
-    """PAT 135: horas de operación del primer equipo que las declara; 8.000 h (supuesto) si la planta está vacía."""
+    """Horas de operación del primer equipo que las declara; 8.000 h (supuesto) si la planta está vacía."""
     for e in pl.equipos.values():
         if hasattr(e, "horas"):
             return float(e.horas())
@@ -56,10 +62,11 @@ def _horas_planta(pl) -> float:
 
 
 def _hx(pl):
+    """Calculadora de intercambiador: dimensiona por LMTD, con datos de la planta como valores iniciales, y muestra efectividad y NTU."""
     snk = pl.sumideros()[0] if pl.resuelta and pl.sumideros() else None
     res = sorted([r for r in (pl.residuales() if pl.resuelta else []) if r.CP], key=lambda r: -r.Q)
     cp0 = 3.98 if pl.rubro == "tomate" else 1.01
-    C.ayuda("Dimensiona un intercambiador por LMTD (contracorriente y tubos y carcasa 1-2) y entrega su efectividad y NTU, como DWSIM y CheCalc.")   # PAT 134
+    C.ayuda("Dimensiona un intercambiador por LMTD (contracorriente y tubos y carcasa 1-2) y entrega su efectividad y NTU, como DWSIM y CheCalc.")
     a, b, c = st.columns(3)
     cp = _n(a, "cp del fluido frío (kJ/kg·K)", cp0, 0.01, key="k_hx_cp")
     m = _n(a, "Caudal del fluido frío (kg/s)", (snk.CP / cp0) if snk else 10.0, 0.1, key="k_hx_m")
@@ -80,8 +87,8 @@ def _hx(pl):
 
 
 def _pinch(pl):
-    # PAT 140: cómo escribir las corrientes calientes y los calores latentes ya está en el «?» de la tabla «Corrientes del problema»
-    C.ayuda("Tabla del problema, curvas compuestas y metas de servicios (Aspen Energy Analyzer, PinCH).")   # PAT 134
+    """Calculadora Pinch: tabla del problema, curvas compuestas y metas de servicios con las corrientes de la planta."""
+    C.ayuda("Tabla del problema, curvas compuestas y metas de servicios (Aspen Energy Analyzer, PinCH).")
     filas = []
     if pl.resuelta:
         Tf = float(pl.globales.get("T_final_residual", 30.0))
@@ -96,7 +103,7 @@ def _pinch(pl):
         filas = [dict(Corriente="1", Entrada=20.0, Salida=135.0, CP=2.0), dict(Corriente="2", Entrada=170.0, Salida=60.0, CP=3.0),
                  dict(Corriente="3", Entrada=80.0, Salida=140.0, CP=4.0), dict(Corriente="4", Entrada=150.0, Salida=30.0, CP=1.5)]
     df0 = pd.DataFrame(filas)
-    AT.tabla("k_pinch_editor", "Corrientes del problema")   # PAT 134: «?» de la tabla
+    AT.tabla("k_pinch_editor", "Corrientes del problema")
     df = st.data_editor(df0, num_rows="dynamic", key="k_pinch_tabla", width="stretch")
     df = df0 if df is None else df
     dT = st.number_input("ΔTmin (°C)", value=float(pl.globales.get("dT_min", 10.0)), step=0.5, key="k_pinch_dT")
@@ -109,13 +116,14 @@ def _pinch(pl):
     if cc and cf:
         Hs = sorted({h for h, _ in cc + cf})
         def interp(p, h):
+            """Interpola linealmente la temperatura de una curva compuesta, dada como pares (entalpía, temperatura), en la entalpía h; None si queda fuera."""
             for (h0, t0), (h1, t1) in zip(p, p[1:]):
                 if h0 - 1e-9 <= h <= h1 + 1e-9:
                     return t0 if h1 == h0 else t0 + (t1 - t0) * (h - h0) / (h1 - h0)
             return None
         st.line_chart(pd.DataFrame({"Calor (kW)": Hs, "Compuesta caliente": [interp(cc, h) for h in Hs],
                                     "Compuesta fría": [interp(cf, h) for h in Hs]}), x="Calor (kW)", y_label="Temperatura (°C)")
-    AT.tabla("k_pinch_intervalos", "Tabla del problema")   # PAT 134: «?» de la tabla
+    AT.tabla("k_pinch_intervalos", "Tabla del problema")
     C.mostrar_tabla(r["intervalos"], [("T_alta", "T alta desplazada (°C)", "num", 1), ("T_baja", "T baja desplazada (°C)", "num", 1),
                                       ("CP_calientes", "Σ CP calientes (kW/K)", "num", 2), ("CP_frias", "Σ CP frías (kW/K)", "num", 2),
                                       ("dH", "Balance del intervalo (kW)", "num", 1), ("cascada_corregida", "Cascada corregida (kW)", "num", 1)])
@@ -123,6 +131,7 @@ def _pinch(pl):
 
 
 def _evap(pl):
+    """Calculadora de vapor saturado y de evaporador: agua evaporada, vapor por economía y alternativa con recompresión mecánica (MVR)."""
     a, b, c = st.columns(3)
     T = _n(a, "Temperatura de saturación (°C)", 100.0, 1.0, "%.1f", key="k_vap_T", min_value=1.0, max_value=370.0)
     v = K.vapor_saturado(T)
@@ -148,6 +157,7 @@ def _evap(pl):
 
 
 def _caldera(pl):
+    """Calculadora de caldera: combustible, PCI, vapor producido y emisiones de CO2, con valores iniciales de la caldera de la planta."""
     p = getattr(pl, "_p", {}) or {}
     d1 = _equipo(pl, "caldera")
     Ts0 = float(p.get("Ts", 184.1))
@@ -171,11 +181,11 @@ def _caldera(pl):
     x = st.columns(4)
     x[0].metric("Calor al vapor", _f(r["Q_kW"], 0) + " kW"); x[1].metric("Combustible", _f(r["combustible_kgh"], 0) + " kg/h")
     x[2].metric("Costo del vapor (combustible)", "$" + _f(r["costo_por_t_vapor"], 0) + " por t"); x[3].metric("Presión del vapor", _f(r["p_vapor_kPa"], 0) + " kPa")
-    C.ayuda(f"Factor del combustible: {C.fmt(f_co2, 0)} kg CO2 por TJ (IPCC, 2006, Vol. 2, Cap. 2, Tabla 2.2). "   # PAT 134
+    C.ayuda(f"Factor del combustible: {C.fmt(f_co2, 0)} kg CO2 por TJ (IPCC, 2006, Vol. 2, Cap. 2, Tabla 2.2). "
             "El CO2 de la biomasa se informa aparte y no suma al total.", "Emisiones de CO2 (alcances 1 y 2)", 5)
     a, b = st.columns(2)
     kwh = _n(a, "Electricidad al año (MWh)", pl.servicio_total("electricidad_kW") * horas / 1000 if pl.resuelta else 0.0, 10.0, "%.0f", key="k_em_kwh")
-    fr = _n(b, "Factor de emisión de la red (t CO2e por MWh)", K.FACTOR_RED_SEN, 0.01, "%.4f", key="k_em_red",   # PAT 133, mejora 11
+    fr = _n(b, "Factor de emisión de la red (t CO2e por MWh)", K.FACTOR_RED_SEN, 0.01, "%.4f", key="k_em_red",
             help=K.FUENTE_FACTOR_RED)
     e = K.emisiones(r["combustible_GJ_h"] * horas, f_co2, kwh * 1000, fr, biogenico=comb not in PCI)
     x = st.columns(3)
@@ -185,6 +195,7 @@ def _caldera(pl):
 
 
 def _secador(pl):
+    """Calculadora de secador: agua removida, producto seco y calor de secado frente al mínimo teórico."""
     s = _equipo(pl, "secador")
     d = s.resultado.detalle if s is not None else {}
     a, b = st.columns(2)
@@ -200,6 +211,7 @@ def _secador(pl):
 
 
 def _letalidad(pl):
+    """Calculadora de letalidad térmica: valor F y reducciones decimales para una mantención a temperatura constante."""
     w5 = pl.equipos.get("W5")
     T0 = float(w5.v("T_salida")) if w5 is not None and "T_salida" in w5.params else 110.0
     a, b, c = st.columns(3)
@@ -215,6 +227,7 @@ def _letalidad(pl):
 
 
 def _tuberia(pl):
+    """Calculadora de bombas y tuberías: pérdida de carga y potencia de bombeo para agua o para un fluido de ley de potencia como la pasta de tomate."""
     a, b, c = st.columns(3)
     Q = _n(a, "Caudal (m³/h)", 50.0, 1.0, key="k_tub_Q"); D = _n(a, "Diámetro interno (mm)", 100.0, 5.0, "%.0f", key="k_tub_D")
     L = _n(a, "Largo equivalente (m)", 100.0, 10.0, "%.0f", key="k_tub_L"); dz = _n(b, "Altura a vencer (m)", 0.0, 1.0, "%.1f", key="k_tub_dz")
@@ -236,16 +249,19 @@ def _tuberia(pl):
 
 
 def _brix(pl):
-    from . import s_brix                     # PAT 133, mejora 9
+    """Muestra la calculadora de propiedades según °Brix."""
+    from . import s_brix
     s_brix.mostrar()
 
 
 def _red_hidraulica(pl):
-    from . import s_hidraulica               # PAT 133, mejora 8
+    """Muestra la calculadora de la red hidráulica de la planta."""
+    from . import s_hidraulica
     s_hidraulica.mostrar(pl)
 
 
 def _costos(pl):
+    """Calculadora de costo de equipos: escala un costo conocido por tamaño, lo actualiza con el CEPCI y estima la planta completa con el factor de Lang."""
     a, b, c = st.columns(3)
     C1 = _n(a, "Costo conocido del equipo ($)", 1.2e6, 1e5, "%.0f", key="k_cos_C1"); S1 = _n(a, "Tamaño conocido", 20.0, 1.0, key="k_cos_S1")
     S2 = _n(a, "Tamaño nuevo", 40.0, 1.0, key="k_cos_S2")
@@ -261,6 +277,7 @@ def _costos(pl):
 
 
 def _oee(pl):
+    """Calculadora de OEE (disponibilidad, rendimiento y calidad) y de variabilidad: espera ante el cuello de botella por Kingman y ley de Little."""
     st.markdown("##### OEE (efectividad global del equipo)")
     a, b, c = st.columns(3)
     tp = _n(a, "Tiempo planificado (h)", 24.0, 1.0, "%.1f", key="k_oee_tp"); to = _n(a, "Tiempo operado (h)", 22.0, 0.5, "%.1f", key="k_oee_to")
@@ -278,6 +295,7 @@ def _oee(pl):
         if tr and tr.get("restrictivo"):
             u0 = min(0.99, tr["equipos"][tr["restrictivo"]]["util_demanda"]); st.caption(f"Utilización de partida: la del recurso crítico {tr['restrictivo']}")
     except Exception:
+        # Sin restricciones calculables se usa la utilización por defecto.
         pass
     a, b, c = st.columns(3)
     u = _n(a, "Utilización del equipo", u0, 0.01, "%.2f", key="k_kin_u", min_value=0.01, max_value=0.99)
@@ -289,5 +307,5 @@ def _oee(pl):
     us = [0.5, 0.6, 0.7, 0.8, 0.85, 0.9, 0.95]
     st.line_chart(pd.DataFrame({"Utilización (%)": [100 * v for v in us], "Espera en cola (h)": [K.kingman(v, ca, cs, te) for v in us]}),
                   x="Utilización (%)", y_label="Espera en cola (h)")
-    C.ayuda("Por eso no conviene cargar el recurso crítico al 100 %: la espera crece sin límite al acercarse a la capacidad.")   # PAT 134
+    C.ayuda("Por eso no conviene cargar el recurso crítico al 100 %: la espera crece sin límite al acercarse a la capacidad.")
     _fuente("oee")

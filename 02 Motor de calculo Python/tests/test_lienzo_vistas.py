@@ -1,4 +1,5 @@
-"""PAT 138: el mismo lienzo en las tres pantallas de construcción (vistas «ficticia», «real» y «auxiliares» de datos_lienzo)."""
+# Título: El mismo lienzo en las tres pantallas de construcción (vistas «ficticia», «real» y «auxiliares» de datos_lienzo)
+"""El mismo lienzo en las tres pantallas de construcción (vistas «ficticia», «real» y «auxiliares» de datos_lienzo)."""
 import json
 import pytest
 from pat_sim.motor import lienzo as LZ, seleccion as S, auxiliares as AX, sintesis as SI

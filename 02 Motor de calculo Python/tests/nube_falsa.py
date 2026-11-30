@@ -1,16 +1,20 @@
-"""Cliente falso de Supabase para las pruebas sin red (PAT 144 b, tarea T8).
+# Título: Cliente falso de Supabase para las pruebas sin red
+"""Cliente falso de Supabase para las pruebas sin red.
 
 Imita lo que pat_sim/datos/nube.py usa de supabase-py (auth.sign_in_with_password, sign_out, refresh_session, postgrest.auth,
-rpc().execute() y table().select/eq/order/limit/update/delete/upsert().execute()) y reproduce en Python las reglas de
+rpc.execute y table.select/eq/order/limit/update/delete/upsert.execute) y reproduce en Python las reglas de
 «03 Base de datos/supabase»: perfiles con rol, RLS de proyectos, versiones y asignaciones, guardado con control de versión que
 rechaza con PT409, guardado automático sin versiones y nadie cambia su propio rol. Varias sesiones (clientes) comparten un
 ServidorFalso, como dos pestañas o dos personas contra el mismo proyecto de Supabase.
 No es una prueba de PostgreSQL: el SQL se valida aparte (98_pruebas.sql y 99_verificacion.sql).
 """
 from __future__ import annotations
-import copy, itertools, uuid
+import copy, itertools, json, uuid
 from datetime import datetime, timezone
 from types import SimpleNamespace
+
+
+TOPE_GUARDADO, TOPE_CUENTA, TOPE_PROYECTOS, TOPE_VERSIONES = 5 * 1024 * 1024, 20 * 1024 * 1024, 30, 100
 
 
 class APIErrorFalso(Exception):
@@ -33,7 +37,7 @@ def _ahora() -> str:
 
 class ServidorFalso:
     def __init__(self):
-        self.usuarios: dict[str, dict] = {}          # email -> {id, clave}
+        self.usuarios: dict[str, dict] = {}
         self.perfiles: dict[str, dict] = {}
         self.proyectos: dict[int, dict] = {}
         self.versiones: list[dict] = []
@@ -42,10 +46,9 @@ class ServidorFalso:
         self.sin_red = False
         self.ids = itertools.count(1)
         self.ids_version = itertools.count(1)
-        self.llamadas: list[tuple] = []              # (uid, tipo, nombre, claves de los parámetros): nunca la contraseña
-        self.vencidos: set[str] = set()              # uid cuyo próximo pedido responde «JWT expired»
+        self.llamadas: list[tuple] = []
+        self.vencidos: set[str] = set()
 
-    # ---- administración (lo que Jaime hace en el panel de Supabase)
     def crear_cuenta(self, email: str, clave: str, rol: str = "visita", nombre: str = "") -> str:
         uid = str(uuid.uuid4()); email = email.lower()
         self.usuarios[email] = dict(id=uid, clave=clave)
@@ -56,7 +59,6 @@ class ServidorFalso:
         assert key.startswith("sb_publishable_"), "la aplicación solo debe usar la clave publicable"
         return ClienteFalso(self)
 
-    # ---- reglas
     def rol(self, uid):
         return (self.perfiles.get(uid) or {}).get("rol")
 
@@ -79,10 +81,22 @@ class ServidorFalso:
                                    datos=copy.deepcopy(p["datos"]), resumen=copy.deepcopy(p["resumen"]), autor_id=uid, fecha=_ahora()))
         self.actividad.append(dict(actor_id=uid, tabla="proyectos", accion="update" if p["version"] > 1 else "insert", registro=str(p["id"])))
 
-    # ---- funciones (RPC)
+    def _topes(self, uid, a):
+        """Los topes de guardado de 02_funciones.sql: 5 MB por guardado, 20 MB de versiones por cuenta y 30 proyectos por cuenta."""
+        n = len(json.dumps(a["p_datos"]).encode("utf-8"))
+        if n > TOPE_GUARDADO:
+            raise APIErrorFalso("54000", "El proyecto pesa más de 5 MB y no se guardó. Quite lo que no necesite y guarde de nuevo")
+        propios = {p["id"] for p in self.proyectos.values() if p["owner_id"] == uid}
+        usado = sum(len(json.dumps(v["datos"]).encode("utf-8")) for v in self.versiones if v["proyecto_id"] in propios)
+        if usado + n > TOPE_CUENTA:
+            raise APIErrorFalso("54000", "La cuenta llegó al máximo de 20 MB de versiones guardadas. Elimine proyectos que ya no use")
+        if a.get("p_id") is None and len(propios) >= TOPE_PROYECTOS:
+            raise APIErrorFalso("54000", f"La cuenta llegó al máximo de {TOPE_PROYECTOS} proyectos. Elimine alguno que ya no use")
+
     def rpc(self, uid, nombre, a):
         if nombre == "guardar_proyecto":
             self._puede_editar(uid)
+            self._topes(uid, a)
             if a.get("p_id") is None:
                 self._nombre_libre(uid, a["p_nombre"])
                 i = next(self.ids); t = _ahora()
@@ -101,6 +115,9 @@ class ServidorFalso:
             if p["version"] != a["p_version_esperada"]:
                 raise APIErrorFalso("PT409", f"conflicto_version: otra sesión guardó la versión {p['version']} de «{p['nombre']}»",
                                     str(p["version"]))
+            if p["version"] >= TOPE_VERSIONES:
+                raise APIErrorFalso("54000", f"El proyecto «{p['nombre']}» llegó al máximo de {TOPE_VERSIONES} versiones. "
+                                             "Guárdelo como un proyecto nuevo")
             if a.get("p_nombre"):
                 self._nombre_libre(uid, a["p_nombre"], p["id"]); p["nombre"] = a["p_nombre"]
             if a.get("p_persona"):
@@ -152,7 +169,6 @@ class ServidorFalso:
             return None
         raise APIErrorFalso("PGRST202", f"No existe la función {nombre}")
 
-    # ---- tablas con RLS
     def filas(self, uid, tabla):
         if uid is None:
             raise APIErrorFalso("42501", f"permission denied for table {tabla}")

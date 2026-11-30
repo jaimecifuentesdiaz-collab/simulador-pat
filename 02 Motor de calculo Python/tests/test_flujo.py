@@ -1,4 +1,5 @@
-"""Pruebas del proceso de diseño iterativo (PAT 135, tarea T16): estados de las nueve etapas, desactualización al cambiar
+# Título: Pruebas del proceso de diseño iterativo
+"""Pruebas del proceso de diseño iterativo: estados de las nueve etapas, desactualización al cambiar
 una etapa anterior, navegación y la franja de la interfaz con el sustituto de Streamlit del banco de pruebas."""
 import sys
 from pathlib import Path
@@ -80,7 +81,7 @@ def test_cambiar_diseno_deja_costeo_y_riesgo_por_revisar():
     k = next(k for k, p in eq.params.items() if isinstance(p.valor, (int, float)) and k not in ("capacidad", "estado", "costo", "consumo_especifico"))
     eq.params[k].valor = eq.params[k].valor + 1.0
     e = F.estados(s)
-    assert e[5] == F.HECHA and e[1] == F.HECHA          # la etapa cambiada y las anteriores siguen
+    assert e[5] == F.HECHA and e[1] == F.HECHA
     assert e[6] == e[7] == e[8] == e[9] == F.POR_REVISAR
     assert F.etapas_cambiadas(7, s) == [5]
     assert F.por_revisar(s) == [6, 7, 8, 9]
@@ -101,7 +102,7 @@ def test_cambiar_desafio_deja_el_resto_por_revisar():
 
 def test_volver_a_registrar_limpia_por_revisar():
     s = _completa(); F.sincronizar(s)
-    s["costeo"] = dict(total_clp=2000.0)                 # cambia solo la etapa 7
+    s["costeo"] = dict(total_clp=2000.0)
     e = F.estados(s)
     assert e[7] == F.HECHA and e[8] == e[9] == F.POR_REVISAR
     F.registrar_huella(s, 8); F.registrar_huella(s, 9)
@@ -147,14 +148,13 @@ def test_etapa_vecina_salta_pantallas_inexistentes():
     assert F.etapa_vecina(None, +1) is None
 
 
-# ---------------------------------------------------------------- franja de la interfaz con el sustituto de Streamlit
 @pytest.fixture
 def ui():
     for r in (str(UI),):
         if r not in sys.path:
             sys.path.insert(0, r)
     import streamlit as st
-    if not hasattr(st, "REG"):   # PAT 145: estas pruebas usan el Streamlit simulado del banco sin internet
+    if not hasattr(st, "REG"):
         pytest.skip("necesita el Streamlit simulado del banco de pruebas sin internet")
     from ui import flujo as UF
     st.REG["error"].clear(); st.REG["exception"].clear(); st.PRESS.clear()
@@ -200,7 +200,7 @@ def test_barra_anterior_y_siguiente(ui):
 def test_barra_marcar_revisada(ui):
     st, UF = ui
     UF.barra("Costeo", PAGINAS)
-    st.session_state["pl"].globales["dT_min"] = 9.0       # cambia la etapa 5
+    st.session_state["pl"].globales["dT_min"] = 9.0
     assert F.estados(st.session_state)[7] == F.POR_REVISAR
     st.PRESS.add("flujo_revisada")
     with pytest.raises(BaseException):

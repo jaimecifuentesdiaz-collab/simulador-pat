@@ -1,7 +1,7 @@
-"""Tableros como los de FlexSim (PAT 134): estados por equipo, Gantt, producción, contenido, permanencia, OEE y dinámica.
+# Título: Tableros como los de FlexSim
+"""Tableros como los de FlexSim: estados por equipo, Gantt, producción, contenido, permanencia, OEE y dinámica.
 
 Traslado a pat_sim, en palabras propias, de los tableros (*dashboards*) de FlexSim descritos en
-01 Requisitos y diseno/Diseno_FlexSim_PAT134_02nov2026.md: una biblioteca de gráficos agrupada en Estado, Producción,
 Contenido, Permanencia, Indicadores y Dinámica, que mira los datos de las pestañas Operación (motor/operacion.py),
 Temporada (motor/temporada.py) y Dinámica (motor/dinamico.py). Los gráficos son SVG propios, sin dependencias, con un
 color fijo por estado y leyenda; exportar_html junta todos los gráficos y tablas en un archivo (como «Export All
@@ -12,7 +12,7 @@ capacidad y lo producido, pero no la hora de cada evento; por eso las horas de c
 declaradas en REGLAS (Supuesto con justificación) y el orden de los tramos dentro del turno en el Gantt es
 representativo, no cronológico.
 
-Grupo «Línea (estados reales)» (PAT 134, segunda ronda): mira el resultado de motor/linea_fluida.simular_linea (pestaña Línea,
+Grupo «Línea (estados reales)»: mira el resultado de motor/linea_fluida.simular_linea (pestaña Línea,
 st.session_state.linea_resultado), que simula la línea por *ticks* y registra cada cambio de estado con su hora. Ahí los estados
 no se reparten con reglas: el Gantt, las barras y la tabla de permanencia (como la Staytime Table de FlexSim) usan horas reales.
 """
@@ -26,10 +26,6 @@ from . import operacion as OP
 from . import temporada as TM
 from .operacion import Supuesto, _cl
 
-# ----------------------------------------------------------------------------------------------- estados y colores
-# PAT 134: colores fijos por estado (paleta categórica validada con el validador de daltonismo y contraste de la guía de
-# visualización: orden operando, bloqueado, esperando, en falla y en mantenimiento sin pares vecinos confundibles; el gris
-# queda para lo detenido por programa, que no es un dato de desempeño).
 ESTADOS = [("operando", "Operando", "#1baf7a"), ("bloqueado", "Bloqueado", "#eb6834"), ("esperando", "Esperando", "#2a78d6"),
            ("falla", "En falla", "#e34948"), ("mantenimiento", "En mantenimiento", "#6250d6"),
            ("detenido", "Detenido programado", "#a3a29c")]
@@ -44,7 +40,7 @@ COLOR_LINEA = {k: c for k, _n, c in ESTADOS_LINEA}
 ORDEN_LINEA = [k for k, _n, _c in ESTADOS_LINEA]
 TIPO_A_LINEA = {"produccion": "produccion", "arranque": "arranque", "limpieza": "limpieza", "parada": "parada",
                 "parada_final": "parada", "fuera_turno": "parada"}
-SERIES = ["#2a78d6", "#eb6834", "#1baf7a", "#6250d6"]      # orden fijo de las series de los gráficos de líneas
+SERIES = ["#2a78d6", "#eb6834", "#1baf7a", "#6250d6"]
 TINTA, TINTA2, EJE, GRILLA = "#2b2b2b", "#5f5e5a", "#9bacb3", "#e9ecee"
 
 _BH = ("Concepto de bloqueo y hambre de las estaciones de una línea en serie (Hopp y Spearman, 2008): una estación "
@@ -75,7 +71,6 @@ REGLAS = {s.clave: s for s in [
 ]}
 FUENTE_OEE = "OEE = disponibilidad × rendimiento × calidad (Nakajima, 1988), con calculadoras.oee del motor"
 
-# ----------------------------------------------------------------------------------------------- biblioteca
 GRUPO_LINEA = "Línea (estados reales)"
 GRUPOS = ["Estado", "Producción", "Contenido", "Permanencia", "Indicadores", "Dinámica", GRUPO_LINEA]
 CATALOGO = [
@@ -96,7 +91,6 @@ CATALOGO = [
     ("din_temperatura", "Dinámica", "Temperatura en el arranque y la parada", "dinamica"),
     ("din_calor", "Dinámica", "Calor entregado y calor recuperable", "dinamica"),
     ("din_secado", "Dinámica", "Humedad de la carga en el secado por cargas", "dinamica"),
-    # PAT 134: estados simulados por ticks en la pestaña Línea (motor/linea_fluida.py), con horas reales
     ("linea_barras", GRUPO_LINEA, "Tiempo en cada estado por equipo en la línea simulada", "linea"),
     ("linea_gantt", GRUPO_LINEA, "Gantt de estados por equipo con horas reales", "linea"),
     ("linea_niveles", GRUPO_LINEA, "Niveles de los tanques pulmón en el tiempo", "linea"),
@@ -108,17 +102,17 @@ TITULO = {i: t for i, _g, t, _f in CATALOGO}
 GRUPO = {i: g for i, g, _t, _f in CATALOGO}
 FUENTE = {i: f for i, _g, _t, f in CATALOGO}
 POR_DEFECTO = ["estado_barras", "estado_torta", "ind_oee", "ind_utilizacion", "prod_acum_turnos", "estado_gantt_temporada"]
-MULTIPLES = {"estado_torta", "linea_niveles", "linea_tasas"}     # gráficos pequeños repetidos (uno por equipo o tanque) en grilla
+MULTIPLES = {"estado_torta", "linea_niveles", "linea_tasas"}
 NOTA_LINEA = ("Estados simulados por *ticks* en la pestaña Línea (motor/linea_fluida.py): cada cambio de estado queda con su hora, "
               "así que estas horas son reales. La vista de turnos de Operación (grupo Estado) no simula: reparte las horas de cada "
               "turno en estados con las reglas declaradas al final.")
 
 
 def catalogo_por_grupo() -> dict:
+    """Catálogo de gráficos agrupado: para cada grupo, la lista de identificadores de sus gráficos."""
     return {g: [i for i, gg, _t, _f in CATALOGO if gg == g] for g in GRUPOS}
 
 
-# ----------------------------------------------------------------------------------------------- línea de equipos
 def equipos_linea(pl, ln: dict) -> list:
     """Equipos de proceso de la línea en orden de flujo (sin alimentación, calderas ni generadores)."""
     util = ln.get("util") or {}
@@ -149,7 +143,7 @@ def ritmos(pl, ln: dict, eqs: list | None = None) -> dict:
     util = ln.get("util") or {}; c = ln.get("critico"); out = {}
     if ln.get("con_capacidades") and c in util:
         dc, pc = float(util[c]["demanda"] or 0), float(util[c]["procesado"] or 0)
-        s = pc / dc if dc > 0 else 1.0              # razón con que la restricción frena lo que viene de arriba
+        s = pc / dc if dc > 0 else 1.0
         arriba = ancestros(pl, c)
         for k in eqs:
             v = util.get(k) or {}; cap = v.get("efectiva")
@@ -166,6 +160,7 @@ def ritmos(pl, ln: dict, eqs: list | None = None) -> dict:
 
 
 def _vacio() -> dict:
+    """Diccionario con un valor 0,0 por cada estado de equipo."""
     return {k: 0.0 for k in ORDEN_ESTADO}
 
 
@@ -242,7 +237,6 @@ def oee_operacion(turnos: list, ln: dict) -> dict | None:
     return o
 
 
-# ----------------------------------------------------------------------------------------------- temporada
 def gantt_linea(programa: dict) -> list:
     """Tramos (inicio_h, fin_h, estado) de la línea en la temporada: producción, arranque, limpieza y parada."""
     out = []
@@ -256,6 +250,7 @@ def gantt_linea(programa: dict) -> list:
 
 
 def horas_linea(programa: dict) -> dict:
+    """Horas que la línea pasa en cada estado según los tramos de su programa de temporada."""
     h = {k: 0.0 for k in ORDEN_LINEA}
     for i, f, s in gantt_linea(programa):
         h[s] += f - i
@@ -329,6 +324,7 @@ def parametros_temporada(pl, P: dict | None = None) -> dict:
 
 
 def acepta(fn, nombre: str) -> bool:
+    """Indica si la función fn tiene un parámetro con el nombre dado; False si no se puede inspeccionar su firma."""
     try:
         return nombre in inspect.signature(fn).parameters
     except (TypeError, ValueError):
@@ -348,7 +344,6 @@ def simular_temporada(pl, P: dict | None = None, resumen: dict | None = None, ex
     return pr, ll
 
 
-# ----------------------------------------------------------------------------------------------- línea simulada (PAT 134)
 MAPA_LINEA = {"operando": "operando", "bloqueado": "bloqueado", "esperando": "esperando", "en_falla": "falla",
               "en_mantenimiento": "mantenimiento", "detenido_programado": "detenido"}
 
@@ -417,7 +412,6 @@ def tarjetas_oee_linea(res: dict) -> list:
     return tj
 
 
-# ----------------------------------------------------------------------------------------------- contexto
 def contexto(pl, turnos: list | None = None, ln: dict | None = None, equipos: list | None = None, temporada: dict | None = None,
              resumen: dict | None = None, extra_llegadas: dict | None = None, necesita: set | None = None,
              linea: dict | None = None, simular_linea: bool = True) -> dict:
@@ -437,7 +431,7 @@ def contexto(pl, turnos: list | None = None, ln: dict | None = None, equipos: li
                 ctx["oee"] = oee_operacion(ctx["turnos"], ctx["ln"])
                 if not ctx["turnos"]:
                     ctx["avisos"]["operacion"] = "Todavía no hay turnos de Operación."
-        except Exception as e:                  # planta sin resolver o sin restricciones
+        except Exception as e:
             ctx["avisos"]["operacion"] = f"No se pudo leer la Operación: {e}"
     if "temporada" in necesita:
         try:
@@ -469,13 +463,14 @@ def contexto(pl, turnos: list | None = None, ln: dict | None = None, equipos: li
     return ctx
 
 
-# ----------------------------------------------------------------------------------------------- SVG
 def _t(x, y, s, tam=11, color=TINTA, anc="start", peso="normal") -> str:
+    """Elemento de texto SVG con el contenido s escapado, en la posición (x, y) con el tamaño, color, anclaje y peso dados."""
     return (f'<text x="{x:.1f}" y="{y:.1f}" font-size="{tam}" fill="{color}" text-anchor="{anc}" font-weight="{peso}">'
             f'{_h.escape(str(s))}</text>')
 
 
 def _abrir(ancho, alto, titulo, max_ancho: int | None = None) -> list:
+    """Lista inicial de un gráfico SVG: la etiqueta svg con su dimensión y estilo (con ancho máximo opcional), el fondo blanco y el título."""
     tope = f";max-width:{max_ancho}px" if max_ancho else ""
     return [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {ancho} {alto}" width="100%" role="img" aria-label="{_h.escape(titulo)}" '
             f'style="font-family:sans-serif;background:#fff{tope}">', f'<rect x="0" y="0" width="{ancho}" height="{alto}" fill="#fff"/>',
@@ -495,6 +490,7 @@ def _leyenda(claves, nombres, colores, x0, y0, ancho) -> tuple:
 
 
 def _ticks(lo: float, hi: float, n: int = 5) -> list:
+    """Valores redondeados (pasos de 1, 2, 2,5, 5 o 10 por una potencia de diez) para marcar un eje entre lo y hi con unas n divisiones; solo lo si el rango es nulo."""
     if hi - lo < 1e-12:
         return [lo]
     paso = (hi - lo) / n; m = 10 ** math.floor(math.log10(paso)); r = paso / m
@@ -506,6 +502,7 @@ def _ticks(lo: float, hi: float, n: int = 5) -> list:
 
 
 def _dec(paso: float) -> int:
+    """Cantidad de decimales (hasta 4) necesaria para mostrar un paso de marcas del eje; 0 si el paso es 1 o mayor o no es positivo."""
     return 0 if paso >= 1 or paso <= 0 else min(4, int(math.ceil(-math.log10(paso) - 1e-9)))
 
 
@@ -703,25 +700,206 @@ def barras_svg(etiquetas: list, valores: list, titulo: str, maximo: float = 1.0,
     return "".join(p)
 
 
-# ----------------------------------------------------------------------------------------------- widgets
 def _w(i: str, **kw) -> dict:
+    """Diccionario de un gráfico del tablero con su identificador, grupo y título (de las tablas GRUPO y TITULO) y los campos vacíos, actualizado con los valores de kw."""
     w = dict(id=i, grupo=GRUPO.get(i, ""), titulo=TITULO.get(i, i), svg=None, tabla=None, tarjetas=None, avisos=[], nota=None, datos={})
     w.update(kw)
     return w
 
 
 def _etq(est: dict, k: str) -> str:
+    """Etiqueta del equipo k con su nombre, abreviada a 26 caracteres."""
     t = f"{k} · {est['nombres'][k]}"
     return t if len(t) <= 26 else t[:25] + "…"
 
 
 def _sin(i, ctx, fuente) -> dict | None:
+    """Gráfico vacío con un aviso si no hay datos de la fuente (turnos de operación u otra); None si la fuente tiene datos."""
     if fuente == "operacion":
         if ctx.get("estados") is None or not ctx["turnos"]:
             return _w(i, avisos=[ctx["avisos"].get("operacion") or "Todavía no hay turnos de Operación: ejecute turnos o simule los de demostración."])
     elif ctx.get(fuente) is None:
         return _w(i, avisos=[ctx["avisos"].get(fuente) or "Sin datos."])
     return None
+
+
+def _g_estado_barras(i, ctx, est, T) -> dict:
+    """Barras apiladas del tiempo en cada estado por equipo de los turnos de Operación."""
+    filas = [(_etq(est, k), est["total"][k]) for k in est["equipos"]]
+    datos = [dict(equipo=k, nombre=est["nombres"][k], **{NOMBRE_ESTADO[s]: est["total"][k][s] for s in ORDEN_ESTADO}) for k in est["equipos"]]
+    return _w(i, svg=barras_apiladas_svg(filas, f"Tiempo en cada estado por equipo ({len(T)} turnos)"), datos={"Estados por equipo (h)": datos},
+              nota=f"Equipo crítico: {est['critico']}. Aguas arriba: {', '.join(est['aguas_arriba']) or 'ninguno'}.")
+
+
+def _g_estado_torta(i, ctx, est, T) -> dict:
+    """Una torta de estados por equipo (hasta ocho) de los turnos de Operación."""
+    svgs = [torta_svg(est["total"][k], _etq(est, k)) for k in est["equipos"][:8]]
+    av = [] if len(est["equipos"]) <= 8 else ["Se muestran las tortas de los ocho primeros equipos elegidos."]
+    return _w(i, svg=svgs, avisos=av, datos={"Estados por equipo (h)": [dict(equipo=k, **{NOMBRE_ESTADO[s]: est["total"][k][s] for s in ORDEN_ESTADO}) for k in est["equipos"]]})
+
+
+def _g_estado_gantt_turnos(i, ctx, est, T) -> dict:
+    """Gantt de estados por equipo y por turno; dentro de cada turno el orden de los tramos es representativo."""
+    H = OP.S["horas_turno"]; filas = []
+    orden_tramo = ["mantenimiento", "falla", "operando", "bloqueado", "esperando", "detenido"]
+    for k in est["equipos"]:
+        tr = []
+        for n, pt in enumerate(est["por_turno"]):
+            t0 = n * H
+            for s in orden_tramo:
+                hs = pt["estados"][k][s]
+                if hs > 1e-9:
+                    tr.append((t0, t0 + hs, s)); t0 += hs
+        filas.append((_etq(est, k), tr))
+    return _w(i, svg=gantt_svg(filas, H * len(T), "Gantt de estados por equipo", escala=H, eje="Turno"),
+              nota="Operación no registra la hora de cada evento: dentro de cada turno el orden de los tramos es representativo.",
+              datos={"Estados por turno (h)": [dict(turno=pt["turno"], equipo=k, **{NOMBRE_ESTADO[s]: pt["estados"][k][s] for s in ORDEN_ESTADO})
+                                               for pt in est["por_turno"] for k in est["equipos"]]})
+
+
+def _g_estado_gantt_temporada(i, ctx, est, T) -> dict:
+    """Gantt y torta de los estados de la línea en el programa de la temporada."""
+    pr = ctx["programa"]; g = gantt_linea(pr); h = horas_linea(pr)
+    svg = gantt_svg([("Línea", g)], pr["horas_totales"], "Estados de la línea en la temporada", ORDEN_LINEA, COLOR_LINEA, NOMBRE_LINEA)
+    filas = [dict(estado=NOMBRE_LINEA[k], horas=h[k], fraccion=h[k] / pr["horas_totales"] if pr["horas_totales"] else 0.0) for k in ORDEN_LINEA if h[k] > 0]
+    return _w(i, svg=[svg, torta_svg(h, "Estados de la línea", ORDEN_LINEA, COLOR_LINEA, NOMBRE_LINEA)],
+              tabla=(filas, [("estado", "Estado", "txt", 0), ("horas", "Horas", "num", 0), ("fraccion", "Fracción", "pct", 1)]),
+              datos={"Gantt de la línea": [dict(inicio_h=a, fin_h=b, estado=NOMBRE_LINEA[s]) for a, b, s in g]})
+
+
+def _g_prod_acum_turnos(i, ctx, est, T) -> dict:
+    """Producción acumulada (producida y conforme) en los turnos de Operación."""
+    x = [r["turno"] for r in T]; a = b = 0.0; pa, ca = [], []
+    for r in T:
+        a += r["producido"]; b += r["conforme"]; pa.append(a); ca.append(b)
+    return _w(i, svg=lineas_svg(x, {"Producido (t)": pa, "Conforme (t)": ca}, "Producción acumulada en los turnos", "Turno", "t"),
+              datos={"Producción acumulada": [dict(turno=t, producido_acumulado_t=p, conforme_acumulado_t=c) for t, p, c in zip(x, pa, ca)]})
+
+
+def _g_prod_por_turno(i, ctx, est, T) -> dict:
+    """Producción, demanda y ventas de cada turno de Operación."""
+    x = [r["turno"] for r in T]
+    s = {"Producido (t)": [r["producido"] for r in T], "Demanda (t)": [r["demanda"] for r in T], "Vendido (t)": [r["vendido"] for r in T]}
+    return _w(i, svg=lineas_svg(x, s, "Producción, demanda y ventas por turno", "Turno", "t por turno"),
+              datos={"Producción por turno": [dict(turno=r["turno"], producido_t=r["producido"], conforme_t=r["conforme"], demanda_t=r["demanda"],
+                                                   vendido_t=r["vendido"], faltante_t=r["faltante"]) for r in T]})
+
+
+def _g_prod_acum_temporada(i, ctx, est, T) -> dict:
+    """Producción acumulada por día del programa de la temporada."""
+    d = produccion_temporada(ctx["programa"])
+    return _w(i, svg=lineas_svg([x["dia"] for x in d], {"Producción acumulada (t)": [x["acumulada_t"] for x in d]},
+                                "Producción acumulada en la temporada", "Día de la temporada", "t"),
+              nota="Ritmo real de la línea (t/h) × horas de producción de cada día del programa.", datos={"Producción de la temporada": d})
+
+
+def _g_cont_cola_hora(i, ctx, est, T) -> dict:
+    """Camiones en espera hora a hora durante la temporada."""
+    ph = ctx["llegadas"]["por_hora"]
+    return _w(i, svg=lineas_svg([h / 24 for h in range(len(ph))], {"Camiones en espera": ph}, "Camiones en espera hora a hora",
+                                "Día de la temporada", "camiones", escalon=True),
+              nota="Camiones que esperan en el patio, sin contar el que descarga. Con más de 1.500 horas se muestra el máximo de cada grupo de horas.",
+              datos={"Cola hora a hora": [dict(hora=h, camiones_en_espera=v) for h, v in enumerate(ph)]})
+
+
+def _g_cont_patio_temporada(i, ctx, est, T) -> dict:
+    """Materia prima en el patio y llegada de cada día de la temporada."""
+    D = ctx["llegadas"]["dias"]
+    return _w(i, svg=lineas_svg([x["dia"] for x in D], {"En el patio al cierre del día (t)": [x["cola_t"] for x in D],
+                                                        "Llegada del día (t)": [x["llegada_t"] for x in D]},
+                                "Materia prima en el patio por día", "Día de la temporada", "t"),
+              datos={"Patio por día": [dict(dia=x["dia"], llegada_t=x["llegada_t"], procesado_t=x["procesado_t"], en_patio_t=x["cola_t"]) for x in D]})
+
+
+def _g_cont_patio_turnos(i, ctx, est, T) -> dict:
+    """Materia prima en el patio y producto en bodega al cierre de cada turno."""
+    x = [r["turno"] for r in T]
+    return _w(i, svg=lineas_svg(x, {"Materia prima en el patio (t)": [r["stock"] for r in T], "Producto en bodega (t)": [r["terminado"] for r in T]},
+                                "Patio y bodega al cierre de cada turno", "Turno", "t"),
+              datos={"Patio y bodega": [dict(turno=r["turno"], patio_t=r["stock"], bodega_t=r["terminado"]) for r in T]})
+
+
+def _g_perm_histograma(i, ctx, est, T) -> dict:
+    """Histograma de las esperas de los camiones en el patio (clases de Sturges)."""
+    v, w, aviso = esperas(ctx["llegadas"]); av = [aviso] if aviso else []
+    hs = histograma(v, w)
+    filas = [dict(desde_h=a, hasta_h=b, camiones=c) for a, b, c in zip(hs["bordes"], hs["bordes"][1:], hs["conteos"])]
+    return _w(i, svg=histograma_svg(hs, "Esperas de los camiones en el patio"), avisos=av,
+              nota="Clases de Sturges (1926): 1 + log2(n).", datos={"Histograma de esperas": filas})
+
+
+def _g_perm_tabla(i, ctx, est, T) -> dict:
+    """Tabla de permanencia (espera) de los camiones en el patio con su media, mínimo, máximo y desviación."""
+    v, w, aviso = esperas(ctx["llegadas"]); av = [aviso] if aviso else []
+    pm = permanencia(v, w); ll = ctx["llegadas"]
+    filas = [dict(objeto="Camiones en el patio (espera)", n=pm["n"], media=pm["media"], minimo=pm["minimo"], maximo=pm["maximo"], desviacion=pm["desviacion"])]
+    return _w(i, avisos=av, tabla=(filas, [("objeto", "Objeto", "txt", 0), ("n", "Camiones", "num", 0), ("media", "Media (h)", "num", 2),
+                                           ("minimo", "Mínimo (h)", "num", 2), ("maximo", "Máximo (h)", "num", 2), ("desviacion", "Desviación estándar (h)", "num", 2)]),
+              nota=f"Espera media de la simulación {_cl(ll['espera_media_h'], 2)} h; máxima {_cl(ll['espera_max_h'], 2)} h.",
+              datos={"Permanencia": filas})
+
+
+def _g_ind_oee(i, ctx, est, T) -> dict:
+    """Tarjetas del OEE de los turnos, sus componentes y el OEE del programa de la temporada."""
+    o = ctx.get("oee"); pr = ctx.get("programa"); tj = []
+    if o:
+        tj += [dict(nombre="OEE de los turnos", valor=o["oee"], tipo="pct", nota="clase mundial 85 % (Nakajima, 1988)"),
+               dict(nombre="Disponibilidad", valor=o["disponibilidad"], tipo="pct", nota=f"{_cl(o['tiempo_operado_h'], 1)} h de {_cl(o['tiempo_planificado_h'], 1)} h"),
+               dict(nombre="Rendimiento", valor=o["rendimiento"], tipo="pct", nota="producción real / planificada"),
+               dict(nombre="Calidad", valor=o["calidad"], tipo="pct", nota=f"{_cl(o['conforme_t'], 1)} t conformes de {_cl(o['producido_t'], 1)} t")]
+    if pr and pr.get("oee"):
+        tj.append(dict(nombre="OEE del programa de la temporada", valor=pr["oee"]["oee"], tipo="pct", nota="disponibilidad del programa"))
+    return _w(i, tarjetas=tj, nota=FUENTE_OEE + "; el tiempo planificado no incluye la detención por la meta de utilización.",
+              datos={"OEE": [dict(indicador=t["nombre"], valor=t["valor"]) for t in tj]})
+
+
+def _g_ind_utilizacion(i, ctx, est, T) -> dict:
+    """Barras de la utilización de cada equipo, con el crítico resaltado."""
+    eqs = est["equipos"]
+    return _w(i, svg=barras_svg([_etq(est, k) for k in eqs], [est["utilizacion"][k] for k in eqs], "Utilización por equipo",
+                                resaltar=_etq(est, est["critico"]) if est["critico"] in eqs else None),
+              nota="La barra naranja es el equipo crítico.",
+              datos={"Utilización": [dict(equipo=k, utilizacion=est["utilizacion"][k], ritmo_en_produccion=est["ritmos"][k]) for k in eqs]})
+
+
+def _g_din_temperatura(i, ctx, est, T) -> dict:
+    """Temperatura de salida del equipo en el arranque y la parada."""
+    a = ctx["dinamica"]; S = a["series"]
+    return _w(i, svg=lineas_svg(S["t_min"], {"Temperatura (°C)": S["T"]}, f"Temperatura de salida de {a['equipo']}", "Tiempo (min)", "°C",
+                                desde_cero=False),
+              nota=f"Parada a los {_cl(a['t_parada_min'], 1)} min; constante de tiempo {_cl(a['tau_min'], 1)} min.",
+              datos={"Arranque y parada": [dict(t_min=t, T=v) for t, v in zip(S["t_min"][::10], S["T"][::10])]})
+
+
+def _g_din_calor(i, ctx, est, T) -> dict:
+    """Calor entregado, calor recuperable disponible y calor externo en el arranque."""
+    a = ctx["dinamica"]; S = a["series"]
+    s = {"Calor entregado (kW)": S["Q"], "Calor recuperable disponible (kW)": S["Q_rec_disp"], "Calor externo (kW)": S["Q_ext"]}
+    return _w(i, svg=lineas_svg(S["t_min"], s, "Calor entregado y calor recuperable", "Tiempo (min)", "kW"),
+              datos={"Calor en el arranque": [dict(t_min=S["t_min"][j], Q_kW=S["Q"][j], Q_rec_disp_kW=S["Q_rec_disp"][j], Q_ext_kW=S["Q_ext"][j])
+                                              for j in range(0, len(S["t_min"]), 10)]})
+
+
+def _g_din_secado(i, ctx, est, T) -> dict:
+    """Humedad de la carga en el secado por cargas (solo en los rubros de biomasa)."""
+    s = ctx.get("secado")
+    if s is None:
+        return _w(i, avisos=[ctx["avisos"].get("secado") or "El secado por cargas solo existe en los rubros de biomasa."])
+    S = s["series"]
+    return _w(i, svg=lineas_svg([60 * t for t in S["t_h"]], {"Humedad (base húmeda, %)": [100 * v for v in S["M_bh"]]},
+                                "Humedad de la carga en el secado por cargas", "Tiempo (min)", "%", desde_cero=False),
+              nota=f"Tiempo de secado {_cl(s['t_euler_h'], 2)} h (exacto {_cl(s['t_exacto_h'], 2)} h).",
+              datos={"Secado por cargas": [dict(t_min=60 * S["t_h"][j], humedad_bh=S["M_bh"][j]) for j in range(0, len(S["t_h"]), 10)]})
+
+
+_GRAFICOS = {"estado_barras": _g_estado_barras, "estado_torta": _g_estado_torta, "estado_gantt_turnos": _g_estado_gantt_turnos,
+             "estado_gantt_temporada": _g_estado_gantt_temporada, "prod_acum_turnos": _g_prod_acum_turnos,
+             "prod_por_turno": _g_prod_por_turno, "prod_acum_temporada": _g_prod_acum_temporada, "cont_cola_hora": _g_cont_cola_hora,
+             "cont_patio_temporada": _g_cont_patio_temporada, "cont_patio_turnos": _g_cont_patio_turnos,
+             "perm_histograma": _g_perm_histograma, "perm_tabla": _g_perm_tabla, "ind_oee": _g_ind_oee,
+             "ind_utilizacion": _g_ind_utilizacion, "din_temperatura": _g_din_temperatura, "din_calor": _g_din_calor,
+             "din_secado": _g_din_secado}
+_NECESITAN_LLEGADAS = ("cont_cola_hora", "cont_patio_temporada", "perm_histograma", "perm_tabla")
 
 
 def construir(i: str, ctx: dict) -> dict:
@@ -735,124 +913,10 @@ def construir(i: str, ctx: dict) -> dict:
     if f == "linea":
         return _construir_linea(i, ctx)
     est, T = ctx.get("estados"), ctx.get("turnos")
-    if i == "estado_barras":
-        filas = [(_etq(est, k), est["total"][k]) for k in est["equipos"]]
-        datos = [dict(equipo=k, nombre=est["nombres"][k], **{NOMBRE_ESTADO[s]: est["total"][k][s] for s in ORDEN_ESTADO}) for k in est["equipos"]]
-        return _w(i, svg=barras_apiladas_svg(filas, f"Tiempo en cada estado por equipo ({len(T)} turnos)"), datos={"Estados por equipo (h)": datos},
-                  nota=f"Equipo crítico: {est['critico']}. Aguas arriba: {', '.join(est['aguas_arriba']) or 'ninguno'}.")
-    if i == "estado_torta":
-        svgs = [torta_svg(est["total"][k], _etq(est, k)) for k in est["equipos"][:8]]
-        av = [] if len(est["equipos"]) <= 8 else ["Se muestran las tortas de los ocho primeros equipos elegidos."]
-        return _w(i, svg=svgs, avisos=av, datos={"Estados por equipo (h)": [dict(equipo=k, **{NOMBRE_ESTADO[s]: est["total"][k][s] for s in ORDEN_ESTADO}) for k in est["equipos"]]})
-    if i == "estado_gantt_turnos":
-        H = OP.S["horas_turno"]; filas = []
-        orden_tramo = ["mantenimiento", "falla", "operando", "bloqueado", "esperando", "detenido"]
-        for k in est["equipos"]:
-            tr = []
-            for n, pt in enumerate(est["por_turno"]):
-                t0 = n * H
-                for s in orden_tramo:
-                    hs = pt["estados"][k][s]
-                    if hs > 1e-9:
-                        tr.append((t0, t0 + hs, s)); t0 += hs
-            filas.append((_etq(est, k), tr))
-        return _w(i, svg=gantt_svg(filas, H * len(T), "Gantt de estados por equipo", escala=H, eje="Turno"),
-                  nota="Operación no registra la hora de cada evento: dentro de cada turno el orden de los tramos es representativo.",
-                  datos={"Estados por turno (h)": [dict(turno=pt["turno"], equipo=k, **{NOMBRE_ESTADO[s]: pt["estados"][k][s] for s in ORDEN_ESTADO})
-                                                   for pt in est["por_turno"] for k in est["equipos"]]})
-    if i == "estado_gantt_temporada":
-        pr = ctx["programa"]; g = gantt_linea(pr); h = horas_linea(pr)
-        svg = gantt_svg([("Línea", g)], pr["horas_totales"], "Estados de la línea en la temporada", ORDEN_LINEA, COLOR_LINEA, NOMBRE_LINEA)
-        filas = [dict(estado=NOMBRE_LINEA[k], horas=h[k], fraccion=h[k] / pr["horas_totales"] if pr["horas_totales"] else 0.0) for k in ORDEN_LINEA if h[k] > 0]
-        return _w(i, svg=[svg, torta_svg(h, "Estados de la línea", ORDEN_LINEA, COLOR_LINEA, NOMBRE_LINEA)],
-                  tabla=(filas, [("estado", "Estado", "txt", 0), ("horas", "Horas", "num", 0), ("fraccion", "Fracción", "pct", 1)]),
-                  datos={"Gantt de la línea": [dict(inicio_h=a, fin_h=b, estado=NOMBRE_LINEA[s]) for a, b, s in g]})
-    if i == "prod_acum_turnos":
-        x = [r["turno"] for r in T]; a = b = 0.0; pa, ca = [], []
-        for r in T:
-            a += r["producido"]; b += r["conforme"]; pa.append(a); ca.append(b)
-        return _w(i, svg=lineas_svg(x, {"Producido (t)": pa, "Conforme (t)": ca}, "Producción acumulada en los turnos", "Turno", "t"),
-                  datos={"Producción acumulada": [dict(turno=t, producido_acumulado_t=p, conforme_acumulado_t=c) for t, p, c in zip(x, pa, ca)]})
-    if i == "prod_por_turno":
-        x = [r["turno"] for r in T]
-        s = {"Producido (t)": [r["producido"] for r in T], "Demanda (t)": [r["demanda"] for r in T], "Vendido (t)": [r["vendido"] for r in T]}
-        return _w(i, svg=lineas_svg(x, s, "Producción, demanda y ventas por turno", "Turno", "t por turno"),
-                  datos={"Producción por turno": [dict(turno=r["turno"], producido_t=r["producido"], conforme_t=r["conforme"], demanda_t=r["demanda"],
-                                                       vendido_t=r["vendido"], faltante_t=r["faltante"]) for r in T]})
-    if i == "prod_acum_temporada":
-        d = produccion_temporada(ctx["programa"])
-        return _w(i, svg=lineas_svg([x["dia"] for x in d], {"Producción acumulada (t)": [x["acumulada_t"] for x in d]},
-                                    "Producción acumulada en la temporada", "Día de la temporada", "t"),
-                  nota="Ritmo real de la línea (t/h) × horas de producción de cada día del programa.", datos={"Producción de la temporada": d})
-    if i in ("cont_cola_hora", "cont_patio_temporada", "perm_histograma", "perm_tabla") and ctx.get("llegadas") is None:
+    if i in _NECESITAN_LLEGADAS and ctx.get("llegadas") is None:
         return _w(i, avisos=[ctx["avisos"].get("temporada") or "Sin llegadas de la temporada."])
-    if i == "cont_cola_hora":
-        ph = ctx["llegadas"]["por_hora"]
-        return _w(i, svg=lineas_svg([h / 24 for h in range(len(ph))], {"Camiones en espera": ph}, "Camiones en espera hora a hora",
-                                    "Día de la temporada", "camiones", escalon=True),
-                  nota="Camiones que esperan en el patio, sin contar el que descarga. Con más de 1.500 horas se muestra el máximo de cada grupo de horas.",
-                  datos={"Cola hora a hora": [dict(hora=h, camiones_en_espera=v) for h, v in enumerate(ph)]})
-    if i == "cont_patio_temporada":
-        D = ctx["llegadas"]["dias"]
-        return _w(i, svg=lineas_svg([x["dia"] for x in D], {"En el patio al cierre del día (t)": [x["cola_t"] for x in D],
-                                                            "Llegada del día (t)": [x["llegada_t"] for x in D]},
-                                    "Materia prima en el patio por día", "Día de la temporada", "t"),
-                  datos={"Patio por día": [dict(dia=x["dia"], llegada_t=x["llegada_t"], procesado_t=x["procesado_t"], en_patio_t=x["cola_t"]) for x in D]})
-    if i == "cont_patio_turnos":
-        x = [r["turno"] for r in T]
-        return _w(i, svg=lineas_svg(x, {"Materia prima en el patio (t)": [r["stock"] for r in T], "Producto en bodega (t)": [r["terminado"] for r in T]},
-                                    "Patio y bodega al cierre de cada turno", "Turno", "t"),
-                  datos={"Patio y bodega": [dict(turno=r["turno"], patio_t=r["stock"], bodega_t=r["terminado"]) for r in T]})
-    if i in ("perm_histograma", "perm_tabla"):
-        v, w, aviso = esperas(ctx["llegadas"]); av = [aviso] if aviso else []
-        if i == "perm_histograma":
-            hs = histograma(v, w)
-            filas = [dict(desde_h=a, hasta_h=b, camiones=c) for a, b, c in zip(hs["bordes"], hs["bordes"][1:], hs["conteos"])]
-            return _w(i, svg=histograma_svg(hs, "Esperas de los camiones en el patio"), avisos=av,
-                      nota="Clases de Sturges (1926): 1 + log2(n).", datos={"Histograma de esperas": filas})
-        pm = permanencia(v, w); ll = ctx["llegadas"]
-        filas = [dict(objeto="Camiones en el patio (espera)", n=pm["n"], media=pm["media"], minimo=pm["minimo"], maximo=pm["maximo"], desviacion=pm["desviacion"])]
-        return _w(i, avisos=av, tabla=(filas, [("objeto", "Objeto", "txt", 0), ("n", "Camiones", "num", 0), ("media", "Media (h)", "num", 2),
-                                               ("minimo", "Mínimo (h)", "num", 2), ("maximo", "Máximo (h)", "num", 2), ("desviacion", "Desviación estándar (h)", "num", 2)]),
-                  nota=f"Espera media de la simulación {_cl(ll['espera_media_h'], 2)} h; máxima {_cl(ll['espera_max_h'], 2)} h.",
-                  datos={"Permanencia": filas})
-    if i == "ind_oee":
-        o = ctx.get("oee"); pr = ctx.get("programa"); tj = []
-        if o:
-            tj += [dict(nombre="OEE de los turnos", valor=o["oee"], tipo="pct", nota="clase mundial 85 % (Nakajima, 1988)"),
-                   dict(nombre="Disponibilidad", valor=o["disponibilidad"], tipo="pct", nota=f"{_cl(o['tiempo_operado_h'], 1)} h de {_cl(o['tiempo_planificado_h'], 1)} h"),
-                   dict(nombre="Rendimiento", valor=o["rendimiento"], tipo="pct", nota="producción real / planificada"),
-                   dict(nombre="Calidad", valor=o["calidad"], tipo="pct", nota=f"{_cl(o['conforme_t'], 1)} t conformes de {_cl(o['producido_t'], 1)} t")]
-        if pr and pr.get("oee"):
-            tj.append(dict(nombre="OEE del programa de la temporada", valor=pr["oee"]["oee"], tipo="pct", nota="disponibilidad del programa"))
-        return _w(i, tarjetas=tj, nota=FUENTE_OEE + "; el tiempo planificado no incluye la detención por la meta de utilización.",
-                  datos={"OEE": [dict(indicador=t["nombre"], valor=t["valor"]) for t in tj]})
-    if i == "ind_utilizacion":
-        eqs = est["equipos"]
-        return _w(i, svg=barras_svg([_etq(est, k) for k in eqs], [est["utilizacion"][k] for k in eqs], "Utilización por equipo",
-                                    resaltar=_etq(est, est["critico"]) if est["critico"] in eqs else None),
-                  nota="La barra naranja es el equipo crítico.",
-                  datos={"Utilización": [dict(equipo=k, utilizacion=est["utilizacion"][k], ritmo_en_produccion=est["ritmos"][k]) for k in eqs]})
-    if i in ("din_temperatura", "din_calor"):
-        a = ctx["dinamica"]; S = a["series"]
-        if i == "din_temperatura":
-            return _w(i, svg=lineas_svg(S["t_min"], {"Temperatura (°C)": S["T"]}, f"Temperatura de salida de {a['equipo']}", "Tiempo (min)", "°C",
-                                        desde_cero=False),
-                      nota=f"Parada a los {_cl(a['t_parada_min'], 1)} min; constante de tiempo {_cl(a['tau_min'], 1)} min.",
-                      datos={"Arranque y parada": [dict(t_min=t, T=v) for t, v in zip(S["t_min"][::10], S["T"][::10])]})
-        s = {"Calor entregado (kW)": S["Q"], "Calor recuperable disponible (kW)": S["Q_rec_disp"], "Calor externo (kW)": S["Q_ext"]}
-        return _w(i, svg=lineas_svg(S["t_min"], s, "Calor entregado y calor recuperable", "Tiempo (min)", "kW"),
-                  datos={"Calor en el arranque": [dict(t_min=S["t_min"][j], Q_kW=S["Q"][j], Q_rec_disp_kW=S["Q_rec_disp"][j], Q_ext_kW=S["Q_ext"][j])
-                                                  for j in range(0, len(S["t_min"]), 10)]})
-    if i == "din_secado":
-        s = ctx.get("secado")
-        if s is None:
-            return _w(i, avisos=[ctx["avisos"].get("secado") or "El secado por cargas solo existe en los rubros de biomasa."])
-        S = s["series"]
-        return _w(i, svg=lineas_svg([60 * t for t in S["t_h"]], {"Humedad (base húmeda, %)": [100 * v for v in S["M_bh"]]},
-                                    "Humedad de la carga en el secado por cargas", "Tiempo (min)", "%", desde_cero=False),
-                  nota=f"Tiempo de secado {_cl(s['t_euler_h'], 2)} h (exacto {_cl(s['t_exacto_h'], 2)} h).",
-                  datos={"Secado por cargas": [dict(t_min=60 * S["t_h"][j], humedad_bh=S["M_bh"][j]) for j in range(0, len(S["t_h"]), 10)]})
+    if i in _GRAFICOS:
+        return _GRAFICOS[i](i, ctx, est, T)
     raise KeyError(i)
 
 
@@ -910,11 +974,12 @@ def _construir_linea(i: str, ctx: dict) -> dict:
 
 
 def construir_todos(ids: list, ctx: dict) -> list:
+    """Construye los gráficos de los identificadores dados con el contexto ctx, omitiendo los que no existen."""
     return [construir(i, ctx) for i in ids if i in TITULO]
 
 
-# ----------------------------------------------------------------------------------------------- exportar
 def _fmt_tabla(v, tipo, d) -> str:
+    """Formatea un valor de tabla según su tipo: porcentaje, número, entero, pesos o texto, con d decimales y una raya si es None."""
     if v is None:
         return "—"
     if tipo == "pct":
@@ -958,13 +1023,13 @@ td{border-bottom:1px solid var(--borde);padding:3px 6px;font-variant-numeric:tab
 """).replace("COLS", str(max(1, min(2, int(columnas)))))
     p = ['<!doctype html><html lang="es-CL"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">',
          f"<title>{_h.escape(titulo)}</title><style>{css}</style></head><body><main>", f"<h1>{_h.escape(titulo)}</h1>",
-         '<p class="nota">Exportado desde la pestaña Tableros de la aplicación pat_sim (PAT 134). Pase el cursor sobre las barras y los tramos para ver sus horas.</p>']
+         '<p class="nota">Exportado desde la pestaña Tableros de la aplicación pat_sim. Pase el cursor sobre las barras y los tramos para ver sus horas.</p>']
     for nombre, ws in tableros.items():
         if len(tableros) > 1 or nombre != titulo:
             p.append(f"<h2>{_h.escape(nombre)}</h2>")
         p.append('<div class="grilla">')
         for w in ws:
-            ancho = ' style="grid-column:1/-1"' if w.get("ancho") == "completo" else ""      # PAT 134: ancho completo en la grilla
+            ancho = ' style="grid-column:1/-1"' if w.get("ancho") == "completo" else ""
             p.append(f'<section class="w"{ancho}><div class="grupo">{_h.escape(w.get("grupo", ""))}</div><h3>{_h.escape(w["titulo"])}</h3>')
             p += [f'<p class="aviso">{_h.escape(a)}</p>' for a in w.get("avisos") or []]
             if w.get("tarjetas"):
@@ -978,7 +1043,7 @@ td{border-bottom:1px solid var(--borde);padding:3px 6px;font-variant-numeric:tab
                 p += svgs
             if w.get("tabla"):
                 p.append('<div class="desliz">' + tabla_html(*w["tabla"]) + "</div>")
-            if w.get("nota"):      # PAT 134: las palabras en inglés en *cursiva* de markdown pasan a <i>
+            if w.get("nota"):
                 p.append('<p class="nota">' + re.sub(r"\*([^*]+)\*", r"<i>\1</i>", _h.escape(w["nota"])) + "</p>")
             p.append("</section>")
         p.append("</div>")
@@ -989,6 +1054,7 @@ td{border-bottom:1px solid var(--borde);padding:3px 6px;font-variant-numeric:tab
 
 
 def _csv_celda(v) -> str:
+    """Formatea un valor como celda de CSV: vacía si es None, «sí» o «no» para booleanos, coma decimal en los números y entre comillas si el texto contiene punto y coma, comillas o salto de línea."""
     if v is None:
         return ""
     if isinstance(v, bool):
@@ -1030,18 +1096,12 @@ def svg_como_img(svg: str, alt: str = "Gráfico del tablero") -> str:
             + base64.b64encode(svg.encode("utf-8")).decode("ascii") + '">')
 
 
-# ----------------------------------------------------------------------------------------------- biblioteca visual (PAT 134, 04-11-2026)
-# Pedido de Jaime (04-11-2026): armar los tableros como la biblioteca de FlexSim, con una miniatura de cada gráfico agrupada por
-# categoría, plantillas de tablero y gráficos que se suben, bajan, ensanchan y quitan. Aquí queda la parte sin Streamlit: fichas de
-# la biblioteca, miniaturas SVG propias (dibujos esquemáticos con los colores de estado, sin datos), plantillas y el modelo de cada
-# tablero, dict(graficos=[dict(id, ancho)], columnas), con la migración del formato anterior (nombre -> lista de gráficos).
 ETIQUETA_GRUPO = {g: ("Línea" if g == GRUPO_LINEA else g) for g in GRUPOS}
 NOMBRE_FUENTE = {"operacion": "Operación", "temporada": "Temporada", "dinamica": "Dinámica", "linea": "Línea"}
 NOMBRE_FORMA = {"barras_apiladas": "barras apiladas", "torta": "torta", "gantt": "Gantt", "gantt_linea": "Gantt y torta",
                 "acumulada": "línea acumulada", "lineas": "líneas", "escalon": "escalones", "histograma": "histograma",
                 "tabla": "tabla", "tarjetas": "tarjetas", "barras": "barras", "curva": "curva", "calor": "líneas",
                 "decaimiento": "curva", "nivel": "nivel", "multiples": "gráficos pequeños"}
-# id: (forma de la miniatura, para qué sirve en una línea, qué muestra y cómo leerlo para el «?»)
 FICHA = {
     "estado_barras": ("barras_apiladas", "Qué parte del tiempo pasó cada equipo en cada estado.",
                       "Una barra por equipo, de 0 a 100 % del tiempo de los turnos, partida en los seis estados con su color. "
@@ -1134,6 +1194,7 @@ TABLERO_INICIAL = "Tablero principal"
 
 
 def descripcion(i: str) -> str:
+    """Descripción del gráfico i según la tabla FICHA; texto vacío si no figura."""
     return FICHA.get(i, ("", "", ""))[1]
 
 
@@ -1151,6 +1212,7 @@ def biblioteca_por_categoria() -> dict:
 
 
 def _sin_tildes(t: str) -> str:
+    """Texto en minúsculas y sin tildes ni otros signos diacríticos."""
     import unicodedata
     return "".join(c for c in unicodedata.normalize("NFD", str(t).lower()) if unicodedata.category(c) != "Mn")
 
@@ -1169,17 +1231,18 @@ def buscar_graficos(texto: str) -> list:
     return out
 
 
-# miniaturas: 160 × 100, sin texto ni cifras (son dibujos de la forma del gráfico, no datos)
 _MW, _MH, _MX0, _MX1, _MY0, _MY1 = 160, 100, 16, 150, 12, 86
 _FONDO_MINI = "#f6f7f5"
 
 
 def _poli(puntos, color, ancho=2.0, extra="") -> str:
+    """Polilínea SVG sin relleno por los puntos dados, con el color, el ancho y atributos adicionales."""
     d = " ".join(f"{x:.1f},{y:.1f}" for x, y in puntos)
     return f'<polyline points="{d}" fill="none" stroke="{color}" stroke-width="{ancho}" stroke-linejoin="round" stroke-linecap="round"{extra}/>'
 
 
 def _ejes() -> str:
+    """Trazo SVG de los ejes de los gráficos en miniatura (vertical y horizontal)."""
     return f'<path d="M{_MX0} {_MY0}V{_MY1}H{_MX1}" fill="none" stroke="{EJE}" stroke-width="1.2"/>'
 
 
@@ -1189,6 +1252,7 @@ def _curva(fn, n=40) -> list:
 
 
 def _mini_barras_apiladas() -> list:
+    """Primitivas SVG de la miniatura de barras apiladas por estado."""
     filas = [[0.62, 0.18, 0.08, 0.0, 0.07, 0.05], [0.80, 0.0, 0.05, 0.08, 0.07, 0.0], [0.55, 0.0, 0.30, 0.0, 0.0, 0.15],
              [0.48, 0.0, 0.37, 0.05, 0.0, 0.10]]
     p = []
@@ -1206,6 +1270,7 @@ def _mini_barras_apiladas() -> list:
 
 
 def _mini_torta(cx=80.0, cy=50.0, r=36.0, partes=None) -> list:
+    """Primitivas SVG de la miniatura de un gráfico de torta de centro (cx, cy) y radio r con las partes dadas (o unas de ejemplo)."""
     partes = partes or [("operando", 0.56), ("bloqueado", 0.14), ("esperando", 0.13), ("falla", 0.07), ("mantenimiento", 0.06), ("detenido", 0.04)]
     colores = dict(COLOR_ESTADO, **COLOR_LINEA)
     p, a = [], -math.pi / 2
@@ -1219,6 +1284,7 @@ def _mini_torta(cx=80.0, cy=50.0, r=36.0, partes=None) -> list:
 
 
 def _mini_gantt() -> list:
+    """Primitivas SVG de la miniatura de un Gantt de estados por equipo."""
     filas = [[(0.30, "operando"), (0.08, "falla"), (0.32, "operando"), (0.10, "mantenimiento"), (0.20, "operando")],
              [(0.25, "operando"), (0.13, "bloqueado"), (0.30, "operando"), (0.12, "bloqueado"), (0.20, "operando")],
              [(0.22, "operando"), (0.16, "esperando"), (0.34, "operando"), (0.14, "esperando"), (0.14, "detenido")],
@@ -1236,6 +1302,7 @@ def _mini_gantt() -> list:
 
 
 def _mini_gantt_linea() -> list:
+    """Primitivas SVG de la miniatura del Gantt de la línea (arranque, producción, limpieza y parada) con una torta y barras."""
     tramos = [(0.04, "arranque"), (0.20, "produccion"), (0.03, "limpieza"), (0.22, "produccion"), (0.05, "parada"), (0.18, "produccion"),
               (0.03, "limpieza"), (0.21, "produccion"), (0.04, "parada")]
     p, x = [], 12.0
@@ -1249,6 +1316,7 @@ def _mini_gantt_linea() -> list:
 
 
 def _mini_tabla() -> list:
+    """Primitivas SVG de la miniatura de una tabla."""
     p = [f'<rect x="12" y="12" width="136" height="12" rx="2" fill="#e3eee9"/>',
          f'<path d="M12 24H148" stroke="#1b7a5a" stroke-width="1.6"/>']
     for n in range(5):
@@ -1261,6 +1329,7 @@ def _mini_tabla() -> list:
 
 
 def _mini_tarjetas() -> list:
+    """Primitivas SVG de la miniatura de tarjetas con indicador semicircular."""
     p = []
     for n, (f, col) in enumerate(((0.74, "#1b7a5a"), (0.88, SERIES[0]), (0.83, SERIES[0]), (0.97, SERIES[0]))):
         x, y = 10 + (n % 2) * 72, 8 + (n // 2) * 44
@@ -1275,6 +1344,7 @@ def _mini_tarjetas() -> list:
 
 
 def _mini_barras() -> list:
+    """Primitivas SVG de la miniatura de barras horizontales."""
     p = []
     for n, f in enumerate((0.62, 0.71, 0.95, 0.55, 0.48)):
         y = 12 + n * 15
@@ -1285,6 +1355,7 @@ def _mini_barras() -> list:
 
 
 def _mini_histograma() -> list:
+    """Primitivas SVG de la miniatura de un histograma."""
     p = [_ejes()]
     for n, f in enumerate((0.95, 0.78, 0.52, 0.33, 0.2, 0.11, 0.06, 0.03)):
         h = (_MY1 - _MY0 - 6) * f; x = _MX0 + 3 + n * 16.5
@@ -1293,6 +1364,7 @@ def _mini_histograma() -> list:
 
 
 def _mini_multiples() -> list:
+    """Primitivas SVG de la miniatura de cuatro gráficos de línea pequeños."""
     p = []
     for n in range(4):
         x0, y0 = 10 + (n % 2) * 72, 8 + (n // 2) * 44
@@ -1364,8 +1436,8 @@ def miniatura_svg(i: str) -> str:
     return "".join(p)
 
 
-# ----------------------------------------------------------------------------------------------- modelo de cada tablero
 def ancho_defecto(i: str) -> str:
+    """Ancho por defecto del gráfico i en el tablero: «completo» si está en ANCHO_COMPLETO y «medio» si no."""
     return "completo" if i in ANCHO_COMPLETO else "medio"
 
 
@@ -1404,10 +1476,12 @@ def normalizar_tableros(T) -> dict:
 
 
 def ids_tablero(t) -> list:
+    """Identificadores de los gráficos del tablero t, ya normalizado."""
     return [g["id"] for g in normalizar_tablero(t)["graficos"]]
 
 
 def _pos(t: dict, i: str) -> int:
+    """Posición del gráfico i en el tablero t; -1 si no está."""
     return next((n for n, g in enumerate(t["graficos"]) if g["id"] == i), -1)
 
 
@@ -1420,6 +1494,7 @@ def agregar_grafico(t: dict, i: str, ancho: str | None = None) -> bool:
 
 
 def quitar_grafico(t: dict, i: str) -> bool:
+    """Quita el gráfico i del tablero t; devuelve True si estaba y False si no."""
     n = _pos(t, i)
     if n < 0:
         return False
@@ -1467,6 +1542,7 @@ def filas_grilla(t: dict, columnas: int | None = None) -> list:
 
 
 def nombre_libre(base: str, existentes) -> str:
+    """Nombre de tablero que no está en existentes: la base (o «Tablero» si está vacía) y, si ya existe, con un número entre paréntesis desde el 2."""
     base = (base or "").strip() or "Tablero"
     nombre, n = base, 2
     while nombre in existentes:

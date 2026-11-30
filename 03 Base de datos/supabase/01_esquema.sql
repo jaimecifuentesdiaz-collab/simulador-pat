@@ -1,4 +1,4 @@
--- Simulador PAT en Supabase, archivo 01 de 6: esquema (PAT 144 b, tarea T8, 20-11-2026).
+-- Simulador PAT en Supabase, archivo 01 de 6: esquema.
 -- Se pega completo en SQL Editor y se ejecuta con «Run». Se puede volver a ejecutar: usa «if not exists».
 -- Crea las tablas del simulador y deja RLS activo en todas desde el primer momento (las reglas van en 04_rls_y_permisos.sql).
 --

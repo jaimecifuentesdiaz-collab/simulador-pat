@@ -1,20 +1,19 @@
+# Título: Diagrama de flujo de proceso de la planta con símbolos ISO 10628 e instrumentos ISA-5.1 (SVG)
 """Diagrama de flujo de proceso de la planta con símbolos ISO 10628 e instrumentos ISA-5.1 (SVG).
 
-PAT 134: los instrumentos van en la posición que tienen en el lienzo de Diseño (o junto a su equipo, como antes), con su
+Los instrumentos van en la posición que tienen en el lienzo de Diseño (o junto a su equipo, como antes), con su
 símbolo (burbuja, elemento primario, válvula o elemento de lazo ISA-5.4) y con las líneas de señal dibujadas en el lienzo, cada
 una con el trazo de su tipo (isa51.linea). Un instrumento sin líneas propias mantiene la línea eléctrica a su equipo."""
 from __future__ import annotations
 from ..simbolos import iso10628, isa51
 from .corrientes import TIPOS
+from .formato import cifra as _fmt
 
 TAM = 64
 
 
-def _fmt(v, d=1):
-    return f"{v:,.{d}f}".replace(",", "X").replace(".", ",").replace("X", ".")
-
-
 def planta_svg(pl, instrumentos=True, numeros=True, tabla=True) -> str:
+    """Dibuja el diagrama de flujo de proceso de la planta como texto SVG: equipos, corrientes con flechas por tipo, y opcionalmente instrumentos, números de corriente y tabla de corrientes."""
     from .instrumentacion import posiciones, ident, clave_corriente
     eqs = pl.equipos
     pos_ins = posiciones(pl, TAM) if instrumentos else {}
@@ -60,18 +59,20 @@ def planta_svg(pl, instrumentos=True, numeros=True, tabla=True) -> str:
         import math
         R = 15
 
-        def borde_eq(e, x, y):          # punto del borde del símbolo del equipo en dirección al instrumento
+        def borde_eq(e, x, y):
+            """Punto del borde del símbolo del equipo e por donde sale la recta que va desde su centro hacia el punto (x, y)."""
             cx, cy = e.x + TAM / 2, e.y + TAM / 2; dx, dy = x - cx, y - cy
             if abs(dx) < 1e-9 and abs(dy) < 1e-9: return cx, cy - TAM / 2
             f = (TAM / 2) / max(abs(dx), abs(dy)); return cx + dx * f, cy + dy * f
 
-        def recorte(x1, y1, x2, y2, r):  # acorta el tramo r unidades desde (x1, y1)
+        def recorte(x1, y1, x2, y2, r):
+            """Punto sobre el segmento de (x1, y1) a (x2, y2) ubicado a la distancia r del primer extremo."""
             L = math.hypot(x2 - x1, y2 - y1) or 1; return x1 + (x2 - x1) * r / L, y1 + (y2 - y1) * r / L
         lineas, simbolos = [], []
         for ins in pl.instrumentos:
             k = ident(ins); x, y, _ = pos_ins[k]
             propias = [s for s in ins.conexiones if isinstance(s, dict)]
-            if not propias and ins.equipo in eqs:            # como antes: línea eléctrica al equipo
+            if not propias and ins.equipo in eqs:
                 e = eqs[ins.equipo]; bx, by = borde_eq(e, x, y); ax, ay = recorte(x, y, bx, by, R)
                 lineas.append(isa51.linea(round(ax, 1), round(ay, 1), round(bx, 1), round(by, 1), "electrica"))
             for s in propias:

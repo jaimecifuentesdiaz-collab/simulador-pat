@@ -1,19 +1,21 @@
-"""Sección Optimización de la pestaña Economía (mejora 10, PAT 133): busca los valores de una o dos variables de la planta
+# Título: Sección Optimización de la pestaña Economía
+"""Sección Optimización de la pestaña Economía: busca los valores de una o dos variables de la planta
 que maximizan el VAN de la cascada o el calor recuperado, sobre copias de la planta (la planta de la sesión no cambia)."""
 from __future__ import annotations
 import pandas as pd
 import streamlit as st
 from pat_sim.motor import optimizacion as O
 from . import comun as C
-from . import ayudas_tablas as AT   # PAT 134: «?» de cada tabla
+from . import ayudas_tablas as AT
 
 
 def _etiqueta(c):
+    """Etiqueta de un parámetro: su nombre con la unidad entre paréntesis, si la tiene."""
     return c["nombre"] + (f" ({c['unidad']})" if c["unidad"] and c["unidad"] != "—" else "")
 
 
 def mostrar(pl, r, E):
-    """pl: planta; r: resumen de la planta (C.resumen_actual()); E: st.session_state.economia."""
+    """Pl: planta; r: resumen de la planta (C.resumen_actual); E: st.session_state.economia."""
     ss = st.session_state
     st.markdown("#### Optimización de la recuperación")
     if r.get("sin_sumidero"):
@@ -44,13 +46,13 @@ def mostrar(pl, r, E):
         st.warning("Elija dos variables distintas.")
         return
     llave = (pl.rubro, objetivo, tuple((str(v[0]), v[1], v[2]) for v in elegidas), n, tuple(sorted(E.items())), ss.get("cop", 2.0),
-             tuple(sorted(pl.globales.items())), C.version_planta())   # PAT 136: versión de la planta única
+             tuple(sorted(pl.globales.items())), C.version_planta())
     if st.button("Optimizar", type="primary", key="op_boton"):
         with st.spinner("Evaluando la planta en cada punto…"):
             try:
                 res = O.optimizar(pl, [(v[0], v[1], v[2]) for v in elegidas], objetivo, E=E, cop=ss.get("cop", 2.0), n_grilla=n)
                 ss["op_resultado"] = (llave, res, [v[3] for v in elegidas])
-            except Exception as ex:                   # rango inválido o planta que no resuelve
+            except Exception as ex:
                 st.error(f"No se pudo optimizar: {ex}")
                 return
     guardado = ss.get("op_resultado")
@@ -71,7 +73,7 @@ def mostrar(pl, r, E):
     if len(nombres) == 1:
         df = pd.DataFrame({res["objetivo"]: [c["valor"] for c in res["curva"]]}, index=[c["x"] for c in res["curva"]])
         st.line_chart(df, x_label=nombres[0], y_label=res["objetivo"])
-        AT.tabla("opt_curva", "Valores de la curva")   # PAT 134: «?» de la tabla
+        AT.tabla("opt_curva", "Valores de la curva")
         C.mostrar_tabla([dict(x=c["x"], v=c["valor"]) for c in res["curva"]],
                         [("x", nombres[0], "num", 2), ("v", res["objetivo"], "mm" if unidad == "M$" else "num", 1)])
     else:
@@ -79,8 +81,8 @@ def mostrar(pl, r, E):
         tabla = pd.DataFrame(filas).pivot(index="x", columns="y", values="v")
         df = pd.DataFrame({C.fmt(y, 1): tabla[y].values for y in tabla.columns}, index=tabla.index)
         st.line_chart(df, x_label=nombres[0], y_label=res["objetivo"])
-        C.ayuda(f"Una línea por valor de {nombres[1]}.")   # PAT 134: ayuda «?»
+        C.ayuda(f"Una línea por valor de {nombres[1]}.")
     st.caption(f"{res['evaluaciones']} puntos evaluados.")
-    C.ayuda(f"Grilla de {n} puntos por variable"   # PAT 134
+    C.ayuda(f"Grilla de {n} puntos por variable"
             + (" y refinamiento por sección dorada alrededor del mejor punto." if len(nombres) == 1 else ".")
             + " El óptimo es de la grilla y del modelo; antes de llevarlo al diseño revise que la planta siga siendo factible.")

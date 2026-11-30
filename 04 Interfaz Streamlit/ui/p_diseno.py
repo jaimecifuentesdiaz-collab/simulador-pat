@@ -1,22 +1,23 @@
-"""Pestaña Diseño: simulador de planta interactivo (PAT 128).
+# Título: Pestaña Diseño
+"""Pestaña Diseño: simulador de planta interactivo.
 
 El lienzo (ui/lienzo.py y ui/componentes/lienzo_planta/index.html) funciona como el «Diseño libre» del simulador del
-profesor (Scorm_pellet_profesor.html): se arrastran equipos del catálogo, se mueven, se conectan arrastrando de puerto
+profesor: se arrastran equipos del catálogo, se mueven, se conectan arrastrando de puerto
 a puerto y se editan repartos y capacidades con recálculo inmediato. Cada acción llega como evento y la aplica
 pat_sim.motor.lienzo.aplicar_evento; la pestaña corre dentro de un fragmento, así que solo ella se vuelve a ejecutar.
-Debajo quedan, a todo el ancho, la tabla de corrientes y los catálogos. PAT 140 (16-11-2026): se eliminaron el formulario
+Debajo quedan, a todo el ancho, la tabla de corrientes y los catálogos. (16-11-2026): se eliminaron el formulario
 «Todos los parámetros de un equipo», el diagrama ISO 10628 de esta pantalla y la tabla «Balance por equipo y capacidad efectiva»;
 todos los parámetros (también las etiquetas de texto) se editan en el cuadro «Propiedades» del lienzo, la posición se cambia
 arrastrando el equipo y la utilización se ve por colores en el lienzo.
-PAT 133: deshacer, rehacer y duplicar. Cada evento que cambia la planta apila el estado anterior en un historial con tope
+deshacer, rehacer y duplicar. Cada evento que cambia la planta apila el estado anterior en un historial con tope
 (pat_sim.motor.lienzo.Historial, en st.session_state.lienzo_historial); el lienzo envía «deshacer», «rehacer» y «duplicar».
-PAT 134: el catálogo suma «Instrumentación ISA-5.1 y ISA-5.4»: burbujas, elementos primarios y finales y elementos de lazo que
+el catálogo suma «Instrumentación ISA-5.1 y ISA-5.4»: burbujas, elementos primarios y finales y elementos de lazo que
 se sueltan en el lienzo, se editan en Propiedades y se unen con líneas de señal (pat_sim.motor.instrumentacion). Un parámetro
 escrito fuera de rango vuelve con el aviso «Mínimo …» y el campo muestra el valor que usó el motor.
-PAT 135: la planta lleva la tabla de precedencia del mantenedor (pl.precedencia): el lienzo rechaza las conexiones que se
+la planta lleva la tabla de precedencia del mantenedor (pl.precedencia): el lienzo rechaza las conexiones que se
 saltan etapas del proceso, con un mensaje que nombra las que faltan, y la misma regla rige «Secuencia sugerida» y «Diagnóstico».
 El catálogo del lienzo deja solo «Todos los equipos (ISO 10628)» e «Instrumentación ISA-5.1 y ISA-5.4».
-PAT 136 (T22, comentarios del profesor Torres del 13-11-2026): la pantalla parte en carta en blanco del tipo de planta de la
+la pantalla parte en carta en blanco del tipo de planta de la
 asignación o del desafío (punto 5) y trae «Armar planta automáticamente» (motor/sintesis.py, punto 6) y los ejemplos de los cuatro
 rubros; el catálogo del lienzo y el buscador de abajo ordenan los equipos por función y familia ISO 10628 (punto 7); la precedencia
 cubre las 10 plantas (punto 8); y el formulario de parámetros aplica cada cambio al instante sobre la planta única (punto 12).
@@ -27,12 +28,13 @@ from pat_sim.catalogos.registro import TIPOS, RUBROS, catalogo
 from pat_sim.motor import lienzo as LZ
 from pat_sim.motor.corrientes import TIPOS as TIPOS_CORRIENTE
 from . import comun as C
-from . import ayudas_tablas as AT   # PAT 134: «?» de cada tabla
+from . import ayudas_tablas as AT
 from . import lienzo as L
-from . import validacion as VAL     # PAT 143: validador del diseño y botón «Pista»
+from . import validacion as VAL
 
 
 def tabla_corrientes(pl) -> list[dict]:
+    """Filas de la tabla de corrientes de la planta: origen, destino, tipo, reparto y, si está resuelta, flujo, temperatura, °Brix, humedad y calor."""
     filas = []
     for c in pl.conexiones:
         s = pl.salidas.get((c.origen, c.puerto_origen)) if pl.resuelta else None
@@ -42,10 +44,10 @@ def tabla_corrientes(pl) -> list[dict]:
         if pl.resuelta:
             if pl.es_servicio(c):
                 r = pl.equipos[c.destino].resultado
-                f["q"] = (r.servicios.get(c.puerto_origen + "_kW") if r else None) or None     # vapor (tomate) o calor (secado)
+                f["q"] = (r.servicios.get(c.puerto_origen + "_kW") if r else None) or None
             elif s is not None:
                 s = s.fraccion(c.reparto / 100)
-                if s.tipo in ("biomasa",) or (s.tipo == "subproducto" and s.fase == "solido"):   # biomasa: humedad en base húmeda
+                if s.tipo in ("biomasa",) or (s.tipo == "subproducto" and s.fase == "solido"):
                     f.update(m=s.m, T=s.T, hum=100 * (1 - s.x) if s.m else None)
                 else:
                     f.update(m=s.m, T=s.T, brix=s.brix if s.s else None)
@@ -66,14 +68,13 @@ def _avisar(msg: str):
 
 @st.cache_data(show_spinner=False)
 def _catalogo_lienzo() -> dict:
-    # PAT 135 (capturas de Jaime): la lista desplegable queda con dos opciones, todos los equipos e instrumentación
-    # PAT 136 (T22, punto 7): más una lista por tipo de planta y una por función de proceso, y el buscador del lienzo
+    """Catálogo de equipos del lienzo ordenado por taxonomía."""
     return LZ.catalogo_taxonomia(catalogo)
 
 
 def _precedencia():
-    """PAT 135: tabla de estados y precedencia del mantenedor (con la opción «Permitir conexiones libres»).
-    PAT 136 (punto 8): más los estados y la cadena de los seis tipos de planta nuevos (motor/precedencia.tabla_plantas)."""
+    """Tabla de estados y precedencia del mantenedor (con la opción «Permitir conexiones libres»).
+    más los estados y la cadena de los seis tipos de planta nuevos (motor/precedencia.tabla_plantas)."""
     from pat_sim.motor import precedencia as PR
     try:
         from pat_sim.datos import mantenedor as MANT
@@ -86,13 +87,13 @@ def _precedencia():
         return base
 
 
-TOPE_HISTORIAL = 30          # PAT 133: pasos de deshacer que se guardan (Supuesto: suficiente para una sesión de diseño)
+TOPE_HISTORIAL = 30
 
 
 def _historial(pl) -> "LZ.Historial":
     """Historial de deshacer y rehacer de la planta actual; se reinicia cuando se carga otra planta (otro rubro o versión)."""
     ss = st.session_state
-    marca = getattr(pl, "_marca_historial", None)        # la planta lleva una marca; una planta nueva no la tiene
+    marca = getattr(pl, "_marca_historial", None)
     if ss.get("lienzo_historial") is None or marca is None or marca != ss.get("lienzo_historial_marca"):
         marca = ss["lienzo_historial_marca"] = int(ss.get("lienzo_historial_marca") or 0) + 1
         pl._marca_historial = marca
@@ -110,30 +111,32 @@ def _procesar_eventos(pl):
     recalcular = False
     hist = _historial(pl)
     msgs = ss.setdefault("lienzo_mensajes", [])
-    for ev in evs:                                   # sin llamadas a Streamlit en el ciclo: no se interrumpe a medias
+    for ev in evs:
         r = _guardar(pl) if ev.get("evento") == "guardar" else LZ.aplicar_con_historial(pl, ev, hist, TIPOS)
-        if ev.get("evento") == "agregar" and r.get("ok") and r.get("id") in pl.equipos:   # PAT 135: parámetros por defecto del mantenedor
+        if ev.get("evento") == "agregar" and r.get("ok") and r.get("id") in pl.equipos:
             try:
                 from pat_sim.datos import mantenedor as MANT
                 MANT.aplicar_defectos(pl.equipos[r["id"]], C.obtener_bd())
-            except Exception:
-                pass                                     # sin base queda el valor del catálogo
+            except Exception as ex:
+                # El equipo ya está agregado: se avisa que quedó con los valores del código y no con los del docente.
+                msgs.append(dict(seq=int(ev["seq"]), tipo="aviso", id=r["id"], sel=None,
+                                 texto=f"El equipo {r['id']} se agregó sin los valores por defecto del docente ({type(ex).__name__})."))
         ss.lienzo_seq = int(ev["seq"])
         recalcular = recalcular or r["recalcular"]
         if r.get("mensaje"):
             msgs.append(dict(seq=int(ev["seq"]), texto=r["mensaje"], tipo=r.get("tipo") or ("ok" if r["ok"] else "error"), id=r.get("id"),
-                             sel=r.get("sel")))          # PAT 134: «aviso» de rango y selección de un instrumento
-        if ev.get("evento") == "conectar" and not r.get("ok") and r.get("mensaje"):   # PAT 136: aviso claro también bajo el lienzo
+                             sel=r.get("sel")))
+        if ev.get("evento") == "conectar" and not r.get("ok") and r.get("mensaje"):
             from pat_sim.motor import precedencia as PR
             ss.aviso_conexion = PR.mensaje_claro(r["mensaje"]) if ("necesita" in r["mensaje"] or "no acepta" in r["mensaje"]) \
                 else "No se conectó. " + r["mensaje"]
     del msgs[:-6]
-    C.marcar_cambio()                               # PAT 136 (punto 12): la planta única cambió; las demás pantallas se recalculan
+    C.marcar_cambio()
     return recalcular
 
 
 def _guardar(pl) -> dict:
-    """Botón «Guardar» del lienzo: lo mismo que «Guardar proyecto» de la barra lateral (PAT 138, ui/proyectos.py): guarda en el
+    """Botón «Guardar» del lienzo: lo mismo que «Guardar proyecto» de la barra lateral: guarda en el
     proyecto abierto o crea uno nuevo con el nombre automático."""
     from . import proyectos as PRY
     r = PRY.guardar(nota="Guardado desde el lienzo de Planta ficticia")
@@ -148,6 +151,7 @@ def _resolver(pl):
 
 
 def _kpis_recuperacion(pl) -> dict:
+    """Indicadores de recuperación de calor para el lienzo (cascada, cobertura y sumidero); diccionario vacío si la planta no está resuelta o no se puede resumir."""
     if not pl.resuelta:
         return {}
     try:
@@ -162,25 +166,26 @@ def _kpis_recuperacion(pl) -> dict:
 
 @st.fragment
 def mostrar():
+    """Dibuja la pestaña Diseño: lienzo para armar la planta ficticia, con sus ayudas, eventos y tabla de corrientes."""
     pl = C.planta(); ss = st.session_state
     st.subheader("Planta ficticia: diseño de la planta")
     if ss.get("aviso_diseno"):
         st.success(ss.pop("aviso_diseno"))
-    pl = _seguir_asignacion(pl)          # PAT 136: la carta en blanco sigue a la asignación o al desafío
-    _partida(pl)                         # PAT 136: carta en blanco, planta automática y ejemplos
-    pl.precedencia = _precedencia()      # PAT 135: el motor la toma como atributo de la planta
-    pl.conexion_libre = True             # PAT 143: conexión libre; el validador marca lo que no corresponde
-    with C.cargando(C.TXT_RECALCULANDO):     # PAT 140: círculo que gira con el motivo si el cálculo se demora
+    pl = _seguir_asignacion(pl)
+    _partida(pl)
+    pl.precedencia = _precedencia()
+    pl.conexion_libre = True
+    with C.cargando(C.TXT_RECALCULANDO):
         _procesar_eventos(pl)
         if ss.get("aviso_conexion"):
             st.warning(ss.pop("aviso_conexion"))
-        sol, motivo = _resolver(pl)          # 1 ms con la planta basada en Agrozzi: se resuelve en cada ejecución
-        res = VAL.revisar("ficticia", motivo=motivo, precedencia=pl.precedencia)     # PAT 143
+        sol, motivo = _resolver(pl)
+        res = VAL.revisar("ficticia", motivo=motivo, precedencia=pl.precedencia)
         datos = LZ.datos_lienzo(pl, sol, motivo, _catalogo_lienzo(), int(ss.get("lienzo_seq", 0)), ss.get("lienzo_mensajes", []),
                                 _kpis_recuperacion(pl), _historial(pl).resumen(), libre=True, validacion=res)
-    VAL.panel("ficticia", res)           # PAT 143: advertencia que no deja avanzar y botón «Pista», sobre el lienzo
+    VAL.panel("ficticia", res)
     L.lienzo(datos)
-    C.ayuda("- Arrastre equipos desde el catálogo al lienzo; conéctelos arrastrando desde un puerto de salida "   # PAT 134: ayuda «?»
+    C.ayuda("- Arrastre equipos desde el catálogo al lienzo; conéctelos arrastrando desde un puerto de salida "
             "(círculo a la derecha del equipo) hasta uno de entrada (a la izquierda); haga clic en un equipo o en una línea para "
             "editar sus propiedades, que se recalculan al instante.\n"
             "- Ctrl+Z deshace, Ctrl+Y o Ctrl+Mayús+Z rehace, Ctrl+C y Ctrl+V "
@@ -194,28 +199,29 @@ def mostrar():
             "sobre el equipo, escriba sus letras en Propiedades y únalo arrastrando desde su punto azul hasta un equipo, una corriente "
             "u otro instrumento; el tipo de señal se elige arriba del lienzo (ISA-5.1, tutorial de Carballo y Romero, 2011: Tablas 4, "
             "15 y 17; diagrama de lazo con la estructura de ISA-5.4).")
-    _cadena(pl)                     # PAT 136: precedencia de estados del tipo de planta
-    _tablas(pl, res)                # tablas a todo el ancho, debajo del lienzo
-    _taxonomia(pl)                  # PAT 136: catálogo por función y familia con buscador
+    _cadena(pl)
+    _tablas(pl, res)
+    _taxonomia(pl)
     _informe_sintesis(pl)
-    VAL.redibujar_si_cambio("ficticia")    # PAT 143: la franja del proceso se pone al día si cambió el bloqueo
+    VAL.redibujar_si_cambio("ficticia")
 
 
 def _tablas(pl, res=None):
+    """Muestra la tabla de corrientes y los avisos de la planta si está resuelta; si no, indica que la tabla aparece cuando la planta se pueda calcular."""
     if pl.resuelta:
-        AT.tabla("dis_corrientes", "Tabla de corrientes", 4)   # PAT 134: «?» de la tabla
+        AT.tabla("dis_corrientes", "Tabla de corrientes", 4)
         C.mostrar_tabla(tabla_corrientes(pl), COLS_CORRIENTES)
         if pl.avisos:
             for av in pl.avisos:
                 st.warning(av)
-    elif res and res.get("errores"):                          # PAT 143: el motivo ya está en la advertencia sobre el lienzo
+    elif res and res.get("errores"):
         st.caption("La tabla de corrientes aparece cuando la planta se pueda calcular.")
     else:
         C.exigir_resuelta()
 
 
-# ---------------------------------------------------------------- PAT 136 (T22): carta en blanco, planta automática y ejemplos
 def _tipos_planta():
+    """Módulo de plantas genéricas del catálogo, importado al llamarla."""
     from pat_sim.catalogos import plantas_genericas as PG
     return PG
 
@@ -227,8 +233,8 @@ def _seguir_asignacion(pl):
     if not SI.es_carta_en_blanco(pl):
         return pl
     t, _de = C.tipo_planta_sesion()
-    tom = C.tomate_sesion() if t == "tomate" else None          # PAT 138: también si cambió el tipo de planta de tomate del desafío
-    aga = SI.agar_de_desafio(st.session_state.get("desafio")) if t == "agar" else None   # PAT 144 a: y la planta de agar del desafío
+    tom = C.tomate_sesion() if t == "tomate" else None
+    aga = SI.agar_de_desafio(st.session_state.get("desafio")) if t == "agar" else None
     if SI.tipo_de(pl) != t or (tom and SI.variante_de(pl) != tom[0]) or (aga and SI.variante_agar_de(pl) != aga[0]):
         C.fijar_planta(C.planta_inicial(t))
         return C.planta()
@@ -259,9 +265,8 @@ def _partida(pl):
         tipo = a.selectbox("Tipo de planta", ids, index=ids.index(t_pl) if t_pl in ids else 0,
                            format_func=lambda k: PG.PLANTAS[k]["nombre"], key="dis_tipo_planta",
                            help="Por omisión, el de su asignación (pantalla Docente) o el del desafío en curso.")
-        # PAT 138: con un desafío de tomate (pantalla Desafío), la llegada de tomate de su tipo de planta y su distribución
         tom = C.tomate_sesion() if tipo == "tomate" else None
-        aga = SI.agar_de_desafio(ss.get("desafio")) if tipo == "agar" else None      # PAT 144 a: llegada de alga seca del desafío
+        aga = SI.agar_de_desafio(ss.get("desafio")) if tipo == "agar" else None
         LLEGADA = DM.PERFIL_AGAR if aga else DM.PERFIL_TOMATE
         lleg = tom or aga
         dems = ([LLEGADA] if lleg else []) + list(PG.IDS_DEMANDAS)
@@ -269,6 +274,7 @@ def _partida(pl):
             ss.pop("dis_demanda", None)
 
         def _nom_dem(k):
+            """Nombre legible de una demanda: para la llegada del desafío de agar o de tomate incluye su distribución y variante; en otro caso, el del catálogo."""
             if k == LLEGADA and aga:
                 from pat_sim.catalogos import plantas_agar as PAG
                 return f"Llegada {DM.nombre_distribucion(aga[1], 'agar').lower()} del desafío ({PAG.variante(aga[0])['nombre']})"
@@ -290,7 +296,7 @@ def _partida(pl):
             st.caption(f"Compatibilidad: {PG.NIVELES[n_]}. {j_}")
         dem_arg, var_arg = dem, None
         if dem == LLEGADA and lleg:
-            dem_arg = ss.get("desafio"); var_arg = lleg[0]     # la serie del desafío (motor/sintesis.leer_demanda la lee)
+            dem_arg = ss.get("desafio"); var_arg = lleg[0]
         c, d, e = st.columns(3)
         crit = c.selectbox("Capacidad de diseño", ["percentil", "pico", "media"], key="dis_criterio",
                            format_func=lambda k: {"percentil": "Percentil 95 de la serie", "pico": "Pico de la serie", "media": "Media de la serie"}[k])
@@ -326,6 +332,7 @@ def _partida(pl):
 
 
 def _catalogo_comercial():
+    """Catálogo comercial de equipos leído de la base de datos; None si no se puede leer."""
     try:
         from pat_sim.datos import mantenedor as MANT
         return MANT.catalogo_comercial(C.obtener_bd())
@@ -339,7 +346,6 @@ def _cadena(pl):
     t = PR.regla(pl)
     if t is None:
         return
-    # PAT 143: con la conexión libre, las conexiones fuera de orden quedan en la advertencia del validador (sobre el lienzo)
     with st.expander("Precedencia de estados del material", expanded=False):
         st.caption(C.esc("Orden del proceso: " + t.cadena(pl.rubro) + ". Una conexión de producto es correcta si el estado que entrega "
                          "el equipo de origen es el que necesita el de destino; las etapas opcionales se pueden saltar."))

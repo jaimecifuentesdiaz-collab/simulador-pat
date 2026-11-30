@@ -1,4 +1,5 @@
-"""Datos de placa y mediciones de la planta (PAT 133, mejora 19).
+# Título: Datos de placa y mediciones de la planta
+"""Datos de placa y mediciones de la planta.
 
 Sin visita a la planta, los parámetros de los equipos vienen de la DIA, del fabricante, de la literatura o son supuestos.
 Este módulo entrega una plantilla CSV en formato chileno (separador punto y coma, coma decimal, fecha dd-mm-aaaa) con los
@@ -18,7 +19,6 @@ CLAVE_GLOBAL = "datos_medidos"
 COLUMNAS = ("equipo", "parametro", "valor", "unidad", "fuente", "fecha", "referencia")
 OBLIGATORIAS = ("equipo", "parametro", "valor", "unidad", "fuente", "fecha")
 
-# Conversiones de unidad aceptadas: (unidad del archivo, unidad del parámetro) -> factor que multiplica el valor del archivo
 CONVERSIONES = {
     ("%", "kg/kg"): 0.01, ("%", "—"): 0.01, ("kg/h", "t/h"): 0.001, ("t/d", "t/h"): 1 / 24,
     ("kj/kg", "mj/kg"): 0.001, ("kwh/kg", "mj/kg"): 3.6, ("kg", "t"): 0.001, ("j/kg·k", "kj/kg·k"): 0.001,
@@ -28,6 +28,7 @@ SINONIMOS = {"ºc": "°c", "c": "°c", "grados c": "°c", "-": "—", "": "—",
 
 
 def norm_unidad(u: str | None) -> str:
+    """Normaliza el texto de una unidad (minúsculas, sin espacios en los bordes, símbolo de grado unificado) y aplica la tabla de sinónimos."""
     u = (u or "").strip().lower().replace("º", "°")
     return SINONIMOS.get(u, u)
 
@@ -43,7 +44,7 @@ def numero_cl(texto) -> float:
     if "," in t:
         t = t.replace(".", "").replace(",", ".")
     elif t.count(".") > 1 or (t.count(".") == 1 and re.fullmatch(r"[-+]?[1-9]\d{0,2}\.\d{3}", t)):
-        t = t.replace(".", "")          # formato chileno: 12.500 es doce mil quinientos (0.125 y 1.5 siguen siendo decimales)
+        t = t.replace(".", "")
     try:
         v = float(t)
     except ValueError:
@@ -63,6 +64,7 @@ def texto_cl(v) -> str:
 
 
 def fecha_cl(texto) -> date:
+    """Convierte un texto en fecha aceptando los formatos dd-mm-aaaa, dd/mm/aaaa y aaaa-mm-dd; levanta ValueError si ninguno calza."""
     t = str(texto or "").strip()
     for f in ("%d-%m-%Y", "%d/%m/%Y", "%Y-%m-%d"):
         try:
@@ -73,14 +75,15 @@ def fecha_cl(texto) -> date:
 
 
 def es_numerico(p) -> bool:
+    """Indica si el valor del parámetro p es numérico (excluye booleanos) o si es None en un parámetro opcional."""
     return (isinstance(p.valor, (int, float)) and not isinstance(p.valor, bool)) or (p.valor is None and p.clave in OPCIONALES)
 
 
 def ajustados_por_especificacion(pl) -> set:
+    """Conjunto de pares (equipo, parámetro) de la planta que ya fueron ajustados por una especificación."""
     return {(e.equipo_var, e.param) for e in pl.especs}
 
 
-# ------------------------------------------------------------------------------------------------ plantilla
 def plantilla_csv(pl) -> str:
     """Plantilla con una fila por parámetro numérico de cada equipo. La columna valor va vacía: se llena solo lo medido;
     las filas sin valor se ignoran. La columna referencia (nombre, valor actual y categoría) es solo para orientarse."""
@@ -95,7 +98,7 @@ def plantilla_csv(pl) -> str:
             if p.minimo is not None or p.maximo is not None:
                 ref += f"; rango {texto_cl(p.minimo) or '−∞'} a {texto_cl(p.maximo) or '∞'}"
             w.writerow([e.id, p.clave, "", p.unidad or "—", "", "", ref])
-    return "﻿" + buf.getvalue()          # con BOM, para que Excel en Windows lea bien los acentos
+    return "﻿" + buf.getvalue()
 
 
 def leer_csv(texto: str | bytes) -> list[dict]:
@@ -118,7 +121,6 @@ def leer_csv(texto: str | bytes) -> list[dict]:
     return [dict({k: (v or "").strip() for k, v in f.items() if k}, n=i) for i, f in enumerate(rd, start=2)]
 
 
-# ------------------------------------------------------------------------------------------------ aplicar
 def _validar(pl, f: dict, hoy: date, fijos: set):
     """Devuelve (equipo, parámetro, valor convertido, fecha, nota) o lanza ValueError con el motivo del rechazo."""
     eq = pl.equipos.get(f.get("equipo", ""))
@@ -186,7 +188,7 @@ def aplicar_datos(pl, filas: list[dict], hoy: date | None = None, resolver: bool
     if cambios and resolver:
         try:
             pl.resolver(); out["resuelta"] = True
-        except Exception as e:          # la planta no resuelve con los datos nuevos: se deshace todo
+        except Exception as e:
             for p, v, c, fu, j in respaldo:
                 p.valor, p.categoria, p.fuente, p.justificacion = v, c, fu, j
             try:
@@ -207,6 +209,7 @@ def aplicar_datos(pl, filas: list[dict], hoy: date | None = None, resolver: bool
 
 
 def aplicar_csv(pl, texto, hoy: date | None = None, resolver: bool = True) -> dict:
+    """Lee el texto CSV y aplica sus datos a la planta pl con aplicar_datos, en la fecha hoy y resolviéndola o no según resolver; devuelve su resultado."""
     return aplicar_datos(pl, leer_csv(texto), hoy=hoy, resolver=resolver)
 
 

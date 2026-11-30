@@ -1,4 +1,5 @@
-"""Pantalla Demanda (PAT 136, tarea T21): las dos lógicas de demanda del punto 4 de los comentarios del profesor Torres
+# Título: Pantalla Demanda
+"""Pantalla Demanda: las dos lógicas de demanda del punto 4 de los comentarios del profesor Torres
 (13-11-2026) y el catálogo de 10 perfiles de motor/demanda.py.
 
 - Oferta agrícola (tomate, fruta): balance cosechado = procesado + perdido, capacidad de recepción necesaria (pico,
@@ -7,9 +8,9 @@
   errores MAD, MAPE y señal de rastreo, estrategias de capacidad (adelantarse, seguir y rezagarse) y plan agregado
   (nivelación contra persecución).
 - Mixta: cosecha estacional, venta todo el año e inventario de producto.
-- PAT 138: «Tomate: distribución de llegada», los 10 tipos de planta de tomate (catalogos/plantas_tomate.py) con las 10
+-: «Tomate: distribución de llegada», los 10 tipos de planta de tomate (catalogos/plantas_tomate.py) con las 10
   distribuciones de la llegada diaria de tomate (motor/demanda.DISTRIBUCIONES), con el mismo balance de la oferta agrícola.
-  PAT 139 (14-11): los 10 modelos de planta (por °Brix y proceso) × los 3 tamaños (chica, mediana y grande) × las 10 distribuciones.
+  los 10 modelos de planta (por °Brix y proceso) × los 3 tamaños (chica, mediana y grande) × las 10 distribuciones.
 El botón «Llevar la serie al desafío» deja la demanda en st.session_state["desafio"], la misma clave que llena la pantalla
 Desafío (ui/p_desafio.py) y que leen Riesgo económico y Selección de equipos. Claves de widgets con prefijo «dem_».
 """
@@ -61,18 +62,21 @@ def _parametros(pid: str) -> dict:
 
 
 def _df(cols: dict, indice: list):
+    """Tabla de datos con las series dadas, indexada por período desde 1."""
     import pandas as pd
     return pd.DataFrame(cols, index=pd.Index(list(range(1, len(indice) + 1)), name="Período"))
 
 
 def _linea(cols: dict, n: int, x_label: str, y_label: str):
+    """Dibuja un gráfico de líneas con las series dadas; si falta pandas, lo omite con un aviso."""
     try:
         st.line_chart(_df(cols, list(range(n))), x_label=x_label, y_label=y_label)
-    except ImportError:                          # sin pandas: la tabla resumida queda abajo
+    except ImportError:
         st.caption("No está pandas: se omite el gráfico.")
 
 
 def _barras(res: dict):
+    """Dibuja la serie de demanda como barras por período; si el gráfico no está disponible, muestra una tabla."""
     filas = [{"Período": e, "Orden": i, "Demanda": v} for i, (e, v) in enumerate(zip(res["etiquetas"], res["serie"]))]
     spec = {"mark": {"type": "bar", "color": "#1b7a5a", "tooltip": True},
             "encoding": {"x": {"field": "Período", "type": "ordinal", "sort": None, "title": res["periodo"].capitalize(),
@@ -80,13 +84,14 @@ def _barras(res: dict):
                          "y": {"field": "Demanda", "type": "quantitative", "title": f"Demanda ({res['unidad']} por {res['periodo']})"}},
             "height": 280}
     try:
-        from .p_desafio import grafico_barras      # PAT 139: el navegador no redibujaba el gráfico al cambiar la serie (ver allí)
+        from .p_desafio import grafico_barras
         grafico_barras(filas, spec, "dem_barras")
     except ImportError:
         C.mostrar_tabla(filas, [("Período", "Período", "txt", 0), ("Demanda", f"Demanda ({res['unidad']})", "num", 1)])
 
 
 def _estadisticas(res: dict):
+    """Tabla de estadísticas de la demanda: total, media, máximo con su período, percentil 95, mínimo y coeficiente de variación."""
     e = res["estadisticas"]; u = res["unidad"]; per = res["periodo"]
     i = e["i_max"]
     C.mostrar_tabla([dict(c="Total", v=e["total"], u=u), dict(c=f"Media por {per}", v=e["media"], u=u),
@@ -96,9 +101,8 @@ def _estadisticas(res: dict):
                     [("c", "Demanda", "txt", 0), ("v", "Valor", "num", 1), ("u", "Unidad", "txt", 0)])
 
 
-# ------------------------------------------------------------------ oferta agrícola
 def _agricola(res: dict, pid: str | None, params: dict, regenerar=None):
-    """regenerar(capacidad_t_h) -> extra de la serie con esa capacidad (PAT 138: la llegada de tomate); None usa el perfil pid."""
+    """Regenerar(capacidad_t_h) -> extra de la serie con esa capacidad; None usa el perfil pid."""
     x = res["extra"]; b = x["balance"]; cap = x["capacidad"]
     st.markdown("##### Balance de la temporada")
     a, c, d = st.columns(3)
@@ -124,8 +128,8 @@ def _agricola(res: dict, pid: str | None, params: dict, regenerar=None):
     C.mostrar_tabla(filas, [("c", "Caso", "txt", 0), ("k", "Capacidad (t/h)", "num", 1), ("p", "Pérdida", "pct", 2), ("u", "Utilización", "pct", 1)])
 
 
-# ------------------------------------------------------------------ mixta
 def _mixta(res: dict):
+    """Muestra el resultado del perfil mixto: producción, venta e inventario por mes, y una tabla de materia prima e inventario."""
     x = res["extra"]
     _linea({"Producción (t)": res["serie"], "Venta del mercado (t)": x["demanda_mercado"], "Inventario al cierre (t)": x["inventario"]},
            len(res["serie"]), "Mes (el año parte con la cosecha)", "t de producto")
@@ -136,8 +140,8 @@ def _mixta(res: dict):
                     [("c", "Concepto", "txt", 0), ("v", "t", "num", 1)])
 
 
-# ------------------------------------------------------------------ mercado: pronóstico
 def _pronostico(res: dict) -> dict | None:
+    """Muestra el pronóstico con el método elegido entre los válidos para la serie, con sus errores; devuelve el resultado o None si no hay qué pronosticar."""
     serie = res["serie"]; m = int(res["extra"].get("m") or 12)
     st.markdown("##### Pronóstico")
     if sum(serie) <= 0:
@@ -147,7 +151,7 @@ def _pronostico(res: dict) -> dict | None:
     if not validos:
         st.info("La serie es muy corta para pronosticar.")
         return None
-    if st.session_state.get("dem_metodo") not in validos:     # PAT 136: el método elegido no sirve para este perfil
+    if st.session_state.get("dem_metodo") not in validos:
         st.session_state.pop("dem_metodo", None)
     defecto = res["extra"].get("metodo") if res["extra"].get("metodo") in validos else validos[0]
     a, b, c = st.columns(3)
@@ -188,8 +192,8 @@ def _pronostico(res: dict) -> dict | None:
     return r
 
 
-# ------------------------------------------------------------------ mercado: capacidad y plan agregado
 def _capacidad(serie: list, unidad: str, periodo: str):
+    """Compara estrategias de capacidad frente a la serie, según capacidad inicial, bloque de expansión, adelanto y costos, y señala la de menor costo."""
     st.markdown("##### Estrategias de capacidad")
     mx = max(serie) if serie else 0.0
     a, b, c = st.columns(3)
@@ -218,6 +222,7 @@ def _capacidad(serie: list, unidad: str, periodo: str):
 
 
 def _plan(serie: list, unidad: str, periodo: str):
+    """Compara planes agregados con inventario según los costos de mantener, cambiar la tasa y faltante, y señala el de menor costo."""
     st.markdown("##### Plan agregado con inventario")
     a, b, c, d = st.columns(4)
     i0 = a.number_input(f"Inventario inicial ({unidad})", min_value=0.0, value=0.0, key="dem_inv0")
@@ -242,8 +247,8 @@ def _plan(serie: list, unidad: str, periodo: str):
                      "persecución no guarda inventario pero cambia la tasa en cada período."))
 
 
-# ------------------------------------------------------------------ llevar al desafío
 def _rubro_planta() -> str:
+    """Rubro de la planta vigente, o «todos» si no tiene uno válido."""
     try:
         r = C.planta().rubro
     except Exception:
@@ -252,6 +257,7 @@ def _rubro_planta() -> str:
 
 
 def _llevar(res: dict, pron: dict | None):
+    """Ofrece llevar al desafío la serie del perfil o el pronóstico elegido, reemplazando la demanda del desafío en curso."""
     ss = st.session_state
     st.markdown("##### Llevar la serie al desafío")
     opciones = ["serie"] + (["pronostico"] if pron and pron.get("pronostico") else [])
@@ -278,24 +284,25 @@ def _llevar(res: dict, pron: dict | None):
 
 
 def _supuestos(res: dict):
+    """Muestra en un cuadro desplegable la tabla de parámetros del perfil con su valor, unidad y fuente."""
     with st.expander("Parámetros y fuentes del perfil"):
         C.mostrar_tabla([dict(n=s["nombre"], v=C.fmt(s["valor"], 4).rstrip("0").rstrip(",") if isinstance(s["valor"], float) else str(s["valor"]),
                               u=s["unidad"], f=s["fuente"]) for s in res["supuestos"]],
                         [("n", "Parámetro", "txt", 0), ("v", "Valor", "cen", 0), ("u", "Unidad", "txt", 0), ("f", "Fuente", "txt", 0)])
 
 
-# ------------------------------------------------------------------ PAT 138: tomate, distribución de la llegada
 def _tomate():
+    """Dibuja la demanda de tomate: elige modelo, tamaño y distribución de llegada, muestra la serie de llegada y ofrece llevarla al desafío."""
     from pat_sim.catalogos import plantas_tomate as PT
     ss = st.session_state
     from .p_desafio import cursiva, cursiva_plana
     ids = list(PT.IDS_MODELOS); tams = list(PT.IDS_TAMANOS); dists = list(M.IDS_DISTRIBUCIONES)
-    ss.pop("dem_tom_variante", None)                      # PAT 139 (14-11): la lista vieja de 10 tipos de planta ya no existe
+    ss.pop("dem_tom_variante", None)
     for k, ops in (("dem_tom_modelo", ids), ("dem_tom_tamano", tams), ("dem_tom_dist", dists)):
         if ss.get(k) is not None and ss.get(k) not in ops:
             ss.pop(k, None)
     t = C.tomate_sesion() or (PT.BASE, M.DISTRIBUCION_DEFECTO)
-    try:                                                  # el desafío puede traer una id vieja de PAT 138 o la compuesta «modelo|tamano»
+    try:
         m0, t0 = PT.separar_id(t[0])
     except KeyError:
         m0, t0 = PT.MODELO_BASE, PT.TAMANO_BASE
@@ -306,7 +313,7 @@ def _tomate():
                     key="dem_tom_dist")
     tam = b.radio("Tamaño de la demanda", tams, index=tams.index(t0), format_func=lambda k: PT.TAMANOS[k]["nombre"],
                   key="dem_tom_tamano", horizontal=True)
-    v = PT.id_compuesta(m, tam)                           # PAT 139 (14-11): modelo × tamaño; la serie usa la id compuesta
+    v = PT.id_compuesta(m, tam)
     P = M.DISTRIBUCIONES[d]
     st.markdown(cursiva(C.esc(f"**Lógica:** {LOGICA['agricola']}. **{P['nombre']}** ({P['forma']}). {P['explicacion']}")))
     cambios = {}
@@ -334,8 +341,6 @@ def _tomate():
     st.markdown("##### Serie de llegada de tomate")
     _barras(res)
     _estadisticas(res)
-    # PAT 140: sin la línea «Pico, percentil 95 y media en t/h»: esas cifras están en la tabla de capacidad de recepción de abajo
-    # y las horas por día y los días, en la tabla de parámetros y fuentes
     _agricola(res, None, {}, lambda k: M.llegada_tomate(v, d, semilla, cambios, cv, k, perdida_1pct=False)["extra"])
     st.markdown("##### Llevar la serie al desafío")
     if st.button("Llevar la serie al desafío", type="primary", key="dem_llevar", width="stretch",
@@ -347,6 +352,7 @@ def _tomate():
 
 
 def mostrar():
+    """Dibuja la pestaña Demanda: elige entre perfiles de demanda y llegada de tomate; para un perfil muestra su serie, estadísticas, pronóstico, capacidad y plan agregado."""
     st.subheader("Demanda")
     C.ayuda(AYUDA, "Perfiles de demanda: oferta agrícola y mercado")
     origen = st.radio("Origen de la demanda", ["perfiles", "tomate"], horizontal=True, key="dem_origen",

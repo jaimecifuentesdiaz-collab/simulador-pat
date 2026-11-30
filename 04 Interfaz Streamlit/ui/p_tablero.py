@@ -1,6 +1,7 @@
-"""Pestaña Tableros (PAT 134): tableros como los de FlexSim con gráficos elegibles de Operación, Temporada, Dinámica y Línea.
+# Título: Pestaña Tableros
+"""Pestaña Tableros: tableros como los de FlexSim con gráficos elegibles de Operación, Temporada, Dinámica y Línea.
 
-PAT 134 (04-11-2026, pedido de Jaime): la forma de armar tableros pasa a ser como la biblioteca de FlexSim.
+La forma de armar tableros pasa a ser como la biblioteca de FlexSim.
 - Arriba, los tableros como fichas con su nombre; «Tablero nuevo» (con plantilla: vacío, Resumen de planta, Cuellos de botella,
   Temporada o Línea) y «Opciones del tablero» (renombrar, duplicar, cambiar por una plantilla y quitar) en ventanas emergentes.
 - «Biblioteca de gráficos»: pestañas por categoría con tarjetas en grilla, cada una con su miniatura (TB.miniatura_svg), nombre,
@@ -21,13 +22,12 @@ from . import comun as C
 
 N_DEMO = 9
 DISENOS = ["Una columna", "Dos columnas"]
-COLS_BIB = 4                                  # tarjetas por fila en la biblioteca
-SIN_TURNOS = "Todavía no hay turnos de Operación"   # PAT 140: comienzo del aviso de los gráficos sin turnos (motor/tablero.py)
+COLS_BIB = 4
+SIN_TURNOS = "Todavía no hay turnos de Operación"
 
 
-# ----------------------------------------------------------------------------------------------- tableros guardados
 def _tableros() -> dict:
-    """st.session_state.tableros en el formato nuevo (migra el anterior nombre -> lista de ids)."""
+    """St.session_state.tableros en el formato nuevo (migra el anterior nombre -> lista de ids)."""
     ss = st.session_state
     T = TB.normalizar_tableros(ss.get("tableros"))
     ss.tableros = T
@@ -48,6 +48,7 @@ def _ir(nombre: str, **otros):
 
 
 def _avisar(texto: str):
+    """Guarda en la sesión el texto del aviso del tablero."""
     st.session_state.tb_aviso = texto
 
 
@@ -60,7 +61,7 @@ def _cabecera(T: dict) -> str:
     with a:
         activo = st.segmented_control("Tableros guardados", list(T), key="tb_activo", required=True,
                                       help="Clic en un tablero para verlo. Cada tablero guarda sus gráficos, su orden y su diseño.")
-    if activo not in T:                            # sin selección (el sustituto de Streamlit o un nombre recién cambiado)
+    if activo not in T:
         activo = ss.get("tb_ultimo") if ss.get("tb_ultimo") in T else next(iter(T))
     ss.tb_ultimo = activo
     with b.popover("Tablero nuevo", icon=":material/add:", width="stretch"):
@@ -108,8 +109,8 @@ def _cabecera(T: dict) -> str:
     return activo
 
 
-# ----------------------------------------------------------------------------------------------- biblioteca visual
 def _tarjeta_html(i: str, esta: bool) -> str:
+    """HTML de la tarjeta de un gráfico de la biblioteca: miniatura, título, descripción, fuente de datos y marca «En el tablero» si ya está agregado."""
     marca = ('<span style="position:absolute;top:6px;right:6px;background:#1b7a5a;color:#fff;font-size:0.72rem;font-weight:600;'
              'padding:2px 8px;border-radius:999px;box-shadow:0 1px 2px rgba(0,0,0,.2)">En el tablero</span>') if esta else ""
     borde = "outline:2px solid #1b7a5a;outline-offset:-2px;" if esta else ""
@@ -143,6 +144,7 @@ def _tarjetas(ids: list, tab: dict, activo: str):
 
 
 def _biblioteca(tab: dict, activo: str):
+    """Muestra la biblioteca de gráficos del tablero activo: buscador y tarjetas por categoría para agregarlos."""
     with st.container(border=True):
         C.ayuda("Como la biblioteca de tableros de FlexSim: cada tarjeta muestra la forma del gráfico (un dibujo, sin datos), para qué "
                 "sirve y de qué pestaña saca sus datos. «Agregar» lo pone al final del tablero elegido arriba; la marca verde "
@@ -164,7 +166,6 @@ def _biblioteca(tab: dict, activo: str):
                 _tarjetas(ids, tab, activo)
 
 
-# ----------------------------------------------------------------------------------------------- datos
 def _demo(op, pl):
     """Nueve turnos de demostración sobre copias de la operación y de la planta: ss.op y ss.pl no cambian."""
     ss = st.session_state; p2 = copy.deepcopy(pl)
@@ -172,10 +173,11 @@ def _demo(op, pl):
     meta = float(ss.get("op_meta", 90.0)) / 100
     for i in range(N_DEMO):
         OP.correr_turno(o2, p2, meta, None, "preventivo" if i == N_DEMO // 2 else "ninguno")
-    ss.tb_demo = dict(rubro=pl.rubro, turnos=o2.turnos, pl=p2, version=C.version_planta())   # PAT 136
+    ss.tb_demo = dict(rubro=pl.rubro, turnos=o2.turnos, pl=p2, version=C.version_planta())
 
 
 def _extra_llegadas() -> dict:
+    """Argumentos adicionales para las llegadas de temporada: la distribución de descarga de la sesión, si existe y la función la acepta."""
     dist = (st.session_state.get("distribuciones") or {}).get("descarga_h")
     if dist and TB.acepta(TM.llegadas_temporada, "dist_descarga"):
         return dict(dist_descarga=dist)
@@ -198,7 +200,7 @@ def _contexto(pl, turnos, pl_turnos, ids: list, equipos: list | None) -> dict:
 
 
 def _linea(pl, T: dict):
-    """PAT 134: estado del resultado de la Línea y botón para simular 72 h con los valores por defecto si falta."""
+    """Estado del resultado de la Línea y botón para simular 72 h con los valores por defecto si falta."""
     ss = st.session_state
     if not any(TB.FUENTE.get(i) == "linea" for v in T.values() for i in TB.ids_tablero(v)):
         return
@@ -215,11 +217,10 @@ def _linea(pl, T: dict):
                 ss.linea_resultado = TB.simular_linea_defecto(pl, 72.0)
         except ValueError as e:
             st.error(str(e)); return
-        ss.pop("ln_firma", None)            # la pestaña Línea vuelve a simular con sus parámetros al abrirla
+        ss.pop("ln_firma", None)
         st.rerun()
 
 
-# ----------------------------------------------------------------------------------------------- dibujo
 def _acciones(w: dict, g: dict, n: int, total: int, tab: dict, activo: str, columnas: int):
     """Botones pequeños de cada gráfico: subir, bajar, ancho completo o medio y quitar."""
     i = w["id"]
@@ -242,15 +243,16 @@ def _acciones(w: dict, g: dict, n: int, total: int, tab: dict, activo: str, colu
 
 
 def _dibujar(w: dict, g: dict | None = None, n: int = 0, total: int = 1, tab: dict | None = None, activo: str = "", columnas: int = 2):
+    """Dibuja un gráfico del tablero en un recuadro, con su ayuda, sus acciones, avisos, figura y tabla."""
     with st.container(border=True):
         a, b = st.columns([2, 1], vertical_alignment="center")
         texto = TB.ayuda_grafico(w["id"]) + ("\n\n" + w["nota"] if w.get("nota") else "")
         with a:
-            C.ayuda(C.esc(texto), C.esc(w["titulo"]), 5)        # título con su «?»
+            C.ayuda(C.esc(texto), C.esc(w["titulo"]), 5)
         if tab is not None and g is not None:
             with b:
                 _acciones(w, g, n, total, tab, activo, columnas)
-        vistos = st.session_state.get("_tb_avisos_vistos")   # PAT 140: cada aviso se muestra una sola vez en el tablero
+        vistos = st.session_state.get("_tb_avisos_vistos")
         for av in w["avisos"]:
             clave = SIN_TURNOS if av.startswith(SIN_TURNOS) else av
             if vistos is not None and clave in vistos:
@@ -282,13 +284,136 @@ def _dibujar(w: dict, g: dict | None = None, n: int = 0, total: int = 1, tab: di
 
 
 def _vacio(activo: str):
+    """Avisa que el tablero activo está vacío y cómo agregar gráficos."""
     st.info(f"El tablero «{activo}» está vacío. Agregue gráficos desde la «Biblioteca de gráficos» de arriba con «Agregar», "
             "o elija una plantilla en «Opciones del tablero».", icon=":material/arrow_upward:")
 
 
+def _origen_datos(pl, op):
+    """Decide de dónde salen los turnos del tablero (Operación o demostración); devuelve (demostración, turnos, planta de los turnos, descripción del origen)."""
+    ss = st.session_state
+    demo = ss.get("tb_demo")
+    if demo and (demo.get("rubro") != pl.rubro or demo.get("version", C.version_planta()) != C.version_planta()):
+        ss.pop("tb_demo", None); demo = None
+    if op.turnos:
+        turnos, pl_turnos, origen = op.turnos, pl, f"{len(op.turnos)} turnos de la pestaña Operación"
+    elif demo:
+        turnos, pl_turnos, origen = demo["turnos"], demo["pl"], f"{len(demo['turnos'])} turnos de demostración (la Operación no cambia)"
+    else:
+        turnos, pl_turnos, origen = [], pl, None
+    return demo, turnos, pl_turnos, origen
+
+
+def _barra_origen(pl, op, demo, origen) -> bool:
+    """Muestra el origen de los datos y el botón de turnos de demostración; devuelve False si la demostración falló y hay que detener la pantalla."""
+    ss = st.session_state
+    a, b = st.columns([3, 1])
+    ss["_tb_avisos_vistos"] = set() if origen else {SIN_TURNOS}
+    if origen:
+        a.caption("Datos de Operación: " + origen + ".")
+    else:
+        a.info(f"La Operación está vacía: ejecute turnos en la pestaña Operación o simule {N_DEMO} turnos de demostración.")
+    if not op.turnos:
+        if b.button(f"Simular {N_DEMO} turnos de demostración", key="tb_demo_boton", width="stretch", type="primary" if not demo else "secondary"):
+            try:
+                _demo(op, pl)
+            except ValueError as e:
+                st.error(str(e)); return False
+            st.rerun()
+    return True
+
+
+def _selector_tablero(pl):
+    """Elige o crea el tablero activo y muestra la biblioteca de gráficos; devuelve los tableros, el activo, su contenido y sus identificadores."""
+    ss = st.session_state
+    T = _tableros()
+    activo = _cabecera(T)
+    tab = T[activo]
+    ids = TB.ids_tablero(tab)
+    if not ids:
+        ss.tb_bib_ver = True
+    elif "tb_bib_ver" not in ss:
+        ss.tb_bib_ver = False
+    ver = st.toggle("Mostrar la biblioteca de gráficos", key="tb_bib_ver",
+                    help="Se abre sola cuando el tablero está vacío y queda abierta hasta que la cierre.")
+    if ver or not ids:
+        _biblioteca(tab, activo)
+    return T, activo, tab, ids
+
+
+def _opciones_tablero(pl, T: dict, tab: dict, activo: str, turnos: list, pl_turnos):
+    """Muestra la línea y los selectores de equipos y de diseño; devuelve el número de columnas y el contexto de construcción de los gráficos."""
+    ss = st.session_state
+    _linea(pl, T)
+    ln = OP.linea(pl_turnos)
+    todos = TB.equipos_linea(pl_turnos, ln) if ln else []
+    if ss.get("tb_diseno_de") != activo or ss.get("tb_diseno") not in DISENOS:
+        ss.tb_diseno = DISENOS[tab["columnas"] - 1]; ss.tb_diseno_de = activo
+    a, b = st.columns([3, 1], vertical_alignment="bottom")
+    equipos = a.multiselect("Equipos que miran los gráficos de estado", todos, default=todos, key=f"tb_eq_{pl.rubro}",
+                            format_func=lambda k: f"{k} · {pl_turnos.equipos[k].nombre}" if k in pl_turnos.equipos else k,
+                            placeholder="Todos los equipos") or todos
+    with b:
+        diseno = st.segmented_control("Diseño", DISENOS, key="tb_diseno", required=True)
+    tab["columnas"] = 1 if diseno == DISENOS[0] else 2
+    columnas = tab["columnas"]
+    todos_ids = list(dict.fromkeys(i for v in T.values() for i in TB.ids_tablero(v)))
+    ctx = _contexto(pl, turnos, pl_turnos, todos_ids, equipos)
+    return columnas, ctx
+
+
+def _fabrica_widget(ctx: dict):
+    """Devuelve la función que construye una sola vez el gráfico de cada identificador con el contexto dado."""
+    hechos = {}
+
+    def widget(i):
+        """Construye una sola vez el gráfico del tablero con ese identificador y lo guarda; si falla, devuelve un gráfico vacío con el aviso del error."""
+        if i not in hechos:
+            try:
+                hechos[i] = TB.construir(i, ctx)
+            except Exception as e:
+                hechos[i] = TB._w(i, avisos=[f"No se pudo armar el gráfico: {e}"])
+        return hechos[i]
+    return widget
+
+
+def _grilla(tab: dict, activo: str, columnas: int, ids: list, widget) -> list:
+    """Dibuja los gráficos del tablero activo en la grilla de una o dos columnas; devuelve los gráficos construidos."""
+    if not ids:
+        _vacio(activo)
+    total = len(tab["graficos"]); pos = {g["id"]: n for n, g in enumerate(tab["graficos"])}
+    for fila in TB.filas_grilla(tab, columnas):
+        if columnas == 1 or (len(fila) == 1 and fila[0]["ancho"] == "completo"):
+            g = fila[0]
+            _dibujar(widget(g["id"]), g, pos[g["id"]], total, tab, activo, columnas)
+            continue
+        cols = st.columns(2, gap="medium")
+        for col, g in zip(cols, fila):
+            with col:
+                _dibujar(widget(g["id"]), g, pos[g["id"]], total, tab, activo, columnas)
+    ws = [widget(i) for i in ids]
+    return ws
+
+
+def _exportar(pl, T: dict, ws: list, columnas: int, widget) -> None:
+    """Exportación de los tableros (HTML y CSV) y desplegable con las reglas de los estados por equipo."""
+    C.ayuda("El HTML junta todos los tableros guardados con sus gráficos, tarjetas y tablas, como «Export All Dashboards to HTML» de FlexSim, "
+            "con el ancho de cada gráfico y el diseño del tablero elegido. El CSV usa punto y coma y coma decimal, para abrirlo en Excel.", "Exportar")
+    todos_ws = {nombre: [dict(widget(g["id"]), ancho=g["ancho"]) for g in v["graficos"]] for nombre, v in T.items()}
+    d1, d2 = st.columns(2)
+    d1.download_button("Descargar todos los tableros (HTML)", TB.exportar_html(todos_ws, f"Tableros de la planta ({pl.rubro})", columnas),
+                       file_name=f"tableros_{pl.rubro}.html", mime="text/html", key="tb_html", width="stretch")
+    d2.download_button("Descargar los datos del tablero (CSV)", TB.exportar_csv(ws).encode("utf-8-sig"), file_name=f"tablero_{pl.rubro}.csv",
+                       mime="text/csv", key="tb_csv", width="stretch", disabled=not ws)
+    with st.expander("Reglas de los estados por equipo"):
+        C.mostrar_tabla([dict(n=s.nombre, j=s.justificacion) for s in TB.REGLAS.values()], [("n", "Regla", "txt", 0), ("j", "Justificación", "txt", 0)])
+        st.caption(TB.FUENTE_OEE + ".")
+
+
 def mostrar():
+    """Dibuja la pestaña Tableros: elección o creación del tablero, biblioteca de gráficos y gráficos del tablero activo."""
     ss = st.session_state; pl = C.planta()
-    C.ayuda("Como los tableros de FlexSim: arriba elige el tablero (o crea uno nuevo, con o sin plantilla); en la biblioteca agrega "   # PAT 134
+    C.ayuda("Como los tableros de FlexSim: arriba elige el tablero (o crea uno nuevo, con o sin plantilla); en la biblioteca agrega "
             "gráficos con su tarjeta; en el tablero cada gráfico tiene botones para subir, bajar, ancho completo o medio y quitar, y "
             "su «?» explica cómo leerlo. Los estados por equipo salen de los turnos de Operación; el programa, la cola y las "
             "esperas, de la pestaña Temporada; el arranque y el secado, de la pestaña Dinámica. Cada tablero queda guardado en la "
@@ -304,90 +429,13 @@ def mostrar():
     if aviso:
         st.toast(aviso)
     op = C.operacion()
-    demo = ss.get("tb_demo")
-    if demo and (demo.get("rubro") != pl.rubro or demo.get("version", C.version_planta()) != C.version_planta()):   # PAT 136
-        ss.pop("tb_demo", None); demo = None
-    if op.turnos:
-        turnos, pl_turnos, origen = op.turnos, pl, f"{len(op.turnos)} turnos de la pestaña Operación"
-    elif demo:
-        turnos, pl_turnos, origen = demo["turnos"], demo["pl"], f"{len(demo['turnos'])} turnos de demostración (la Operación no cambia)"
-    else:
-        turnos, pl_turnos, origen = [], pl, None
-    a, b = st.columns([3, 1])
-    # PAT 140: un aviso igual en varios gráficos se muestra una vez; con la Operación vacía, el de arriba ya lo dice
-    ss["_tb_avisos_vistos"] = set() if origen else {SIN_TURNOS}
-    if origen:
-        a.caption("Datos de Operación: " + origen + ".")
-    else:
-        a.info(f"La Operación está vacía: ejecute turnos en la pestaña Operación o simule {N_DEMO} turnos de demostración.")
-    if not op.turnos:
-        if b.button(f"Simular {N_DEMO} turnos de demostración", key="tb_demo_boton", width="stretch", type="primary" if not demo else "secondary"):
-            try:
-                _demo(op, pl)
-            except ValueError as e:
-                st.error(str(e)); return
-            st.rerun()
+    demo, turnos, pl_turnos, origen = _origen_datos(pl, op)
+    if not _barra_origen(pl, op, demo, origen):
+        return
 
-    T = _tableros()
-    activo = _cabecera(T)
-    tab = T[activo]
-    ids = TB.ids_tablero(tab)
-    if not ids:                                   # tablero vacío: la biblioteca se abre y queda abierta mientras se arma
-        ss.tb_bib_ver = True
-    elif "tb_bib_ver" not in ss:
-        ss.tb_bib_ver = False
-    ver = st.toggle("Mostrar la biblioteca de gráficos", key="tb_bib_ver",
-                    help="Se abre sola cuando el tablero está vacío y queda abierta hasta que la cierre.")
-    if ver or not ids:
-        _biblioteca(tab, activo)
-    _linea(pl, T)
-    ln = OP.linea(pl_turnos)
-    todos = TB.equipos_linea(pl_turnos, ln) if ln else []
-    if ss.get("tb_diseno_de") != activo or ss.get("tb_diseno") not in DISENOS:
-        ss.tb_diseno = DISENOS[tab["columnas"] - 1]; ss.tb_diseno_de = activo
-    a, b = st.columns([3, 1], vertical_alignment="bottom")
-    equipos = a.multiselect("Equipos que miran los gráficos de estado", todos, default=todos, key=f"tb_eq_{pl.rubro}",
-                            format_func=lambda k: f"{k} · {pl_turnos.equipos[k].nombre}" if k in pl_turnos.equipos else k,
-                            placeholder="Todos los equipos") or todos
-    with b:
-        diseno = st.segmented_control("Diseño", DISENOS, key="tb_diseno", required=True)
-    tab["columnas"] = 1 if diseno == DISENOS[0] else 2
-    columnas = tab["columnas"]
-    # todos los tableros se arman con un solo contexto, para mostrar el activo y exportarlos todos
-    todos_ids = list(dict.fromkeys(i for v in T.values() for i in TB.ids_tablero(v)))
-    ctx = _contexto(pl, turnos, pl_turnos, todos_ids, equipos)
-    hechos = {}
+    T, activo, tab, ids = _selector_tablero(pl)
+    columnas, ctx = _opciones_tablero(pl, T, tab, activo, turnos, pl_turnos)
+    widget = _fabrica_widget(ctx)
+    ws = _grilla(tab, activo, columnas, ids, widget)
 
-    def widget(i):
-        if i not in hechos:
-            try:
-                hechos[i] = TB.construir(i, ctx)
-            except Exception as e:                 # un gráfico que falla no bota el tablero
-                hechos[i] = TB._w(i, avisos=[f"No se pudo armar el gráfico: {e}"])
-        return hechos[i]
-
-    if not ids:
-        _vacio(activo)
-    total = len(tab["graficos"]); pos = {g["id"]: n for n, g in enumerate(tab["graficos"])}
-    for fila in TB.filas_grilla(tab, columnas):
-        if columnas == 1 or (len(fila) == 1 and fila[0]["ancho"] == "completo"):
-            g = fila[0]
-            _dibujar(widget(g["id"]), g, pos[g["id"]], total, tab, activo, columnas)
-            continue
-        cols = st.columns(2, gap="medium")
-        for col, g in zip(cols, fila):
-            with col:
-                _dibujar(widget(g["id"]), g, pos[g["id"]], total, tab, activo, columnas)
-    ws = [widget(i) for i in ids]
-
-    C.ayuda("El HTML junta todos los tableros guardados con sus gráficos, tarjetas y tablas, como «Export All Dashboards to HTML» de FlexSim, "   # PAT 134
-            "con el ancho de cada gráfico y el diseño del tablero elegido. El CSV usa punto y coma y coma decimal, para abrirlo en Excel.", "Exportar")
-    todos_ws = {nombre: [dict(widget(g["id"]), ancho=g["ancho"]) for g in v["graficos"]] for nombre, v in T.items()}
-    d1, d2 = st.columns(2)
-    d1.download_button("Descargar todos los tableros (HTML)", TB.exportar_html(todos_ws, f"Tableros de la planta ({pl.rubro})", columnas),
-                       file_name=f"tableros_{pl.rubro}.html", mime="text/html", key="tb_html", width="stretch")
-    d2.download_button("Descargar los datos del tablero (CSV)", TB.exportar_csv(ws).encode("utf-8-sig"), file_name=f"tablero_{pl.rubro}.csv",
-                       mime="text/csv", key="tb_csv", width="stretch", disabled=not ws)
-    with st.expander("Reglas de los estados por equipo"):
-        C.mostrar_tabla([dict(n=s.nombre, j=s.justificacion) for s in TB.REGLAS.values()], [("n", "Regla", "txt", 0), ("j", "Justificación", "txt", 0)])
-        st.caption(TB.FUENTE_OEE + ".")
+    _exportar(pl, T, ws, columnas, widget)

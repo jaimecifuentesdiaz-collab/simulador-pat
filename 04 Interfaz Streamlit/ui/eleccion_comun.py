@@ -1,5 +1,5 @@
-"""Piezas comunes de la elección en vivo de la Planta real y de Equipos auxiliares (PAT 139, punto 6 de los comentarios del profesor
-Torres del 14-11-2026): estado de Tavily, pila de deshacer compartida con la Planta ficticia, eventos del lienzo, botones y tabla de
+# Título: Piezas comunes de la elección en vivo de la Planta real y de Equipos auxiliares
+"""Piezas comunes de la elección en vivo de la Planta real y de Equipos auxiliares: estado de Tavily, pila de deshacer compartida con la Planta ficticia, eventos del lienzo, botones y tabla de
 candidatos. La lógica de la elección está en el motor (pat_sim/motor/eleccion_viva.py y eleccion_auxiliares.py)."""
 from __future__ import annotations
 import streamlit as st
@@ -8,7 +8,6 @@ from . import comun as C, lienzo as LV
 COLS_CAND = [("et", "Candidato", "txt", 0), ("fab", "Fabricante", "txt", 0), ("n", "Unidades (n)", "num", 0), ("k", "Necesarias (k)", "num", 0),
              ("org", "Origen", "cen", 0), ("ci", "C_inv (US$/año)", "mm", 0), ("co", "C_op (US$/año)", "mm", 0), ("cf", "C_inef (US$/año)", "mm", 0),
              ("c", "C (US$/año)", "mm", 0), ("a", "A", "pct", 2), ("eta", "η en operación", "pct", 1), ("el", "Elegido", "cen", 0)]
-# PAT 139b (pedido de Jaime, 14-11-2026): sin marca de «mejor opción»; el estudiante ordena la lista por la columna que quiera y decide
 ORDENES = {"C": ("C, menor primero", "C", False), "C_inv": ("C_inv, menor primero", "C_inv", False),
            "C_op": ("C_op, menor primero", "C_op", False), "C_inef": ("C_inef, menor primero", "C_inef", False),
            "A": ("A, mayor primero", "A", True), "eta": ("η en operación, mayor primero", "eta_operacion", True),
@@ -40,6 +39,7 @@ def estado_tavily() -> dict:
 
 
 def mostrar_estado_tavily() -> dict:
+    """Muestra si la búsqueda en internet con Tavily está en línea o fuera de línea, con su motivo, y devuelve ese estado."""
     t = estado_tavily()
     if t["en_linea"]:
         st.success(C.esc("Tavily en línea: cada etapa busca su equipo real en internet. " + t["motivo"]).strip())
@@ -99,7 +99,7 @@ def procesar_eventos(pl, clave: str, procesar) -> list[str]:
     for ev in evs:
         try:
             r = procesar(ev) or {}
-        except Exception as e:                     # un evento malo no bota la pantalla
+        except Exception as e:
             r = dict(ok=False, mensaje=f"No se pudo aplicar «{ev.get('evento')}»: {e}")
         ss[clave + "_seq"] = int(ev["seq"])
         cambio = True
@@ -117,6 +117,44 @@ def procesar_eventos(pl, clave: str, procesar) -> list[str]:
     return [m["texto"] for m in msgs]
 
 
+def cb_elegir(mod, clave: str, c: dict) -> None:
+    """Aplica a la planta el candidato elegido con el módulo de elección mod (eleccion_viva o eleccion_auxiliares), con historial
+    para deshacer, y anota el resultado en la pestaña clave."""
+    pl = C.planta()
+    r = mod.aplicar_candidato(pl, historial(pl), c)
+    C.marcar_cambio(); anotar(clave, r)
+
+
+def cb_generar(mod, clave: str, vigentes) -> None:
+    """Elige automáticamente los equipos (o auxiliares) de la planta entre los candidatos vigentes y anota el resultado."""
+    pl = C.planta()
+    r = mod.generar_automaticamente(pl, historial(pl), vigentes)
+    C.marcar_cambio(); anotar(clave, r)
+
+
+def cb_quitar(mod, clave: str) -> None:
+    """Quita todos los equipos (o auxiliares) elegidos de la planta y anota el resultado."""
+    pl = C.planta()
+    r = mod.quitar_todo(pl, historial(pl))
+    C.marcar_cambio(); anotar(clave, r)
+
+
+def cb_elegir_select(mod, clave: str, oid: str, vigentes, descripcion: str, quitar) -> None:
+    """Aplica la elección del selector de un equipo (u objetivo) oid: si queda vacío quita lo elegido con la función quitar(planta),
+    con historial para deshacer; si no, aplica el candidato elegido entre los vigentes con el módulo mod."""
+    from pat_sim.motor import eleccion_viva as EV
+    cid = st.session_state.get(f"{clave}_viva_{oid}")
+    pl = C.planta()
+    if not cid:
+        r = EV.con_historial(pl, historial(pl), descripcion, quitar)
+        r["mensaje"] = f"{oid}: sin equipo elegido." if r["cambio"] else None
+        C.marcar_cambio(); anotar(clave, r)
+        return
+    c = mod.buscar_candidato(vigentes, cid)
+    if c is not None:
+        cb_elegir(mod, clave, c)
+
+
 def anotar(clave: str, r: dict) -> None:
     """Mensaje de un botón (se muestra en la ejecución siguiente, después del callback)."""
     if r and r.get("mensaje"):
@@ -124,6 +162,7 @@ def anotar(clave: str, r: dict) -> None:
 
 
 def mostrar_aviso(clave: str) -> None:
+    """Muestra una sola vez el aviso guardado en la sesión bajo la clave dada, en verde si fue exitoso y en amarillo si no."""
     a = st.session_state.pop(clave + "_aviso", None)
     if a:
         (st.success if a[0] else st.warning)(C.esc(a[1]))
@@ -145,6 +184,7 @@ def ordenar(cands: list[dict], orden: str = "C") -> list[dict]:
 
 
 def filas_candidatos(cands: list[dict], elegido_id: str | None) -> list[dict]:
+    """Convierte los candidatos de equipo en filas de tabla (etiqueta, fabricante, costos, eficiencia y fuente) y marca con «Sí» el elegido."""
     return [dict(et=c.get("etiqueta") or c.get("modelo"), fab=c.get("fabricante") or "sin dato", n=c.get("n"), k=c.get("k"), org=c.get("origen"),
                  ci=c.get("C_inv"), co=c.get("C_op"), cf=c.get("C_inef"), c=c.get("C"), a=c.get("A"), eta=c.get("eta_operacion"),
                  el="Sí" if c["id"] == elegido_id else "", fu=(c.get("fuente") or "sin dato") + (f" ({c['url']})" if c.get("url") else ""))
@@ -153,16 +193,16 @@ def filas_candidatos(cands: list[dict], elegido_id: str | None) -> list[dict]:
 
 def para_lienzo(c: dict) -> dict:
     """Lo que el componente necesita de un candidato (sin los detalles largos): C_inv, C_op, C_inef, C, A, η en operación, origen y
-    fuente, para que el estudiante compare. PAT 139b: sin la clave «mejor» (no se destaca ninguna opción)."""
+    fuente, para que el estudiante compare. sin la clave «mejor» (no se destaca ninguna opción)."""
     num = lambda x: None if x is None else float(x)
     return dict(id=c["id"], etq=c.get("etiqueta") or c.get("modelo"), fab=c.get("fabricante") or "", modelo=c.get("modelo"), n=int(c.get("n") or 0),
                 k=int(c.get("k") or 0), org=c.get("origen") or "", C=num(c.get("C")), Ci=num(c.get("C_inv")), Co=num(c.get("C_op")),
                 Cf=num(c.get("C_inef")), A=num(c.get("A")), eta=num(c.get("eta_operacion")), fuente=str(c.get("fuente") or "")[:240],
-                url=c.get("url") or "", cap=num(c.get("capacidad")))      # PAT 140 g: capacidad por unidad, para ver si calza en otro equipo
+                url=c.get("url") or "", cap=num(c.get("capacidad")))
 
 
 def paralelo_elegidos(filas: list[dict], objs: list[dict]) -> dict:
-    """PAT 139b: {id dibujado: dibujo de n unidades en paralelo} de los auxiliares elegidos con n > 1 (bombas, válvulas, estanques o
+    """{id dibujado: dibujo de n unidades en paralelo} de los auxiliares elegidos con n > 1 (bombas, válvulas, estanques o
     calderas), para que el lienzo dibuje n símbolos (motor/lienzo.dibujo_paralelo)."""
     from pat_sim.motor import lienzo as LZ
     out = {}
@@ -178,12 +218,12 @@ def paralelo_elegidos(filas: list[dict], objs: list[dict]) -> dict:
     return out
 
 
-# ---------------------------------------------------------------- PAT 140 c: 3 opciones por etapa y su ficha comparativa
-COLORES_OPCION = ("#2a78d6", "#c98c31", "#1b7a5a")        # azul, dorado y verde: una curva por opción (sin rojo)
-FONDO_CONVENIENTE = "#e3f4ec"                               # verde suave: valor más conveniente de cada fila
+COLORES_OPCION = ("#2a78d6", "#c98c31", "#1b7a5a")
+FONDO_CONVENIENTE = "#e3f4ec"
 
 
 def _h(t) -> str:
+    """Texto escapado para insertarlo en HTML con seguridad; None queda como cadena vacía."""
     import html as _html
     return _html.escape(str(t if t is not None else ""), quote=True)
 
@@ -196,9 +236,6 @@ def _alinear(v: str) -> str:
     return "center" if t[:1].isdigit() else "left"
 
 
-# PAT 140 d (pedido de Jaime, 17-11-2026: «no repetir información que ya se muestra»): la ficha no repite en sus filas lo que ya dice
-# el encabezado de cada columna (modelo, fabricante, origen, n y k), da la fuente del precio una sola vez, muestra un solo gráfico de
-# curvas. PAT 140 e: la regla y la base de cálculo ya no se muestran (la base pasó a los ⓘ de «Costo total»). Los datos del motor (motor/tres_opciones.comparativa) no cambian.
 FILAS_EN_ENCABEZADO = ("Modelo y fabricante", "Origen del dato", "Unidades en paralelo (n)", "Necesarias (k)")
 _FRASE_TODAS = " Ordenadas por n; las demás quedan en la tabla «Elegir por etapa»."
 
@@ -268,7 +305,7 @@ def ayuda_curvas(comp: dict) -> str:
 
 def depurar_ficha(comp: dict | None) -> dict | None:
     """Copia de la ficha del motor sin repeticiones: encabezados que distinguen las opciones (con o sin reserva), sin las filas que
-    repiten el encabezado (FILAS_EN_ENCABEZADO), sin la nota «Fuente del precio: en el encabezado» (PAT 140 f: sin fila de fuente del precio, pedido de Jaime) y la
+    repiten el encabezado (FILAS_EN_ENCABEZADO), sin la nota «Fuente del precio: en el encabezado» y la
     regla sin la frase de «las demás opciones» (la ficha ya lo dice arriba). Idempotente."""
     if not comp or not comp.get("opciones"):
         return comp
@@ -284,7 +321,6 @@ def depurar_ficha(comp: dict | None) -> dict | None:
             s2["nota"] = ""
         pd_u = next((f for f in s2["filas"] if f.get("etq") == "Punto de diseño por unidad"), None)
         if pd_u is not None and cap_u is not None and list(pd_u.get("valores") or []) == list(cap_u):
-            # mismo valor que «Capacidad por unidad» en todas las columnas: se dice una vez, en la nota de la sección
             s2["filas"] = [f for f in s2["filas"] if f is not pd_u]
             s2["nota"] = (str(s2.get("nota") or "") + " El punto de diseño por unidad es la capacidad por unidad (Supuesto «q_peak»).").strip()
         secs.append(s2)
@@ -296,7 +332,7 @@ def depurar_ficha(comp: dict | None) -> dict | None:
 
 
 def intro_ficha(req_txt: str, n_todos: int | None, donde: str = "la tabla «Todas las opciones» bajo el lienzo") -> str:
-    """Única línea de presentación de la ficha (PAT 140 e: la regla de las 3 opciones ya no se muestra)."""
+    """Única línea de presentación de la ficha."""
     return (f"{req_txt}. Compare fila por fila (en verde suave, el valor más conveniente de cada fila) y elija una. Las demás opciones "
             f"están en {donde}" + (f" ({n_todos} en total)." if n_todos else "."))
 
@@ -324,7 +360,7 @@ def html_comparativa(comp: dict, elegido_id: str | None = None) -> str:
     h = ['<div class="tabla-desliz"><table class="pat" style="table-layout:fixed;overflow-wrap:anywhere">',
          '<colgroup><col style="width:34%">' + col * len(ops) + '</colgroup><thead><tr><th></th>']
     for i, o in enumerate(ops):
-        url = f'<br><a href="{_h(o["url"])}" target="_blank" rel="noopener">{_h(o["url"][:60])}</a>' if o.get("url") else ""
+        url = f'<br><a href="{_h(o["url"])}" target="_blank" rel="noopener">{_h(o["url"][:60])}</a>' if str(o.get("url") or "").lower().startswith(("https://", "http://")) else ""
         apl = ' <span style="background:#dff3ea;color:#1b7a5a;border-radius:8px;padding:0 6px;font-size:0.8rem">Aplicada</span>' if o["id"] == elegido_id else ""
         h.append(f'<th style="border-top:4px solid {COLORES_OPCION[i % 3]};vertical-align:top">Opción {i + 1}: {_h(o["titulo"])}{apl}'
                  f'<br><span style="font-weight:400;font-size:0.85rem">{_h(o["fabricante"])} · {_h(o["origen"])}</span>{url}</th>')
@@ -382,7 +418,7 @@ def grafico_comparativa(comp: dict):
                   "encoding": {"x": {"field": "Q", "type": "quantitative"}}})
     spec = {"height": 260, "usermeta": {"huella": f"{comp.get('equipo')}|{'|'.join(o['id'] for o in comp['opciones'])}"}, "layer": capas}
     st.markdown(f"**Curva de eficiencia de las {len(nombres)} opciones (misma escala)**")
-    with st.expander("ⓘ Cómo leer el gráfico", expanded=False):          # PAT 140 e: el texto explicativo va cerrado por defecto
+    with st.expander("ⓘ Cómo leer el gráfico", expanded=False):
         st.caption(C.esc(comp.get("ayuda_curvas") or ayuda_curvas(comp)))
     st.vega_lite_chart(pd.DataFrame(filas), spec)
 
@@ -399,7 +435,7 @@ def mostrar_comparativa(comp: dict, opciones: list[dict], elegido_id: str | None
                         clave_abierta: str | None = None) -> None:
     """Ficha comparativa en Streamlit (la misma del lienzo, cada dato una sola vez): presentación, gráfico con las 3 curvas, tabla de 3
     columnas, «Elegir esta opción» bajo cada columna (al_elegir(candidato), el mismo callback de la lista: mismo estado de sesión y un
-    paso de «Deshacer»). PAT 140 e: sin la regla de las 3 opciones ni la base de cálculo; las cifras de la base están en el ⓘ de cada
+    paso de «Deshacer»). sin la regla de las 3 opciones ni la base de cálculo; las cifras de la base están en el ⓘ de cada
     ecuación de «Costo total» y la explicación del gráfico, en el «ⓘ Cómo leer el gráfico»."""
     comp = depurar_ficha(comp)
     if not comp or not opciones:
@@ -416,7 +452,7 @@ def mostrar_comparativa(comp: dict, opciones: list[dict], elegido_id: str | None
 
 
 def boton_ficha(clave: str, objetivo: str, titulo: str, dibujar) -> None:
-    """PAT 140 d: botón «Ver ficha comparativa» bajo «Elegir por etapa» (o por equipo auxiliar) que abre la ficha en un diálogo, en vez
+    """Botón «Ver ficha comparativa» bajo «Elegir por etapa» (o por equipo auxiliar) que abre la ficha en un diálogo, en vez
     de repetir la tabla en la página. dibujar(clave_abierta) dibuja el contenido. El diálogo queda abierto mientras
     st.session_state[clave + '_abierta'] sea el objetivo; se cierra con la × o al elegir una opción. Sin st.dialog (banco de pruebas),
     se dibuja en un recuadro."""
@@ -429,9 +465,11 @@ def boton_ficha(clave: str, objetivo: str, titulo: str, dibujar) -> None:
         return
 
     def _cerrar():
+        """Cierra la ficha comparativa: borra de la sesión su clave de apertura."""
         st.session_state.pop(ka, None)
 
     def _contenido():
+        """Contenido de la ficha comparativa: dibuja la ficha del objetivo abierto."""
         dibujar(ka)
 
     dlg, deco = getattr(st, "dialog", None), None
@@ -453,7 +491,7 @@ def boton_ficha(clave: str, objetivo: str, titulo: str, dibujar) -> None:
 
 
 def para_lienzo_ficha(comp: dict | None) -> dict | None:
-    """Lo que el lienzo necesita para la ficha comparativa (ya viene en textos): encabezados, secciones (con el ⓘ de cada ecuación de costo), curva y el texto del «ⓘ Cómo leer el gráfico». PAT 140 e: sin regla ni base de cálculo."""
+    """Lo que el lienzo necesita para la ficha comparativa (ya viene en textos): encabezados, secciones (con el ⓘ de cada ecuación de costo), curva y el texto del «ⓘ Cómo leer el gráfico». sin regla ni base de cálculo."""
     comp = depurar_ficha(comp)
     if not comp:
         return None

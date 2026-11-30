@@ -1,4 +1,5 @@
-"""Demanda de la planta con métodos de ingeniería (PAT 136, tarea T21, 13-11-2026).
+# Título: Demanda de la planta con métodos de ingeniería
+"""Demanda de la planta con métodos de ingeniería.
 
 Punto 4 de los comentarios del profesor Torres (13-11-2026): «tomate según la producción agrícola; agar agar según el
 mercado». Este módulo tiene las dos lógicas y el catálogo de 10 perfiles de demanda que usa la base genérica (T20).
@@ -15,7 +16,7 @@ mercado». Este módulo tiene las dos lógicas y el catálogo de 10 perfiles de 
     rastreo (RSFE / MAD), estrategias de capacidad (adelantarse, seguir y rezagarse a la demanda) y plan agregado con
     inventario (nivelación contra persecución) con costos de mantener inventario, de cambiar la tasa y de faltante.
 (c) PERFILES: 10 perfiles con identificador fijo, parámetros por defecto con su fuente o «Supuesto» y su generador.
-    generar(perfil_id, params, semilla) y listar_perfiles().
+    generar(perfil_id, params, semilla) y listar_perfiles.
 (d) Funciones puras: los números aleatorios salen solo de random.Random(semilla) (semilla None = SEMILLA_DEFECTO).
 
 Compatibilidad: con periodo «día» la serie tiene el mismo formato que la demanda de un desafío (motor/desafio.py: lista de t
@@ -36,16 +37,18 @@ from __future__ import annotations
 import math
 import random
 
-SEMILLA_DEFECTO = 136                        # PAT 136: semilla fija cuando no se da una (funciones puras)
+from ..datos import catalogos as _CAT, catalogos_adaptadores_etapa3 as _AD3
+
+SEMILLA_DEFECTO = 136
 LOGICAS = ("agricola", "mercado", "mixta")
-HORAS = {"hora": 1.0, "turno": 8.0, "día": 24.0, "semana": 168.0, "mes": 730.0, "año": 8760.0}   # las de desafio.PERIODOS
+HORAS = {"hora": 1.0, "turno": 8.0, "día": 24.0, "semana": 168.0, "mes": 730.0, "año": 8760.0}
 MESES = ("Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic")
-LIMITE_SENAL = 4.0                           # señal de rastreo: límite habitual de ±4 MAD (Heizer, Render y Munson, 2017)
+LIMITE_SENAL = 4.0
 _SD = "sin dato de una planta ni fuente segura en la carpeta del proyecto"
 
 
-# ================================================================== utilidades
 def _rng(semilla) -> random.Random:
+    """Generador de números aleatorios de Python inicializado con la semilla dada, o con la semilla por defecto si es None."""
     return random.Random(SEMILLA_DEFECTO if semilla is None else int(semilla))
 
 
@@ -110,7 +113,6 @@ def agrupar(serie, tam: int) -> list[float]:
     return [sum(serie[i:i + tam]) for i in range(0, len(serie), tam)]
 
 
-# ================================================================== (a) oferta agrícola
 def oferta_agricola(superficie_ha: float, rendimiento_t_ha: float, dias: int, horas_dia: float = 24.0,
                     curva: str = "normal", pico: float = 0.5, ancho: float = 0.25, cv: float = 0.0,
                     capacidad_t_h: float | None = None, umbral_h: float = 6.0, tasa_perdida_h: float = 0.0,
@@ -146,7 +148,7 @@ def oferta_agricola(superficie_ha: float, rendimiento_t_ha: float, dias: int, ho
     s = sum(w) or 1.0
     cosecha = [total * x / s for x in w]
     cap_dia = math.inf if capacidad_t_h is None or capacidad_t_h <= 0 else float(capacidad_t_h) * H
-    lotes = []                                   # [edad en días, t]
+    lotes = []
     proc, perd, patio = [], [], []
     d = 0; dias_max = D + int(math.ceil(max(0.0, perecibilidad_h) / 24.0)) + 2
     while d < D or (lotes and d < dias_max):
@@ -156,7 +158,7 @@ def oferta_agricola(superficie_ha: float, rendimiento_t_ha: float, dias: int, ho
             lotes.append([0, cosecha[d]])
         p_d = 0.0; x_d = 0.0
         vivos = []
-        for edad, m in lotes:                    # descarte por perecibilidad
+        for edad, m in lotes:
             if 24.0 * edad > perecibilidad_h + 1e-9:
                 x_d += m
             else:
@@ -174,7 +176,7 @@ def oferta_agricola(superficie_ha: float, rendimiento_t_ha: float, dias: int, ho
             break
         proc.append(p_d); perd.append(x_d); patio.append(sum(L[1] for L in lotes))
         d += 1
-    resto = sum(L[1] for L in lotes)             # lo que queda al cortar la simulación se cuenta como perdido
+    resto = sum(L[1] for L in lotes)
     if resto > 0:
         perd[-1] += resto; patio[-1] = 0.0
     n = len(proc)
@@ -184,7 +186,7 @@ def oferta_agricola(superficie_ha: float, rendimiento_t_ha: float, dias: int, ho
     llegada, procesado, perdido = ag(llegada_d), ag(proc), ag(perd)
     horas_p = [H * min(tam, n - i * tam) for i in range(len(llegada))]
     t_h = [v / h for v, h in zip(llegada, horas_p)]
-    tasa_dia = [c / H for c in cosecha]          # t/h que llega cada día de cosecha
+    tasa_dia = [c / H for c in cosecha]
     pico_t_h = max(tasa_dia) if tasa_dia else 0.0
     etq = (lambda i: f"Día {i + 1}") if tam == 1 else (lambda i: f"Semana {i + 1}")
     return dict(
@@ -209,7 +211,7 @@ def capacidad_para_perdida(perdida_max: float = 0.01, tol: float = 1e-3, **kw) -
         return 0.0
     lo = 0.0
     if oferta_agricola(capacidad_t_h=hi, **kw)["balance"]["fraccion_perdida"] > perdida_max:
-        return hi                                # ni con el pico se cumple (la degradación por espera lo impide)
+        return hi
     for _ in range(60):
         mid = 0.5 * (lo + hi)
         if oferta_agricola(capacidad_t_h=mid, **kw)["balance"]["fraccion_perdida"] <= perdida_max:
@@ -232,7 +234,6 @@ def desde_planta(pl) -> dict:
                 pico=sp.get("pico", 0.5), ancho=sp.get("ancho", 0.25), cv=0.0, capacidad_t_h=None)
 
 
-# ================================================================== (b) mercado: pronóstico
 def regresion_lineal(y, x=None) -> tuple[float, float]:
     """Mínimos cuadrados de y = a + b·x (x = 0, 1, 2, … si no se da). Devuelve (a, b)."""
     y = [float(v) for v in y]; n = len(y)
@@ -322,7 +323,7 @@ def holt_winters(y, m: int, alfa: float = 0.3, beta: float = 0.1, gamma: float =
         if not 0 <= v <= 1:
             raise ValueError(f"{nom} debe estar entre 0 y 1")
     l, b, s0 = _inicio_hw(y, m, "multiplicativo" if mult else "aditivo")
-    s = list(s0)                                 # s[t % m] es el índice vigente de la posición
+    s = list(s0)
     ajuste = []
     for t in range(n):
         st_ = s[t % m] if not mult else max(1e-12, s[t % m])
@@ -462,7 +463,6 @@ def evaluar_metodos(y, m: int, n_prueba: int | None = None, metodos=None) -> lis
     return out
 
 
-# ================================================================== (b) mercado: capacidad y plan agregado
 ESTRATEGIAS = {"adelantarse": "Adelantarse a la demanda", "seguir": "Seguir a la demanda (capacidad promedio)",
                "rezagarse": "Rezagarse a la demanda"}
 
@@ -544,13 +544,13 @@ def plan_agregado(demanda, inventario_inicial: float = 0.0, costo_mantener: floa
     return dict(planes=out, mejor=mejor, inventario_inicial=I0)
 
 
-# ================================================================== (c) perfiles
 def _par(valor, unidad, fuente, nombre, opciones=None):
+    """Arma el diccionario de un parámetro de perfil con su valor, unidad, fuente, nombre y opciones."""
     return dict(valor=valor, unidad=unidad, fuente=fuente, nombre=nombre, opciones=opciones)
 
 
 def _serie_mercado(n: int, m: int, base: float, indices, tendencia_anual: float, cv: float, semilla) -> list[float]:
-    """y_t = base × (1 + tendencia_anual)^(t / períodos por año) × índice estacional × ruido gamma de media 1."""
+    """Y_t = base × (1 + tendencia_anual)^(t / períodos por año) × índice estacional × ruido gamma de media 1."""
     rng = _rng(semilla); por_anio = 12 if m in (12, 1) else 52
     return [max(0.0, base * (1 + tendencia_anual) ** (t / por_anio) * indices[t % len(indices)] * _ruido(rng, cv)) for t in range(n)]
 
@@ -561,14 +561,17 @@ def _coseno(m: int, amplitud: float, pico: int) -> list[float]:
 
 
 def _etq_meses(n: int, mes_inicio: int = 1) -> list[str]:
+    """Etiquetas «mes año k» de n períodos mensuales consecutivos a partir del mes de inicio (1 a 12)."""
     return [f"{MESES[(mes_inicio - 1 + t) % 12]} año {(mes_inicio - 1 + t) // 12 + 1}" for t in range(n)]
 
 
 def _etq_semanas(n: int) -> list[str]:
+    """Etiquetas «Sem s año k» de n semanas consecutivas, con 52 semanas por año."""
     return [f"Sem {t % 52 + 1} año {t // 52 + 1}" for t in range(n)]
 
 
 def _gen_agricola(p, semilla, pesos=None):
+    """Genera la oferta agrícola del perfil p con oferta_agricola, opcionalmente con pesos diarios; agrega la capacidad necesaria para una pérdida de 1 % y devuelve serie, etiquetas, período y el detalle en extra."""
     r = oferta_agricola(p["superficie_ha"], p["rendimiento_t_ha"], int(p["dias"]), p["horas_dia"], p.get("curva", "normal"),
                         p.get("pico", 0.5), p.get("ancho", 0.25), p["cv"], p["capacidad_t_h"], p["umbral_h"], p["tasa_perdida_h"],
                         p["perecibilidad_h"], p["periodo"], int(p["dias_semana"]), p.get("factor_producto", 1.0), 95.0, pesos, semilla)
@@ -580,6 +583,7 @@ def _gen_agricola(p, semilla, pesos=None):
 
 
 def _gen_fruta(p, semilla):
+    """Genera la oferta de una fruta con dos cosechas (temprana y tardía) mezclando sus curvas triangulares según la fracción temprana, y la entrega a _gen_agricola."""
     D = int(p["dias"])
     t1 = _pesos_curva(D, "triangular", p["pico_temprana"], p["ancho"])
     t2 = _pesos_curva(D, "triangular", p["pico_tardia"], p["ancho"])
@@ -588,31 +592,38 @@ def _gen_fruta(p, semilla):
 
 
 def _gen_mercado(p, semilla, indices, m=12, etq=None):
+    """Genera una serie de mercado de n períodos (mensual si m es 12; semanal si no) a partir de la base, los índices estacionales, la tendencia anual y el coeficiente de variación; devuelve serie, etiquetas, período y extra."""
     n = int(p["n_periodos"])
     s = _serie_mercado(n, m, p["base"], indices, p.get("tendencia_anual", 0.0), p["cv"], semilla)
     return dict(serie=s, etiquetas=(etq or _etq_meses)(n), periodo="mes" if m == 12 else "semana", extra=dict(m=m, indices=list(indices)))
 
 
 def _gen_agar(p, semilla):
-    from ..datos.mantenedor import AGAR_DEMANDA_T
-    med = sum(AGAR_DEMANDA_T) / 12.0
+    """Genera la demanda mensual de agar agar con la estacionalidad de AGAR_DEMANDA_T (o la del catálogo) escalada a la demanda anual del perfil p."""
+    from ..datos import mantenedor
+    estacional = mantenedor.demanda_mensual_agar()
+    med = sum(estacional) / 12.0
     base = p["demanda_anual_t"] / 12.0
-    return _gen_mercado(p | dict(base=base), semilla, [v / med for v in AGAR_DEMANDA_T])
+    return _gen_mercado(p | dict(base=base), semilla, [v / med for v in estacional])
 
 
 def _gen_invierno(p, semilla):
+    """Genera una demanda mensual con estacionalidad cosenoidal, de amplitud y mes pico dados en el perfil p."""
     return _gen_mercado(p, semilla, _coseno(12, p["amplitud"], int(p["mes_pico"]) - 1))
 
 
 def _gen_constante(p, semilla):
+    """Genera una demanda mensual constante, sin estacionalidad, a partir de la base del perfil p."""
     return _gen_mercado(p, semilla, [1.0] * 12)
 
 
 def _gen_tendencia(p, semilla):
+    """Genera una demanda mensual con estacionalidad cosenoidal, de amplitud y mes pico dados en el perfil p, y con la tendencia anual si el perfil la trae."""
     return _gen_mercado(p, semilla, _coseno(12, p["amplitud"], int(p["mes_pico"]) - 1))
 
 
 def _gen_contrato(p, semilla):
+    """Genera la demanda mensual de un contrato: volumen base con aumento en cada renovación y ruido, acotado entre el mínimo take or pay y el tope sobre contrato; devuelve serie, etiquetas, período y extra."""
     rng = _rng(semilla); n = int(p["n_periodos"]); s = []
     for t in range(n):
         vol = p["base"] * (1 + p["aumento_renovacion"]) ** (t // int(p["meses_contrato"]))
@@ -622,6 +633,7 @@ def _gen_contrato(p, semilla):
 
 
 def _gen_exportacion(p, semilla):
+    """Genera una serie semanal de embarques de exportación: solo hay carga en las semanas dentro de la ventana de inicio y fin, cada cierto número de semanas, con ruido; devuelve serie, etiquetas, período y extra."""
     rng = _rng(semilla); n = int(p["n_periodos"]); s = []
     a, b, k = int(p["semana_inicio"]), int(p["semana_fin"]), max(1, int(p["embarque_cada"]))
     for t in range(n):
@@ -633,6 +645,7 @@ def _gen_exportacion(p, semilla):
 
 
 def _gen_impulsos(p, semilla):
+    """Genera una serie semanal de pedidos por impulsos: en cada semana ocurre un pedido de tamaño medio con ruido según la probabilidad dada; devuelve serie, etiquetas, período y extra."""
     rng = _rng(semilla); n = int(p["n_periodos"]); s = []
     for _ in range(n):
         s.append(p["tamano_medio"] * _ruido(rng, p["cv_tamano"]) if rng.random() < p["probabilidad"] else 0.0)
@@ -652,7 +665,7 @@ def _gen_mixta(p, semilla):
     prod = [0.0] * 12
     for j in range(meses):
         prod[(m0 - 1 + j) % 12] = prod_total * w[j]
-    orden = [(m0 - 1 + t) % 12 for t in range(12)]          # el año parte con la cosecha
+    orden = [(m0 - 1 + t) % 12 for t in range(12)]
     P = [prod[i] for i in orden]; V = [venta[i] for i in orden]
     acum = 0.0; peor = 0.0
     for a, b in zip(P, V):
@@ -806,17 +819,42 @@ PERFILES = {
         generador=_gen_mixta),
 }
 
+GENERADORES = {f.__name__: f for f in (_gen_agricola, _gen_fruta, _gen_agar, _gen_invierno, _gen_constante, _gen_tendencia, _gen_contrato,
+                                       _gen_exportacion, _gen_impulsos, _gen_mixta)}
+_ORDEN_PERFIL = ("nombre", "logica", "unidad", "periodo", "inventariable", "descripcion", "parametros", "generador", "metodo")
+
+
+def _unir_perfiles(base: dict, parametros: dict) -> dict:
+    """Perfiles de cat_perfil_demanda con sus parámetros de cat_parametro_defecto, con las claves en el orden del código; lo que falta
+    en el catálogo sale de PERFILES."""
+    d = {}
+    for k, v in PERFILES.items():
+        e = dict(base[k], parametros=parametros.get(k, v["parametros"])) if k in base else v
+        d[k] = {c: e[c] for c in _ORDEN_PERFIL if c in e}
+    return d | {k: dict(v, parametros=parametros.get(k, {})) for k, v in base.items() if k not in PERFILES}
+
+
+def perfiles() -> dict[str, dict]:
+    """PERFILES desde cat_perfil_demanda y cat_parametro_defecto (ámbito perfil_demanda); sin catálogo, la constante PERFILES."""
+    base = _CAT.catalogo("cat_perfil_demanda", _AD3.perfiles_demanda, lambda: None)
+    parametros = _CAT.catalogo("cat_parametro_defecto", _AD3.parametros_de_perfil, lambda: None)
+    if base is None or parametros is None:
+        return PERFILES
+    return _AD3.unida("demanda.perfiles", (base, parametros), _unir_perfiles)
+
 
 def listar_perfiles() -> list[dict]:
     """Los 10 perfiles con su identificador, nombre, lógica, unidad, período y descripción (sin el generador)."""
     return [dict(id=k, nombre=v["nombre"], logica=v["logica"], unidad=v["unidad"], periodo=v["periodo"], descripcion=v["descripcion"],
-                 inventariable=v["inventariable"], parametros={c: dict(p) for c, p in v["parametros"].items()}) for k, v in PERFILES.items()]
+                 inventariable=v["inventariable"], parametros={c: dict(p) for c, p in v["parametros"].items()}) for k, v in perfiles().items()]
 
 
 def parametros_defecto(perfil_id: str) -> dict:
-    if perfil_id not in PERFILES:
-        raise ValueError(f"Perfil de demanda desconocido: {perfil_id!r}. Use uno de: {', '.join(PERFILES)}")
-    return {c: p["valor"] for c, p in PERFILES[perfil_id]["parametros"].items()}
+    """Valores por defecto de los parámetros del perfil de demanda indicado; levanta ValueError si el perfil no existe."""
+    P = perfiles()
+    if perfil_id not in P:
+        raise ValueError(f"Perfil de demanda desconocido: {perfil_id!r}. Use uno de: {', '.join(P)}")
+    return {c: p["valor"] for c, p in P[perfil_id]["parametros"].items()}
 
 
 def generar(perfil_id: str, params: dict | None = None, semilla=None, pronostico_h: int | None = None) -> dict:
@@ -824,7 +862,7 @@ def generar(perfil_id: str, params: dict | None = None, semilla=None, pronostico
     Devuelve perfil, nombre, lógica, unidad, período, serie, etiquetas, serie_t_h, estadísticas, supuestos (cada parámetro con
     su valor, unidad y fuente), parámetros usados, semilla y extra (balance agrícola, inventario de la mixta o pronóstico del
     mercado con su método y errores en la última estación). Determinista: la misma semilla da la misma serie."""
-    base = parametros_defecto(perfil_id); P = PERFILES[perfil_id]
+    base = parametros_defecto(perfil_id); P = perfiles()[perfil_id]
     for k, v in (params or {}).items():
         if k not in base:
             raise ValueError(f"El perfil {perfil_id} no tiene el parámetro {k!r}")
@@ -861,47 +899,45 @@ def generar(perfil_id: str, params: dict | None = None, semilla=None, pronostico
                 estadisticas=estadisticas(serie, P["unidad"], periodo), supuestos=sup, parametros=base, semilla=sem, extra=extra)
 
 
-# ================================================================== (d) PAT 138: tomate, 10 distribuciones de la llegada
-# Pedido de Jaime del 13-11-2026: la demanda de la planta de tomate es empujada por la producción agrícola; la distribución da
-# la forma de la llegada diaria de tomate a lo largo de la temporada (curva de cosecha) y se escala al total de la temporada
-# del tipo de planta (catalogos/plantas_tomate.py). Formas de la lámina de «distribuciones a priori» (normal, log-normal, beta,
-# media normal, uniforme y normal truncada) más triangular, Weibull, gamma y bimodal (mezcla de dos normales: variedad temprana
-# y tardía). x es la fracción de la temporada (0 = primer día, 1 = último); cada día pesa la densidad en su punto medio
-# (i + 0,5) / n, así que la forma no depende de la duración. Las densidades son las de Law (2015), Simulation modeling and
-# analysis, 5.ª ed., McGraw-Hill, cap. 6 (cita general de la obra, no está en la carpeta del proyecto); los parámetros son
-# Supuestos didácticos con su significado, salvo la normal truncada, que es la curva de la planta basada en Agrozzi.
 PERFIL_TOMATE = "tomate_llegada"
 _FRAC = "fracción de la temporada"
-_SUP_D = "Supuesto didáctico (PAT 138): "
+_SUP_D = "Supuesto didáctico: "
 _SD_LLEGADA = "sin datos de llegada diaria de tomate de una planta chilena en la carpeta del proyecto"
 
 
 def _pd(valor, nombre, significado, fuente, unidad=_FRAC):
+    """Arma el diccionario de un parámetro de una distribución con su valor (float), nombre, significado, unidad y fuente."""
     return dict(valor=float(valor), nombre=nombre, significado=significado, unidad=unidad, fuente=fuente)
 
 
 def _f_normal(x, p):
+    """Forma sin normalizar de la densidad normal en x, con la media y la desviación de p."""
     return math.exp(-0.5 * ((x - p["media"]) / max(1e-9, p["desviacion"])) ** 2)
 
 
 def _f_lognormal(x, p):
+    """Forma sin normalizar de la densidad lognormal en x, con la mediana y la sigma logarítmica de p."""
     s = max(1e-9, p["sigma_log"])
     return math.exp(-0.5 * ((math.log(x) - math.log(max(1e-9, p["mediana"]))) / s) ** 2) / x
 
 
 def _f_beta(x, p):
+    """Forma sin normalizar de la densidad beta en x (entre 0 y 1), con los parámetros alfa y beta de p."""
     return x ** (p["alfa"] - 1.0) * (1.0 - x) ** (p["beta"] - 1.0)
 
 
 def _f_media_normal(x, p):
+    """Forma sin normalizar de la densidad semi normal en x (x no negativo), con la escala de p."""
     return math.exp(-0.5 * (x / max(1e-9, p["escala"])) ** 2)
 
 
 def _f_uniforme(x, p):
+    """Forma de la densidad uniforme: 1 si x está entre el inicio y el fin de p, y 0 fuera."""
     return 1.0 if p["inicio"] <= x <= p["fin"] else 0.0
 
 
 def _f_triangular(x, p):
+    """Forma sin normalizar de la densidad triangular en x, con el mínimo, la moda y el máximo de p; vale 0 fuera del rango."""
     a, c, b = p["minimo"], p["moda"], p["maximo"]
     if x < a or x > b:
         return 0.0
@@ -911,16 +947,19 @@ def _f_triangular(x, p):
 
 
 def _f_weibull(x, p):
+    """Forma sin normalizar de la densidad Weibull en x, con la forma y la escala de p."""
     k, lam = p["forma"], max(1e-9, p["escala"])
     return (x / lam) ** (k - 1.0) * math.exp(-((x / lam) ** k))
 
 
 def _f_gamma(x, p):
+    """Forma sin normalizar de la densidad gamma en x, con la forma y la escala de p."""
     k, th = p["forma"], max(1e-9, p["escala"])
     return math.exp((k - 1.0) * math.log(x) - x / th)
 
 
 def _f_bimodal(x, p):
+    """Forma sin normalizar de una densidad bimodal en x: mezcla de dos normales (temprana y tardía) ponderadas por la fracción temprana de p."""
     w = min(1.0, max(0.0, p["fraccion_temprana"]))
     n1 = math.exp(-0.5 * ((x - p["media_temprana"]) / max(1e-9, p["desv_temprana"])) ** 2) / p["desv_temprana"]
     n2 = math.exp(-0.5 * ((x - p["media_tardia"]) / max(1e-9, p["desv_tardia"])) ** 2) / p["desv_tardia"]
@@ -996,14 +1035,39 @@ DISTRIBUCIONES = {
                         desv_tardia=_pd(0.11, "Desviación de la variedad tardía", "dispersión del segundo peak", _SUP_D + _SD_LLEGADA))),
 }
 IDS_DISTRIBUCIONES = tuple(DISTRIBUCIONES)
+DENSIDADES = {f.__name__: f for f in (_f_normal, _f_lognormal, _f_beta, _f_media_normal, _f_uniforme, _f_triangular, _f_weibull, _f_gamma,
+                                      _f_bimodal)}
+
+
+def _unir_distribuciones(base: dict, parametros: dict) -> dict:
+    """Distribuciones de cat_distribucion_llegada con sus parámetros de cat_parametro_defecto; lo que falta sale de DISTRIBUCIONES."""
+    d = {}
+    for k, v in DISTRIBUCIONES.items():
+        d[k] = dict(base[k], parametros=parametros.get(k, v["parametros"])) if k in base else v
+    return d | {k: dict(v, parametros=parametros.get(k, {})) for k, v in base.items() if k not in DISTRIBUCIONES}
+
+
+def distribuciones() -> dict[str, dict]:
+    """DISTRIBUCIONES desde cat_distribucion_llegada y cat_parametro_defecto (ámbito distribucion_llegada); sin catálogo, la constante."""
+    base = _CAT.catalogo("cat_distribucion_llegada", _AD3.distribuciones_de_llegada, lambda: None)
+    parametros = _CAT.catalogo("cat_parametro_defecto", _AD3.parametros_de_distribucion, lambda: None)
+    if base is None or parametros is None:
+        return DISTRIBUCIONES
+    return _AD3.unida("demanda.distribuciones", (base, parametros), _unir_distribuciones)
+
+
+def ids_distribuciones() -> tuple[str, ...]:
+    """Identificadores de las distribuciones de llegada vigentes, en su orden."""
+    return tuple(distribuciones())
 DISTRIBUCION_DEFECTO = "normal_truncada"
 
 
 def parametros_distribucion(dist_id: str, params: dict | None = None) -> dict:
     """Parámetros de la distribución (los por defecto, reemplazados por los de params; solo claves conocidas)."""
-    if dist_id not in DISTRIBUCIONES:
-        raise ValueError(f"Distribución desconocida: {dist_id!r}. Use una de: {', '.join(DISTRIBUCIONES)}")
-    base = {k: p["valor"] for k, p in DISTRIBUCIONES[dist_id]["parametros"].items()}
+    D = distribuciones()
+    if dist_id not in D:
+        raise ValueError(f"Distribución desconocida: {dist_id!r}. Use una de: {', '.join(D)}")
+    base = {k: p["valor"] for k, p in D[dist_id]["parametros"].items()}
     for k, v in (params or {}).items():
         if k not in base:
             raise ValueError(f"La distribución {dist_id} no tiene el parámetro {k!r}")
@@ -1019,7 +1083,7 @@ def pesos_distribucion(n: int, dist_id: str, params: dict | None = None) -> list
     n = int(n)
     if n <= 0:
         return []
-    p = parametros_distribucion(dist_id, params); f = DISTRIBUCIONES[dist_id]["densidad"]
+    p = parametros_distribucion(dist_id, params); f = distribuciones()[dist_id]["densidad"]
     w = [max(0.0, f((i + 0.5) / n, p)) for i in range(n)]
     s = sum(w)
     if not s > 0 or not math.isfinite(s):
@@ -1031,10 +1095,10 @@ def llegada_tomate(variante_id: str | None = None, dist_id: str = DISTRIBUCION_D
                    cv: float = 0.10, capacidad_t_h: float | None = None, perdida_1pct: bool = True, modelo: str | None = None,
                    tamano: str | None = None) -> dict:
     """Serie diaria de llegada de tomate fresco a la planta de tomate con la forma de la distribución dist_id.
-    PAT 139: la planta se arma con modelo (°Brix y proceso), distribución y tamaño (tomate de la temporada, días y horas por día):
+    la planta se arma con modelo (°Brix y proceso), distribución y tamaño (tomate de la temporada, días y horas por día):
     llegada_tomate(modelo="agrozzi", tamano="chica", dist_id="normal"). Sin tamaño, el mediano (el de Agrozzi). variante_id sigue
-    valiendo (PAT 138): una de las 10 ids viejas, «modelo|tamano» o un modelo solo; si se da modelo, manda sobre variante_id.
-    La planta es la de catalogos/plantas_tomate.py. Mismo formato que generar() (perfil «tomate_llegada», lógica agrícola, período día):
+    valiendo: una de las 10 ids viejas, «modelo|tamano» o un modelo solo; si se da modelo, manda sobre variante_id.
+    La planta es la de catalogos/plantas_tomate.py. Mismo formato que generar (perfil «tomate_llegada», lógica agrícola, período día):
     serie en t por día, serie_t_h en t/h (t del día / horas de proceso del día de la variante), estadísticas, supuestos y extra
     con el balance de oferta_agricola (cosechado = procesado + perdido) y la capacidad de recepción necesaria. La suma de la serie
     es el tomate de la temporada de la variante. cv: variación diaria por el clima (gamma de media 1, la serie se reescala al
@@ -1044,9 +1108,9 @@ def llegada_tomate(variante_id: str | None = None, dist_id: str = DISTRIBUCION_D
         variante_id = PT.id_compuesta(modelo, tamano)
     elif tamano is not None:
         variante_id = PT.id_compuesta(PT.separar_id(variante_id)[0], tamano)
-    v = PT.variante(variante_id); P = DISTRIBUCIONES.get(dist_id)
+    v = PT.variante(variante_id); P = distribuciones().get(dist_id)
     if P is None:
-        raise ValueError(f"Distribución desconocida: {dist_id!r}. Use una de: {', '.join(DISTRIBUCIONES)}")
+        raise ValueError(f"Distribución desconocida: {dist_id!r}. Use una de: {', '.join(distribuciones())}")
     par = parametros_distribucion(dist_id, params)
     D = int(v["dias"]); H = float(v["horas_dia"]); total = float(v["temporada_t"])
     w = pesos_distribucion(D, dist_id, par)
@@ -1088,12 +1152,12 @@ def resumen_llegada(res: dict) -> dict:
 def desafio_tomate(res: dict, nombre: str = "", precios: list | None = None) -> dict:
     """Lo que queda en st.session_state["desafio"] con la llegada de tomate: el desafío de motor/desafio.py con la serie diaria,
     más tipo_planta «tomate», el modelo (modelo_tomate), el tamaño (tamano_tomate), la distribución (distribucion_tomate), la
-    variante compuesta «modelo|tamano» (variante_tomate, para compatibilidad con PAT 138) y la lógica agrícola. demanda_t_h es la
-    de la planta (t del día / horas de proceso del día), no t / 24 h. PAT 139: en una id vieja de PAT 138, modelo_tomate y
+    variante compuesta «modelo|tamano» y la lógica agrícola. demanda_t_h es la
+    de la planta (t del día / horas de proceso del día), no t / 24 h. en una id vieja, modelo_tomate y
     tamano_tomate son la traducción (modelo y tamaño más cercano) y variante_tomate sigue siendo la id vieja."""
     from . import desafio as D
     from ..catalogos import plantas_tomate as PT
-    v = PT.variante(res["variante"]); dn = DISTRIBUCIONES[res["distribucion"]]["nombre"]
+    v = PT.variante(res["variante"]); dn = distribuciones()[res["distribucion"]]["nombre"]
     enunciado = (f"diseñar una {v['nombre'][0].lower() + v['nombre'][1:]}. La llegada de tomate es empujada por la cosecha y sigue una "
                  f"distribución {dn.lower()} a lo largo de {v['dias']} días.")
     d = a_desafio(res, "serie", titulo=f"{v['nombre']} con llegada {dn.lower()}", rubro="tomate",
@@ -1107,16 +1171,10 @@ def desafio_tomate(res: dict, nombre: str = "", precios: list | None = None) -> 
     return out
 
 
-# ================================================================== (e) PAT 144 a: agar agar, llegada del alga seca
-# La pantalla Desafío también arma la planta de agar agar (catalogos/plantas_agar.py: modelo de proceso × tamaño). La materia
-# prima es el alga roja seca en fardos que entregan los proveedores en los días de operación del año; la distribución da la forma
-# de esa llegada (las mismas 10 formas y los mismos parámetros del tomate) y se escala al alga seca del año que pide el modelo
-# para producir el agar del tamaño. El alga seca se guarda (Armisen y Galatas, 1987: se seca hasta cerca de 20 % de humedad para
-# guardarla), así que la espera en bodega no la degrada: sin pérdida por espera, a diferencia del tomate.
 PERFIL_AGAR = "agar_llegada"
 DISTRIBUCION_DEFECTO_AGAR = "uniforme"
 _SD_ALGA = "sin datos de llegada diaria de alga seca a una planta chilena de agar en la carpeta del proyecto"
-_SUP_ALGA = ("Supuesto didáctico (PAT 144 a): la misma forma y los mismos parámetros de la distribución que en el desafío de tomate, "
+_SUP_ALGA = ("Supuesto didáctico: la misma forma y los mismos parámetros de la distribución que en el desafío de tomate, "
              "aplicados a los días de operación del año; " + _SD_ALGA)
 SUPUESTO_FORMA_AGAR = _SUP_ALGA
 EXPLICACION_AGAR = {
@@ -1136,6 +1194,13 @@ EXPLICACION_AGAR = {
     "bimodal": ("Dos máximos de entregas con un valle entre ellos, por ejemplo si el alga se cosechara y secara en dos épocas distintas "
                 "del año."),
 }
+
+
+def explicaciones_agar() -> dict[str, str]:
+    """EXPLICACION_AGAR desde cat_distribucion_llegada (columna explicacion_agar); sin catálogo, la constante."""
+    return _CAT.catalogo("cat_distribucion_llegada", _AD3.explicaciones_de_agar, lambda: EXPLICACION_AGAR)
+
+
 _TEXTO_AGAR = (("la mitad del tomate", "la mitad del alga"), ("de la variedad temprana", "de la primera época de entrega"),
                ("de la variedad tardía", "de la segunda época de entrega"), ("variedad temprana y tardía", "dos épocas de entrega"),
                ("primera cosecha", "primera época de entrega"), ("de la temporada", "del año de operación"),
@@ -1151,11 +1216,11 @@ def texto_agar(t: str) -> str:
 
 def nombre_distribucion(dist_id: str, rubro: str = "tomate") -> str:
     """Nombre de la distribución; en el agar, con texto_agar (por ejemplo «Bimodal (dos épocas de entrega)»)."""
-    n = DISTRIBUCIONES[dist_id]["nombre"]
+    n = distribuciones()[dist_id]["nombre"]
     return texto_agar(n) if rubro == "agar" else n
 
 
-PERECIBILIDAD_ALGA_H = 8760.0     # Supuesto: el alga seca en fardos se guarda más de un año de operación sin descartarse
+PERECIBILIDAD_ALGA_H = 8760.0
 
 
 def llegada_agar(variante_id: str | None = None, dist_id: str = DISTRIBUCION_DEFECTO_AGAR, semilla=None, params: dict | None = None,
@@ -1170,9 +1235,9 @@ def llegada_agar(variante_id: str | None = None, dist_id: str = DISTRIBUCION_DEF
         variante_id = PA.id_compuesta(modelo, tamano)
     elif tamano is not None:
         variante_id = PA.id_compuesta(PA.separar_id(variante_id)[0], tamano)
-    v = PA.variante(variante_id); P = DISTRIBUCIONES.get(dist_id)
+    v = PA.variante(variante_id); P = distribuciones().get(dist_id)
     if P is None:
-        raise ValueError(f"Distribución desconocida: {dist_id!r}. Use una de: {', '.join(DISTRIBUCIONES)}")
+        raise ValueError(f"Distribución desconocida: {dist_id!r}. Use una de: {', '.join(distribuciones())}")
     par = parametros_distribucion(dist_id, params)
     D = int(v["dias"]); H = float(v["horas_dia"]); total = float(v["alga_t_ano"])
     w = pesos_distribucion(D, dist_id, par)
@@ -1200,7 +1265,7 @@ def llegada_agar(variante_id: str | None = None, dist_id: str = DISTRIBUCION_DEF
                  fuente=("Supuesto: el alga seca hasta cerca de 20 % de humedad se guarda en fardos (Armisen y Galatas, 1987); no se "
                          "degrada por la espera en bodega"))]
     extra = dict(r, variante=v["id"], modelo=v["modelo"], tamano=v["tamano"], distribucion=dist_id, pesos=w, parametros_distribucion=par)
-    return dict(perfil=PERFIL_AGAR, rubro="agar", nombre=nombre, descripcion=EXPLICACION_AGAR.get(dist_id, P["explicacion"]),
+    return dict(perfil=PERFIL_AGAR, rubro="agar", nombre=nombre, descripcion=explicaciones_agar().get(dist_id, P["explicacion"]),
                 logica="agricola", unidad="t", periodo="día", inventariable=False, serie=serie,
                 etiquetas=[f"Día {i + 1}" for i in range(D)], serie_t_h=t_h, estadisticas=estadisticas(serie, "t", "día"),
                 supuestos=sup, parametros=dict(par, cv=float(cv)), semilla=sem, extra=extra, variante=v["id"], modelo=v["modelo"],
@@ -1229,7 +1294,7 @@ def desafio_agar(res: dict, nombre: str = "", precios: list | None = None) -> di
 
 
 def llegada(rubro: str, variante_id: str | None = None, dist_id: str | None = None, **kw) -> dict:
-    """PAT 144 a: llegada de materia prima del desafío según el rubro: «tomate» (llegada_tomate) o «agar» (llegada_agar)."""
+    """Llegada de materia prima del desafío según el rubro: «tomate» (llegada_tomate) o «agar» (llegada_agar)."""
     if rubro == "agar":
         return llegada_agar(variante_id, dist_id or DISTRIBUCION_DEFECTO_AGAR, **kw)
     if rubro == "tomate":
@@ -1238,11 +1303,10 @@ def llegada(rubro: str, variante_id: str | None = None, dist_id: str | None = No
 
 
 def desafio_de_llegada(res: dict, nombre: str = "", precios: list | None = None) -> dict:
-    """desafio_agar o desafio_tomate según el perfil de la serie."""
+    """Desafio_agar o desafio_tomate según el perfil de la serie."""
     return desafio_agar(res, nombre, precios) if res.get("perfil") == PERFIL_AGAR else desafio_tomate(res, nombre, precios)
 
 
-# ================================================================== compatibilidad con el desafío
 def a_desafio(res: dict, usar: str = "serie", titulo: str | None = None, rubro: str = "todos", producto: str | None = None,
               enunciado: str | None = None, precios: list | None = None) -> dict:
     """Desafío (formato de motor/desafio.py) con la serie del perfil (usar «serie») o su pronóstico (usar «pronostico»).
@@ -1254,12 +1318,12 @@ def a_desafio(res: dict, usar: str = "serie", titulo: str | None = None, rubro: 
         et = [f"Pronóstico {i + 1}" for i in range(len(vals))]
     else:
         vals = list(res["serie"]); et = list(res["etiquetas"])
-    fuente = (f"Perfil de demanda «{res['nombre']}» ({res['perfil']}, motor/demanda.py, PAT 136, semilla {res['semilla']}"
+    fuente = (f"Perfil de demanda «{res['nombre']}» ({res['perfil']}, motor/demanda.py, semilla {res['semilla']}"
               + (", pronóstico " + str((res.get('extra') or {}).get('nombre_metodo', '')) if usar == "pronostico" else "") + "). "
               + "; ".join(f"{s['nombre']}: {s['valor']} {s['unidad']} ({s['fuente']})".replace("  ", " ") for s in res["supuestos"]))
     return dict(titulo=titulo or f"Demanda: {res['nombre']}", producto=producto or res["nombre"], rubro=rubro,
                 enunciado=enunciado or f"diseñar una planta que atienda la demanda del perfil «{res['nombre']}».",
-                autor="Perfil de demanda (PAT 136)", activo=True,
+                autor="Perfil de demanda", activo=True,
                 demanda=dict(periodo=res["periodo"], unidad=res["unidad"], valores=[float(v) for v in vals], etiquetas=et, fuente=fuente),
                 precios=[dict(p) for p in (precios or [])])
 

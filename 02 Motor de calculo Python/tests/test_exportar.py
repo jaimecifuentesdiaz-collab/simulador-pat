@@ -1,4 +1,5 @@
-"""PAT 133, mejora 18: el balance en .xlsx (sin dependencias) con fórmulas, y el informe listo para imprimir."""
+# Título: Mejora 18
+"""Mejora 18: el balance en.xlsx (sin dependencias) con fórmulas, y el informe listo para imprimir."""
 import io, re, zipfile
 import pytest
 from pat_sim.escenarios import agrozzi, pellet, chip, lena
@@ -21,12 +22,12 @@ def test_xlsx_abre_con_zipfile_y_tiene_formulas(mod):
     nombres = set(z.namelist())
     assert {"[Content_Types].xml", "xl/workbook.xml", "xl/styles.xml", "xl/worksheets/sheet1.xml", "xl/worksheets/sheet2.xml"} <= nombres
     h1 = z.read("xl/worksheets/sheet1.xml").decode(); h2 = z.read("xl/worksheets/sheet2.xml").decode()
-    assert "<f>SUMIF(" in h1                                   # total del calor de servicio
+    assert "<f>SUMIF(" in h1
     f2 = re.findall(r"<f>([^<]+)</f>", h2)
-    assert any(f.startswith("SUM(") for f in f2)              # oferta y total de la cascada
-    assert any("/$E$5" in f for f in f2)                      # coberturas: división por el calor del sumidero
-    assert sum(1 for f in f2 if f.startswith("$D$5*(")) == len(r["cascada_filas"])   # calor de cada etapa
-    assert "<pane" not in h1 and "<pane" not in h2             # nunca paneles inmovilizados
+    assert any(f.startswith("SUM(") for f in f2)
+    assert any("/$E$5" in f for f in f2)
+    assert sum(1 for f in f2 if f.startswith("$D$5*(")) == len(r["cascada_filas"])
+    assert "<pane" not in h1 and "<pane" not in h2
     assert "wrapText" in z.read("xl/styles.xml").decode()
 
 
@@ -45,14 +46,14 @@ def test_estilos_alineacion_texto_numero_dinero():
     xfs = re.findall(r"<xf numFmtId[^>]*xfId=\"0\"[^>]*>(?:<alignment[^>]*/>)?</xf>", st)
     al = [re.search(r'horizontal="(\w+)"', x).group(1) for x in xfs]
     assert al[X.TXT] == "left" and al[X.NUM1] == "center" and al[X.PCT] == "center" and al[X.CLP] == "right" and al[X.TOT_CLP] == "right"
-    assert 'fontId="1"' in xfs[X.ENC_TXT] and 'fontId="1"' in xfs[X.ENC_NUM]     # encabezados en negrita
+    assert 'fontId="1"' in xfs[X.ENC_TXT] and 'fontId="1"' in xfs[X.ENC_NUM]
 
 
 def test_openpyxl_lo_lee_si_esta_instalado():
     try:
         import openpyxl
     except ImportError:
-        return                                                  # en el entorno de Jaime no está: la prueba se omite
+        return
     pl, r, b = _libro(agrozzi)
     wb = openpyxl.load_workbook(io.BytesIO(b))
     assert wb.sheetnames == ["Corrientes", "Recuperación"]

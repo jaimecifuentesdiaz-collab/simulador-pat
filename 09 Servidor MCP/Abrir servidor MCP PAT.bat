@@ -1,6 +1,6 @@
 @echo off
 title Servidor MCP PAT
-rem PAT 135: usa el entorno que crea "07 Instaladores y entorno\Instalar_entorno_PAT.ps1" (%LOCALAPPDATA%\PAT_simulador\venv)
+rem usa el entorno que crea "07 Instaladores y entorno\Instalar_entorno_PAT.ps1" (%LOCALAPPDATA%\PAT_simulador\venv)
 set "VENV=%LOCALAPPDATA%\PAT_simulador\venv"
 if not exist "%VENV%\Scripts\python.exe" (
   echo Falta instalar el entorno. Ejecutando la instalacion...

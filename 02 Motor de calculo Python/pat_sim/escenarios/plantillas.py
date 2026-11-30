@@ -1,4 +1,5 @@
-"""Plantillas mínimas por rubro y biblioteca de proyectos de ejemplo (PAT 133, mejora 14).
+# Título: Plantillas mínimas por rubro y biblioteca de proyectos de ejemplo
+"""Plantillas mínimas por rubro y biblioteca de proyectos de ejemplo.
 
 Una plantilla es la línea típica de proceso del rubro, ya conectada y resuelta, pero sin capacidades nominales, sin
 instrumentación y sin la fuente de calor (caldera o generador): el estudiante declara las capacidades, agrega el servicio
@@ -8,8 +9,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from . import agrozzi, pellet, chip, lena, agar
 
-MODULOS = {"tomate": agrozzi, "pellet": pellet, "chip": chip, "lena": lena, "agar": agar}   # PAT 143 b: agar
-SERVICIO_CALOR = ("caldera", "generador")          # prefijos de tipo de los equipos de servicio térmico
+MODULOS = {"tomate": agrozzi, "pellet": pellet, "chip": chip, "lena": lena, "agar": agar}
+SERVICIO_CALOR = ("caldera", "generador")
 
 
 @dataclass(frozen=True)
@@ -48,14 +49,13 @@ PLANTILLAS = {p.clave: p for p in [
 
 EJEMPLOS = {p.clave: p for p in [
     Plantilla("ejemplo_agrozzi", "tomate", "Planta basada en Agrozzi",
-              "Línea de pasta de tomate de la planta basada en Agrozzi (Empresas Carozzi S.A., Teno) con los parámetros de Modelo_PAT_Agrozzi_v2.xlsx.",
+              "Línea de pasta de tomate de la planta basada en Agrozzi (Empresas Carozzi S.A., Teno) con los parámetros de Modelo Agrozzi v2.",
               es_ejemplo=True),
     Plantilla("ejemplo_agrozzi_sin_tvr", "tomate", "Planta basada en Agrozzi sin termocompresor",
               "La misma línea con el evaporador Venus sin termocompresor (TVR): sirve para comparar el vapor vivo y la cascada.",
               argumentos=dict(tvr=False), es_ejemplo=True),
     Plantilla("ejemplo_pellet", "pellet", pellet.NOMBRE, (pellet.__doc__ or "").strip().split("\n")[0], es_ejemplo=True),
     Plantilla("ejemplo_chip", "chip", chip.NOMBRE, (chip.__doc__ or "").strip().split("\n")[0], es_ejemplo=True),
-    # 57,7 % de humedad de los rollizos en invierno (Visser et al., 2014), la misma fuente que cita escenarios/chip.py
     Plantilla("ejemplo_chip_invierno", "chip", "Planta de chip de madera con rollizos de invierno",
               "El escenario base con la humedad de los rollizos de pino radiata en invierno, 57,7 % en base húmeda (Visser et al., 2014).",
               argumentos=dict(M0=0.577), es_ejemplo=True),
@@ -71,6 +71,7 @@ def listar(rubro: str | None = None, ejemplos: bool | None = None) -> list[Plant
 
 
 def obtener(clave: str) -> Plantilla:
+    """Plantilla o ejemplo de la biblioteca según su clave; lanza KeyError si no existe."""
     p = PLANTILLAS.get(clave) or EJEMPLOS.get(clave)
     if p is None:
         raise KeyError(f"No existe la plantilla o el ejemplo «{clave}»")

@@ -1,4 +1,5 @@
-"""Lámina de ingeniería del layout (PAT 136, tarea T19; comentario 1 del profesor Torres del 13-11-2026).
+# Título: Lámina de ingeniería del layout
+"""Lámina de ingeniería del layout.
 
 Convierte el layout que ya calcula motor/layout.py (posiciones, dimensiones, corrientes, bandeja y sala eléctrica) en un plano
 con formato de lámina: marco, marcas de centrado, zonas de referencia, cajetín, escala normalizada, ejes de grilla con burbujas,
@@ -33,22 +34,22 @@ from __future__ import annotations
 import datetime
 import io
 import math
+from .formato import esc_xml as _esc
 from . import layout as LY
 from . import plano_detalle as PD
 from .formato import escribir
 
-# ------------------------------------------------------------------------------------------- constantes
-FORMATOS = {"A3": (420.0, 297.0), "A1": (841.0, 594.0)}      # mm, apaisados (ISO 5457 / ISO 216)
-ZONAS = {"A3": (8, 6), "A1": (16, 12)}                       # zonas de referencia: lado largo y lado corto (ISO 5457)
-ESCALAS = (50, 100, 200, 500)                                # ISO 5455
-ESCALA_RESPALDO = 1000                                       # solo si no cabe en 1:500 (con aviso)
-MARGEN_IZQ, MARGEN = 20.0, 10.0                              # mm (ISO 5457)
-ANCHO_CAJETIN = 180.0                                        # mm (ISO 7200, apartado 6)
-ANCHO_TABLA = 168.0                                          # mm; Supuesto: 12 mm menos que el cajetín para no pisar la marca de centrado
-INSET = 11.0                                                 # mm; Supuesto: contenido a más de 10 mm del marco, fuera de las marcas de centrado
-MODULOS_GRILLA = (2.0, 5.0, 10.0, 20.0, 50.0, 100.0)         # m; Supuesto
-LETRAS_EJES = "ABCDEFGHJKLMNPQRSTUVWXYZ"                     # sin I ni O, como en las zonas de ISO 5457
-AUTOR = "(nombre del estudiante)"   # PAT 140: sin nombre fijo; la pantalla pasa el nombre escrito en Desafío si lo hay
+FORMATOS = {"A3": (420.0, 297.0), "A1": (841.0, 594.0)}
+ZONAS = {"A3": (8, 6), "A1": (16, 12)}
+ESCALAS = (50, 100, 200, 500)
+ESCALA_RESPALDO = 1000
+MARGEN_IZQ, MARGEN = 20.0, 10.0
+ANCHO_CAJETIN = 180.0
+ANCHO_TABLA = 168.0
+INSET = 11.0
+MODULOS_GRILLA = (2.0, 5.0, 10.0, 20.0, 50.0, 100.0)
+LETRAS_EJES = "ABCDEFGHJKLMNPQRSTUVWXYZ"
+AUTOR = "(nombre del estudiante)"
 REVISOR = "Docente del curso"
 INSTITUCION = "Universidad de Talca"
 UNIDAD = "m"
@@ -56,26 +57,25 @@ PROYECCION = "Vista en planta; método de proyección del primer diedro (ISO E)"
 TIPO_DOCUMENTO = "Plano de disposición general (layout)"
 CAMPOS_CAJETIN = ("titulo", "proyecto", "autor", "revisor", "institucion", "fecha", "escala", "numero_plano", "revision", "unidad",
                   "proyeccion", "formato", "hoja", "tipo_documento")
-CAPAS = {   # capa: (color en pantalla y PDF, color ACI del DXF)
+CAPAS = {
     "EQUIPOS": ("#000000", 7), "CANERIAS": ("#1f4e8c", 5), "ELECTRICO": ("#a06a00", 30), "COTAS": ("#1b6b3a", 3),
     "TEXTOS": ("#000000", 7), "MARCO": ("#000000", 7), "EJES": ("#b0302a", 1),
-    # PAT 140 (plano detallado): edificio, sitio, pasillos y zonas de mantención en capas propias
     "EDIFICIO": ("#000000", 7), "SITIO": ("#5f5f5f", 8), "PASILLOS": ("#5f5f5f", 8), "MANTENCION": ("#6f6f6f", 9)}
-COLOR_PLANO = "#000000"     # PAT 140: vista de plano en blanco y negro (tipo CAD)
+COLOR_PLANO = "#000000"
 ACI_SERVICIO = {"producto": 3, "agua": 4, "vapor": 1, "condensado": 6, "aire": 30, "electricidad": 2}
-# tipo de línea: (espesor mm, trazo en mm o None, tipo DXF)
 TIPOS_LINEA = {
     "marco": (0.70, None), "gruesa": (0.50, None), "media": (0.35, None), "fina": (0.25, None),
-    "trazos": (0.35, (3.0, 1.0)),                                   # ISO 128 tipo 02, aristas ocultas (cañerías)
-    "puntoraya": (0.25, (9.0, 1.5, 0.5, 1.5)),                      # ISO 128 tipo 04, ejes
-    "bandeja": (0.35, (9.0, 1.5, 0.5, 1.5, 0.5, 1.5)),              # ISO 128 tipo 05, trazo largo con dos puntos (bandeja eléctrica)
-    "muy_fina": (0.18, None),                                       # PAT 140: detalles de los símbolos
-    "pasillo": (0.25, (6.0, 3.0)),                                  # PAT 140: demarcación de pasillos en el piso
+    "trazos": (0.35, (3.0, 1.0)),
+    "puntoraya": (0.25, (9.0, 1.5, 0.5, 1.5)),
+    "bandeja": (0.35, (9.0, 1.5, 0.5, 1.5, 0.5, 1.5)),
+    "muy_fina": (0.18, None),
+    "pasillo": (0.25, (6.0, 3.0)),
 }
-_ALFABETO_CAP = 0.72     # altura de mayúscula de Helvetica / tamaño de fuente
+_ALFABETO_CAP = 0.72
 
 
 def _txt(v, d=1) -> str:
+    """Formatea v con d decimales en notación chilena con la función escribir."""
     return escribir(v, d)
 
 
@@ -125,31 +125,37 @@ class _Dib:
     """Lista de primitivas en mm de papel (y hacia arriba)."""
 
     def __init__(self):
+        """Crea el dibujo con la lista de primitivas vacía."""
         self.prims: list[dict] = []
 
     def linea(self, capa, tl, x1, y1, x2, y2):
+        """Agrega una línea recta de (x1, y1) a (x2, y2) en la capa y con el tipo de línea dados."""
         self.prims.append(dict(k="poly", capa=capa, tl=tl, pts=[(x1, y1), (x2, y2)], cerrada=False))
 
     def poli(self, capa, tl, pts, cerrada=False):
+        """Agrega una polilínea con los puntos pts, cerrada o abierta, en la capa y con el tipo de línea dados."""
         self.prims.append(dict(k="poly", capa=capa, tl=tl, pts=[(float(a), float(b)) for a, b in pts], cerrada=cerrada))
 
     def rect(self, capa, tl, x0, y0, x1, y1):
+        """Agrega un rectángulo cerrado de esquinas (x0, y0) y (x1, y1) en la capa y con el tipo de línea dados."""
         self.poli(capa, tl, [(x0, y0), (x1, y0), (x1, y1), (x0, y1)], True)
 
     def circulo(self, capa, tl, cx, cy, r):
+        """Agrega una circunferencia de centro (cx, cy) y radio r en la capa y con el tipo de línea dados."""
         self.prims.append(dict(k="circle", capa=capa, tl=tl, c=(cx, cy), r=r))
 
     def texto(self, capa, x, y, s, h, anc="l", rot=0):
+        """Agrega el texto s en (x, y), con altura h, anclaje (izquierda, centro o derecha) y rotación dados; ignora los textos vacíos."""
         if s != "":
             self.prims.append(dict(k="text", capa=capa, x=x, y=y, s=str(s), h=h, anc=anc, rot=rot))
 
     def solido(self, capa, pts):
+        """Agrega un polígono relleno con los puntos pts en la capa dada."""
         self.prims.append(dict(k="solid", capa=capa, pts=[(float(a), float(b)) for a, b in pts]))
 
 
-# ------------------------------------------------------------------------------------------- cajetín
-def cajetin(titulo: str = "Plano de disposición general en planta", proyecto: str = "PAT 136", escala: str = "1:100", formato: str = "A3",
-            fecha: str | None = None, numero_plano: str = "PAT136-LAY-001", revision: str = "A", hoja: str = "1/1",
+def cajetin(titulo: str = "Plano de disposición general en planta", proyecto: str = "Simulador PAT", escala: str = "1:100", formato: str = "A3",
+            fecha: str | None = None, numero_plano: str = "SIM-LAY-001", revision: str = "A", hoja: str = "1/1",
             autor: str | None = None) -> dict:
     """Campos del cajetín según ISO 7200:2004. Propietario legal = institución; creador = autor (el nombre escrito en Desafío o
     «(nombre del estudiante)»); persona que aprueba = revisor."""
@@ -161,7 +167,7 @@ def cajetin(titulo: str = "Plano de disposición general en planta", proyecto: s
                 tipo_documento=TIPO_DOCUMENTO)
 
 
-_FILAS_CAJETIN = (   # (alto mm, [(etiqueta, campo, ancho mm)])
+_FILAS_CAJETIN = (
     (14.0, [("Título", "titulo", 110.0), ("Número de plano", "numero_plano", 40.0), ("Revisión", "revision", 30.0)]),
     (14.0, [("Proyecto", "proyecto", 110.0), ("Escala", "escala", 40.0), ("Formato", "formato", 30.0)]),
     (12.0, [("Autor (creador)", "autor", 60.0), ("Revisor (aprueba)", "revisor", 60.0), ("Fecha de emisión", "fecha", 30.0), ("Hoja", "hoja", 30.0)]),
@@ -182,7 +188,7 @@ def _dibujar_cajetin(d: _Dib, campos: dict, x1: float, y0: float) -> float:
             d.texto("TEXTOS", x + 1.2, y - 2.9, etiqueta, 1.8)
             lineas, h = _ajustar(campos.get(campo, ""), w - 2.4, 3.5, 1.8, 2, alto - 4.2)
             hb = len(lineas) * h * 1.3
-            yb = y - 4.2 - (alto - 4.2 - hb) / 2 - h * 1.05          # primera línea base, centrada en el espacio bajo la etiqueta
+            yb = y - 4.2 - (alto - 4.2 - hb) / 2 - h * 1.05
             for i, ln in enumerate(lineas):
                 d.texto("TEXTOS", x + 1.2, yb - i * h * 1.3, ln, h)
             x += w
@@ -191,11 +197,10 @@ def _dibujar_cajetin(d: _Dib, campos: dict, x1: float, y0: float) -> float:
     return xi
 
 
-# ------------------------------------------------------------------------------------------- marco y zonas (ISO 5457)
 def _dibujar_marco(d: _Dib, W: float, H: float, formato: str):
+    """Dibuja en d el marco de la hoja con sus marcas de centrado y la numeración y las letras de las zonas según el formato; devuelve las coordenadas del recuadro interior (x0, y0, x1, y1)."""
     fx0, fy0, fx1, fy1 = MARGEN_IZQ, MARGEN, W - MARGEN, H - MARGEN
     d.rect("MARCO", "marco", fx0, fy0, fx1, fy1)
-    # marcas de centrado: parten en el borde de la hoja y entran 10 mm del marco
     d.linea("MARCO", "marco", 0, H / 2, fx0 + 10, H / 2)
     d.linea("MARCO", "marco", W, H / 2, fx1 - 10, H / 2)
     d.linea("MARCO", "marco", W / 2, 0, W / 2, fy0 + 10)
@@ -204,28 +209,27 @@ def _dibujar_marco(d: _Dib, W: float, H: float, formato: str):
     cx, cy = W / 2, H / 2
 
     def limites(centro, n, largo):
+        """Límites de las zonas del marco a lo largo de un eje: del 0 al largo total, con divisiones cada 50 mm a partir del centro."""
         b = [centro + 50.0 * j for j in range(-(n // 2 - 1), n // 2)]
         return [0.0] + b + [largo]
     bx, by = limites(cx, nl, W), limites(cy, nc, H)
-    for x in bx[1:-1]:           # divisiones verticales: números arriba y abajo
+    for x in bx[1:-1]:
         d.linea("MARCO", "fina", x, fy1, x, H); d.linea("MARCO", "fina", x, 0, x, fy0)
-    for y in by[1:-1]:           # divisiones horizontales: letras a izquierda y derecha
+    for y in by[1:-1]:
         d.linea("MARCO", "fina", 0, y, fx0, y); d.linea("MARCO", "fina", fx1, y, W, y)
     for i in range(nl):
         xm = (bx[i] + bx[i + 1]) / 2
         d.texto("MARCO", xm, H - 7.2, str(i + 1), 3.5, "c"); d.texto("MARCO", xm, 3.7, str(i + 1), 3.5, "c")
     for j in range(nc):
-        ym = (by[nc - j - 1] + by[nc - j]) / 2 - 1.25           # A arriba
+        ym = (by[nc - j - 1] + by[nc - j]) / 2 - 1.25
         d.texto("MARCO", 10.0, ym, LETRAS_EJES[j], 3.5, "c"); d.texto("MARCO", W - 5.0, ym, LETRAS_EJES[j], 3.5, "c")
-    # designación del formato en el lado derecho del margen inferior
     d.texto("MARCO", fx1, 3.7, formato, 3.5, "r")
     return fx0, fy0, fx1, fy1
 
 
-# ------------------------------------------------------------------------------------------- geometría del layout
 def _extension(lay: dict, plano: dict | None = None) -> dict | None:
     """Huellas de los equipos (y de la sala eléctrica) en m y extensión del dibujo, o None si la planta está vacía.
-    PAT 140: la extensión es la del sitio del plano detallado (nave, anexos, patio y cerco perimetral)."""
+    la extensión es la del sitio del plano detallado (nave, anexos, patio y cerco perimetral)."""
     pos, dims = (lay or {}).get("posiciones") or {}, (lay or {}).get("dims") or {}
     huellas = {k: LY.huella(p, dims[k]) for k, p in pos.items() if k in dims}
     red = (lay or {}).get("red") or {}
@@ -240,6 +244,7 @@ def _extension(lay: dict, plano: dict | None = None) -> dict | None:
 
 
 def _altura_texto(formato: str) -> float:
+    """Altura del texto de la hoja según el formato: 2,5 para A3 y 3,5 para los demás."""
     return 2.5 if formato == "A3" else 3.5
 
 
@@ -252,6 +257,7 @@ def _modulo(f: float, r_burbuja: float) -> float:
 
 
 def _geom_hoja(formato: str) -> dict:
+    """Geometría de la hoja del formato dado: dimensiones, altura de texto, alto de fila, franja del cajetín, área útil del plano, paso de ejes y márgenes de las burbujas, como diccionario."""
     W, H = FORMATOS[formato]
     th = _altura_texto(formato)
     fila = th * 2.0
@@ -264,6 +270,7 @@ def _geom_hoja(formato: str) -> dict:
 
 
 def _caja_grilla(ext: dict, escala: int, g: dict) -> dict:
+    """Grilla de ejes que encierra la extensión ext a la escala dada, con su módulo, el tamaño requerido en la hoja y si cabe en el área útil g; devuelve el diccionario con esos datos."""
     f = 1000.0 / escala
     M = _modulo(f, g["r_burbuja"])
     gx0, gx1 = math.floor(ext["x0"] / M + 1e-9) * M, math.ceil(ext["x1"] / M - 1e-9) * M
@@ -291,8 +298,8 @@ def escala_automatica(lay: dict, formato: str = "A3", plano: dict | None = None)
     return ESCALA_RESPALDO, _caja_grilla(ext, ESCALA_RESPALDO, g)["cabe"]
 
 
-# ------------------------------------------------------------------------------------------- cotas (ISO 129-1)
 def _trazo45(d, capa, x, y, t=1.4):
+    """Agrega una marca diagonal corta a 45 grados centrada en (x, y), de semilado t, en la capa dada."""
     d.linea(capa, "media", x - t, y - t, x + t, y + t)
 
 
@@ -335,6 +342,7 @@ def _cota_v(d, y1, y2, x, texto, th, ext_desde=None, flechas=False):
 
 
 def _agrupar(valores: list[float], tol: float = 0.05) -> list[float]:
+    """Valores ordenados y agrupados: conserva uno por grupo y descarta los que distan de ese a no más de tol."""
     out: list[float] = []
     for v in sorted(valores):
         if not out or v - out[-1] > tol:
@@ -342,24 +350,24 @@ def _agrupar(valores: list[float], tol: float = 0.05) -> list[float]:
     return out
 
 
-# ------------------------------------------------------------------------------------------- generación de la lámina
-def generar_lamina(lay: dict | None, nombres: dict | None = None, formato: str = "A3", escala: int | str | None = None,
-                   proyecto: str = "PAT 136", titulo: str = "Plano de disposición general en planta", fecha: str | None = None,
-                   numero_plano: str = "PAT136-LAY-001", revision: str = "A", plano: dict | None = None, modo: str = "plano",
-                   capas: set | None = None, autor: str | None = None) -> dict:
-    """Arma la lámina del layout. lay es el dict de motor.layout.estado_layout (posiciones, dims, filas, red); nombres, {tag: nombre}.
-    escala: None o «auto» (la elige escala_automatica) o un denominador de la serie ISO 5455. Devuelve el modelo con las primitivas
-    (en mm de papel), el cajetín, los avisos y los datos de la lista de equipos. Planta vacía: lámina con marco y cajetín y un aviso."""
-    formato = formato if formato in FORMATOS else "A3"
-    avisos: list[str] = []
-    if lay and (lay.get("posiciones") or {}) and (plano is None or plano.get("vacio")):
-        plano = PD.construir(lay, nombres, proyecto=proyecto)                       # PAT 140: plano detallado
-    ext = _extension(lay, plano)
-    g = _geom_hoja(formato)
-    W, H, th = g["W"], g["H"], g["th"]
-    d = _Dib()
-    fx0, fy0, fx1, fy1 = _dibujar_marco(d, W, H, formato)
+class _PlanoEnHoja:
+    """Transformación de las coordenadas del terreno (m) a la hoja (mm de papel)."""
 
+    def __init__(self, ox, oy, cg):
+        """Guarda el origen del plano en la hoja (ox, oy), el borde inferior izquierdo de la grilla y la escala f."""
+        self.ox, self.oy, self.gx0, self.gy0, self.f = ox, oy, cg["gx0"], cg["gy0"], cg["f"]
+
+    def X(self, x):
+        """Posición en la hoja de la coordenada x del terreno: origen del plano más el desplazamiento desde el borde izquierdo de la grilla por la escala f."""
+        return self.ox + (x - self.gx0) * self.f
+
+    def Y(self, y):
+        """Posición en la hoja de la coordenada y del terreno: origen del plano más el desplazamiento desde el borde inferior de la grilla por la escala f."""
+        return self.oy + (y - self.gy0) * self.f
+
+
+def _resolver_escala(lay, formato, plano, escala, ext, g, avisos) -> tuple:
+    """(denominador de escala, si cabe): la pedida si es de la serie ISO 5455 y cabe, o la automática; agrega los avisos de escala."""
     E = 100
     cabe = True
     if ext is not None:
@@ -384,41 +392,22 @@ def generar_lamina(lay: dict | None, nombres: dict | None = None, formato: str =
             avisos.append("La planta solo cabe a 1:1000, fuera de la serie 1:50 a 1:500; conviene un formato mayor.")
     else:
         avisos.append("La planta está vacía: no hay equipos que dibujar. Agregue equipos en Diseño y proponga el layout.")
+    return E, cabe
 
-    campos = cajetin(titulo, proyecto, f"1:{E}" if ext is not None else "Sin escala", formato, fecha, numero_plano, revision, autor=autor)
-    cajx0 = _dibujar_cajetin(d, campos, fx1, fy0)
-    lista = []
-    if ext is None:
-        d.texto("TEXTOS", (g["px0"] + g["px1"]) / 2, (g["py0"] + g["py1"]) / 2, "Planta vacía: sin equipos", th * 1.4, "c")
-        return _modelo(d, formato, E, campos, avisos, lista, None, cabe, modo)
 
-    cg = _caja_grilla(ext, E, g)
-    f, M = cg["f"], cg["M"]
-    # el recuadro de la grilla se centra en el área útil
-    ancho_g, alto_g = (cg["gx1"] - cg["gx0"]) * f, (cg["gy1"] - cg["gy0"]) * f
-    area_x0, area_x1 = g["px0"] + g["ml"], g["px1"] - g["mr"]
-    area_y0, area_y1 = g["py0"] + g["mb"], g["py1"] - g["mt"]
-    ox = area_x0 + (area_x1 - area_x0 - ancho_g) / 2
-    oy = area_y0 + (area_y1 - area_y0 - alto_g) / 2
+def _letra_eje(i):
+    """Letra del eje de índice i; pasado el alfabeto de LETRAS_EJES usa dos letras."""
+    n = len(LETRAS_EJES)
+    return LETRAS_EJES[i] if i < n else LETRAS_EJES[i // n - 1] + LETRAS_EJES[i % n]
 
-    def X(x):
-        return ox + (x - cg["gx0"]) * f
 
-    def Y(y):
-        return oy + (y - cg["gy0"]) * f
-
-    # --- ejes de grilla de columnas con burbujas: números en x (arriba) y letras en y (izquierda)
+def _dibujar_ejes(d, pd_, cg, T, g, f, th) -> tuple:
+    """Ejes de la grilla con sus burbujas (números al este-oeste y letras al norte-sur); devuelve los ejes x elegidos y los ejes y."""
+    X, Y = T.X, T.Y
     r = g["r_burbuja"]
-    pd_ = ext["plano"]
-    # PAT 140: los ejes son los de las columnas de la nave (marcos cada 6 m); si a esta escala quedan muy juntos para las
-    # burbujas, se rotula uno de cada n
     paso_e = max(1, int(math.ceil((2 * r + 1.0) / max(1e-9, PD.VANO_M * f))))
     xs = pd_["ejes_x"][::paso_e] if pd_["ejes_x"][-1] in pd_["ejes_x"][::paso_e] else pd_["ejes_x"][::paso_e] + [pd_["ejes_x"][-1]]
     ys = pd_["ejes_y"]
-
-    def letra(i):
-        n = len(LETRAS_EJES)
-        return LETRAS_EJES[i] if i < n else LETRAS_EJES[i // n - 1] + LETRAS_EJES[i % n]
     for x in xs:
         i = pd_["ejes_x"].index(x)
         d.linea("EJES", "puntoraya", X(x), Y(cg["gy0"]) - 3.0, X(x), Y(cg["gy1"]) + 5.0)
@@ -427,36 +416,40 @@ def generar_lamina(lay: dict | None, nombres: dict | None = None, formato: str =
     for j, y in enumerate(ys):
         d.linea("EJES", "puntoraya", X(cg["gx0"]) - 5.0, Y(y), X(cg["gx1"]) + 3.0, Y(y))
         d.circulo("EJES", "fina", X(cg["gx0"]) - 5.0 - r, Y(y), r)
-        d.texto("EJES", X(cg["gx0"]) - 5.0 - r, Y(y) - th * 0.36, letra(j), th, "c")
+        d.texto("EJES", X(cg["gx0"]) - 5.0 - r, Y(y) - th * 0.36, _letra_eje(j), th, "c")
+    return xs, ys
 
-    # --- PAT 140: plano detallado (sitio, edificio, pasillos, zonas de mantención, símbolos, cañerías y bandeja) en mm de papel
-    textos_detalle = _dibujar_detalle(d, pd_, X, Y, f, modo, capas)
-    # --- equipos (contorno grueso), eje de centro y tag
-    def caja(capa, tag, h):
-        x0, y0, x1, y1 = X(h[0]), Y(h[1]), X(h[2]), Y(h[3])       # PAT 140: el contorno ya va en el símbolo del equipo
-        cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
-        d.linea("EJES", "fina", cx - 1.2, cy, cx + 1.2, cy); d.linea("EJES", "fina", cx, cy - 1.2, cx, cy + 1.2)
-        w, hh = x1 - x0, y1 - y0
-        ht = th
-        while ht > 1.8 and _ancho(tag, ht) + 1.0 > w:
-            ht -= 0.25
-        if _ancho(tag, ht) + 1.0 <= w and ht + 1.0 <= hh:
-            d.texto("TEXTOS", cx, cy + 1.2, tag, ht, "c")
-        elif _ancho(tag, th) + 1.0 <= hh and th + 1.0 <= w:
-            d.texto("TEXTOS", cx - 1.2, cy - _ancho(tag, th) / 2, tag, th, "l", 90)
-        else:
-            d.texto("TEXTOS", cx, y1 + 1.0, tag, min(th, 2.2), "c")
-    if capas is None or "EQUIPOS" in capas:
-        for k, h in ext["huellas"].items():
-            caja("EQUIPOS", k, h)
-        if ext["ccm"]:
-            caja("ELECTRICO", LY.ID_CCM, ext["ccm"])
-    _textos_sin_choque(d, textos_detalle)
 
-    # --- cotas: tres niveles abajo (ejes de equipos, entre ejes de grilla, total) y a la derecha
+def _caja_de_equipo(d, X, Y, th, tag, h) -> None:
+    """Dibuja la marca de centro de la huella h y el rótulo tag: centrado dentro de la huella si cabe, girado 90 grados si cabe así, o sobre la huella en caso contrario."""
+    x0, y0, x1, y1 = X(h[0]), Y(h[1]), X(h[2]), Y(h[3])
+    cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+    d.linea("EJES", "fina", cx - 1.2, cy, cx + 1.2, cy); d.linea("EJES", "fina", cx, cy - 1.2, cx, cy + 1.2)
+    w, hh = x1 - x0, y1 - y0
+    ht = th
+    while ht > 1.8 and _ancho(tag, ht) + 1.0 > w:
+        ht -= 0.25
+    if _ancho(tag, ht) + 1.0 <= w and ht + 1.0 <= hh:
+        d.texto("TEXTOS", cx, cy + 1.2, tag, ht, "c")
+    elif _ancho(tag, th) + 1.0 <= hh and th + 1.0 <= w:
+        d.texto("TEXTOS", cx - 1.2, cy - _ancho(tag, th) / 2, tag, th, "l", 90)
+    else:
+        d.texto("TEXTOS", cx, y1 + 1.0, tag, min(th, 2.2), "c")
+
+
+def _marcar_equipos(d, ext, X, Y, th) -> None:
+    """Marca el centro y el rótulo de cada equipo (y de la sala eléctrica) en su huella."""
+    for k, h in ext["huellas"].items():
+        _caja_de_equipo(d, X, Y, th, k, h)
+    if ext["ccm"]:
+        _caja_de_equipo(d, X, Y, th, LY.ID_CCM, ext["ccm"])
+
+
+def _dibujar_cotas(d, ext, cg, T, g, th, xs, ys, M, avisos) -> None:
+    """Cotas horizontales y verticales entre los ejes de los equipos, entre los ejes de la grilla y totales; avisa las que no caben."""
+    X, Y = T.X, T.Y
     xb = Y(cg["gy0"])
     lv = [xb - 1.4 * g["paso"], xb - 2.5 * g["paso"], xb - 3.6 * g["paso"]]
-    ex = [h[0] for h in ext["huellas"].values()] + [h[2] for h in ext["huellas"].values()]
     cx_eq = _agrupar([(h[0] + h[2]) / 2 for h in list(ext["huellas"].values()) + ([ext["ccm"]] if ext["ccm"] else [])])
     cy_eq = _agrupar([(h[1] + h[3]) / 2 for h in list(ext["huellas"].values()) + ([ext["ccm"]] if ext["ccm"] else [])])
     omitidas = 0
@@ -475,7 +468,9 @@ def generar_lamina(lay: dict | None, nombres: dict | None = None, formato: str =
     if omitidas:
         avisos.append(f"{omitidas} cotas entre ejes de equipos no caben a esta escala; las coordenadas de cada eje están en la lista de equipos.")
 
-    # --- franja inferior: barra de escala, leyenda de tipos de línea, norte y notas
+
+def _pie_de_lamina(d, g, f, th, formato, fy0) -> None:
+    """Barra de escala, notas, leyenda de servicios y flecha del norte al pie del plano."""
     ys0 = fy0 + INSET
     notas = ("Cotas en m; x al este, y al norte", "Línea: corriente-DN-servicio")
     tope = 60.0 if formato == "A3" else 100.0
@@ -486,7 +481,48 @@ def generar_lamina(lay: dict | None, nombres: dict | None = None, formato: str =
     fin = _leyenda(d, g["px0"] + col2, ys0 + 5 * g["fila"] - g["fila"] * 0.7, g, th)
     _norte(d, min(fin + 12.0, g["px1"] - 8.0), ys0 + 9.0, th)
 
-    # --- lista de equipos
+
+def generar_lamina(lay: dict | None, nombres: dict | None = None, formato: str = "A3", escala: int | str | None = None,
+                   proyecto: str = "Simulador PAT", titulo: str = "Plano de disposición general en planta", fecha: str | None = None,
+                   numero_plano: str = "SIM-LAY-001", revision: str = "A", plano: dict | None = None, modo: str = "plano",
+                   capas: set | None = None, autor: str | None = None) -> dict:
+    """Arma la lámina del layout. lay es el dict de motor.layout.estado_layout (posiciones, dims, filas, red); nombres, {tag: nombre}.
+    escala: None o «auto» (la elige escala_automatica) o un denominador de la serie ISO 5455. Devuelve el modelo con las primitivas
+    (en mm de papel), el cajetín, los avisos y los datos de la lista de equipos. Planta vacía: lámina con marco y cajetín y un aviso."""
+    formato = formato if formato in FORMATOS else "A3"
+    avisos: list[str] = []
+    if lay and (lay.get("posiciones") or {}) and (plano is None or plano.get("vacio")):
+        plano = PD.construir(lay, nombres, proyecto=proyecto)
+    ext = _extension(lay, plano)
+    g = _geom_hoja(formato)
+    W, H, th = g["W"], g["H"], g["th"]
+    d = _Dib()
+    fx0, fy0, fx1, fy1 = _dibujar_marco(d, W, H, formato)
+
+    E, cabe = _resolver_escala(lay, formato, plano, escala, ext, g, avisos)
+    campos = cajetin(titulo, proyecto, f"1:{E}" if ext is not None else "Sin escala", formato, fecha, numero_plano, revision, autor=autor)
+    cajx0 = _dibujar_cajetin(d, campos, fx1, fy0)
+    lista = []
+    if ext is None:
+        d.texto("TEXTOS", (g["px0"] + g["px1"]) / 2, (g["py0"] + g["py1"]) / 2, "Planta vacía: sin equipos", th * 1.4, "c")
+        return _modelo(d, formato, E, campos, avisos, lista, None, cabe, modo)
+
+    cg = _caja_grilla(ext, E, g)
+    f, M = cg["f"], cg["M"]
+    ancho_g, alto_g = (cg["gx1"] - cg["gx0"]) * f, (cg["gy1"] - cg["gy0"]) * f
+    area_x0, area_x1 = g["px0"] + g["ml"], g["px1"] - g["mr"]
+    area_y0, area_y1 = g["py0"] + g["mb"], g["py1"] - g["mt"]
+    ox = area_x0 + (area_x1 - area_x0 - ancho_g) / 2
+    oy = area_y0 + (area_y1 - area_y0 - alto_g) / 2
+    T = _PlanoEnHoja(ox, oy, cg)
+    pd_ = ext["plano"]
+    xs, ys = _dibujar_ejes(d, pd_, cg, T, g, f, th)
+    textos_detalle = _dibujar_detalle(d, pd_, T.X, T.Y, f, modo, capas)
+    if capas is None or "EQUIPOS" in capas:
+        _marcar_equipos(d, ext, T.X, T.Y, th)
+    _textos_sin_choque(d, textos_detalle)
+    _dibujar_cotas(d, ext, cg, T, g, th, xs, ys, M, avisos)
+    _pie_de_lamina(d, g, f, th, formato, fy0)
     lista = _lista_equipos(lay, nombres or {}, ext)
     av = _dibujar_tabla(d, lista, cajx0, fx1, fy0 + ALTO_CAJETIN + 4.0, fy1 - INSET, g)
     avisos += av
@@ -495,6 +531,7 @@ def generar_lamina(lay: dict | None, nombres: dict | None = None, formato: str =
 
 
 def _modelo(d: _Dib, formato, E, campos, avisos, lista, grilla, cabe, modo="plano") -> dict:
+    """Arma el diccionario del modelo de lámina con el formato, las dimensiones de la hoja, la escala, el cajetín, las primitivas de d, los avisos, la lista de equipos, la grilla y el marco."""
     W, H = FORMATOS[formato]
     return dict(formato=formato, ancho_mm=W, alto_mm=H, escala=E, escala_txt=f"1:{E}", cajetin=campos, prims=d.prims, avisos=avisos, modo=modo,
                 equipos=lista, grilla=grilla, cabe=cabe, vacia=grilla is None,
@@ -520,6 +557,7 @@ def _barra_escala(d, x, y, f, th, formato):
 
 
 def _leyenda(d, x, ytop, g, th):
+    """Dibuja en d la leyenda de capas (equipos, cañerías, bandeja eléctrica, zona de mantención y ejes) desde la posición x hacia abajo desde ytop; devuelve la coordenada x del extremo derecho de la leyenda."""
     items = (("EQUIPOS", "gruesa", "Equipos (contorno visible)"), ("CANERIAS", "fina", "Cañerías (doble línea a escala del DN)"),
              ("ELECTRICO", "bandeja", "Bandeja eléctrica"), ("MANTENCION", "trazos", "Zona de mantención"),
              ("EJES", "puntoraya", "Ejes de columnas"))
@@ -533,17 +571,18 @@ def _leyenda(d, x, ytop, g, th):
 
 
 def _norte(d, cx, cy, th):
+    """Dibuja en d el símbolo de norte centrado en (cx, cy): círculo, flecha rellena y la letra N."""
     d.circulo("COTAS", "fina", cx, cy, 6.0)
     d.solido("COTAS", [(cx, cy + 6.0), (cx - 2.2, cy - 3.0), (cx, cy - 1.2), (cx + 2.2, cy - 3.0)])
     d.texto("COTAS", cx, cy + 7.5, "N", th * 1.2, "c")
 
 
-# ------------------------------------------------------------------------------------------- lista de equipos
 _COLS = (("Tag", 16.0, "l"), ("Nombre", 58.0, "l"), ("Largo", 19.0, "r"), ("Ancho", 19.0, "r"), ("Alto", 19.0, "r"),
          ("X", 19.0, "r"), ("Y", 18.0, "r"))
 
 
 def _lista_equipos(lay: dict, nombres: dict, ext: dict) -> list[dict]:
+    """Lista de equipos del plano con etiqueta, nombre, dimensiones y centro de su huella, más la sala eléctrica (CCM) si existe."""
     out = []
     for k, h in ext["huellas"].items():
         dm = lay["dims"][k]
@@ -565,7 +604,7 @@ def _dibujar_tabla(d: _Dib, lista: list[dict], xi: float, fx1: float, y_base: fl
     disp = y_tope - y_base
     fila = th * 2.0
     min_fila, min_th = th * 1.45, max(1.8, th * 0.72)
-    filas_tot = n + 2                                  # título de la tabla y encabezado
+    filas_tot = n + 2
     while filas_tot * fila > disp and fila > min_fila + 1e-9:
         fila -= 0.1
     hh = max(min_th, min(th, fila / 2.0))
@@ -601,6 +640,7 @@ def _dibujar_tabla(d: _Dib, lista: list[dict], xi: float, fx1: float, y_base: fl
 
 
 def _celda(d, texto, x0, w, y0, fila, alin, h, enc):
+    """Dibuja el texto de una celda de tabla en d, ajustado al ancho w, alineado a la derecha o a la izquierda y centrado verticalmente en la fila."""
     lineas, hh = _ajustar(texto, w - 2.0, h, 1.6, 1, fila)
     t = lineas[0]
     yb = y0 + (fila - hh * 0.72) / 2
@@ -610,8 +650,8 @@ def _celda(d, texto, x0, w, y0, fila, alin, h, enc):
         d.texto("TEXTOS", x0 + 1.0, yb, t, hh, "l")
 
 
-# ------------------------------------------------------------------------------------------- control de calidad
 def _caja_texto(p: dict) -> tuple[float, float, float, float]:
+    """Rectángulo (x0, y0, x1, y1) que ocupa el texto de la primitiva p según su anclaje y su rotación."""
     w, h = _ancho(p["s"], p["h"]), p["h"]
     x, y = p["x"], p["y"]
     if p["anc"] == "c":
@@ -620,7 +660,7 @@ def _caja_texto(p: dict) -> tuple[float, float, float, float]:
         x0, x1 = x - w, x
     else:
         x0, x1 = x, x + w
-    if p.get("rot", 0) == 90:                      # texto girado 90° antihorario: crece hacia +y y la altura va hacia -x
+    if p.get("rot", 0) == 90:
         return (x - h, y + (x0 - x), x, y + (x1 - x))
     return (x0, y, x1, y + h)
 
@@ -653,11 +693,6 @@ def textos_superpuestos(modelo: dict, holgura: float = 0.0) -> list[tuple[str, s
             if A[0] < B[2] - holgura and B[0] < A[2] - holgura and A[1] < B[3] - holgura and B[1] < A[3] - holgura:
                 out.append((a["s"], b["s"]))
     return out
-
-
-# ------------------------------------------------------------------------------------------- salidas
-def _esc(s) -> str:
-    return str(s).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
 
 
 def a_svg(m: dict) -> str:
@@ -698,7 +733,7 @@ def a_pdf(m: dict) -> bytes:
     W, H = m["ancho_mm"], m["alto_mm"]
     c = canvas.Canvas(buf, pagesize=(W * mm, H * mm))
     c.setTitle(f"{m['cajetin']['titulo']} - {m['cajetin']['numero_plano']}")
-    c.setAuthor(m["cajetin"]["autor"]); c.setSubject(m["cajetin"]["proyecto"]); c.setCreator("pat_sim (PAT 136)")
+    c.setAuthor(m["cajetin"]["autor"]); c.setSubject(m["cajetin"]["proyecto"]); c.setCreator("pat_sim")
     for p in m["prims"]:
         col = HexColor(_color(m, p))
         if p["k"] in ("poly", "circle"):
@@ -738,9 +773,9 @@ def a_dxf(m: dict) -> tuple[bytes | None, str]:
     except ImportError:
         return None, ("Falta la biblioteca ezdxf para generar el DXF: instálela con «pip install ezdxf» (está en requirements.txt) "
                       "y reinicie la aplicación. El PDF y el SVG se pueden descargar igual.")
-    k = m["escala"] / 1000.0                       # m de modelo por mm de papel
+    k = m["escala"] / 1000.0
     doc = ezdxf.new("R2010", setup=True)
-    doc.units = 6                                  # INSUNITS = metros
+    doc.units = 6
     doc.header["$MEASUREMENT"] = 1
     for nombre, (_hex, aci) in CAPAS.items():
         doc.layers.add(nombre, color=aci)
@@ -749,8 +784,9 @@ def a_dxf(m: dict) -> tuple[bytes | None, str]:
             continue
         pat = [sum(abs(v) for v in _alt(dash)) * k] + [v * k for v in _alt(dash)]
         try:
-            doc.linetypes.add("PAT136_" + nombre.upper(), pattern=pat, description=f"PAT 136 {nombre}")
+            doc.linetypes.add("SIM_" + nombre.upper(), pattern=pat, description=f"Simulador {nombre}")
         except Exception:
+            # El tipo de línea ya existe en el documento (o ezdxf no lo acepta): se sigue con el que hay.
             pass
     msp = doc.modelspace()
     for p in m["prims"]:
@@ -761,7 +797,7 @@ def a_dxf(m: dict) -> tuple[bytes | None, str]:
             w, dash = TIPOS_LINEA[p["tl"]]
             at["lineweight"] = int(round(w * 100))
             if dash:
-                at["linetype"] = "PAT136_" + p["tl"].upper()
+                at["linetype"] = "SIM_" + p["tl"].upper()
         if p["k"] == "poly":
             msp.add_lwpolyline([(x * k, y * k) for x, y in p["pts"]], close=p["cerrada"], dxfattribs=at)
         elif p["k"] == "circle":
@@ -770,7 +806,7 @@ def a_dxf(m: dict) -> tuple[bytes | None, str]:
             q = [(x * k, y * k) for x, y in p["pts"]]
             while len(q) < 4:
                 q.append(q[-1])
-            msp.add_solid([q[0], q[1], q[3], q[2]], dxfattribs=at)    # PAT 140: el SOLID de DXF lleva los dos últimos vértices invertidos
+            msp.add_solid([q[0], q[1], q[3], q[2]], dxfattribs=at)
         elif p["k"] == "text":
             t = msp.add_text(p["s"], height=p["h"] * k, rotation=p.get("rot", 0), dxfattribs=at)
             t.set_placement((p["x"] * k, p["y"] * k), align={"l": TextEntityAlignment.LEFT, "c": TextEntityAlignment.CENTER,
@@ -782,14 +818,13 @@ def a_dxf(m: dict) -> tuple[bytes | None, str]:
 
 
 def _alt(dash):
-    """Trazo ISO (largo, hueco, largo, hueco, ...) a patrón DXF: positivo = trazo, negativo = hueco, 0 = punto."""
+    """Trazo ISO (largo, hueco, largo, hueco,...) a patrón DXF: positivo = trazo, negativo = hueco, 0 = punto."""
     out = []
     for i, v in enumerate(dash):
         out.append((-1 if i % 2 else 1) * (0.0 if (i % 2 == 0 and v <= 0.5) else v))
     return out
 
 
-# ------------------------------------------------------------------------------------------- PAT 140: plano detallado en la lámina
 _TL = {"muro": "fina", "gruesa": "gruesa", "media": "media", "fina": "muy_fina", "mant": "trazos", "oculta": "trazos", "eje": "puntoraya",
        "bandeja": "bandeja", "pasillo": "pasillo", "cota": "fina"}
 _CAPA_TXT = {"SITIO": "SITIO", "EDIFICIO": "EDIFICIO", "PASILLOS": "PASILLOS", "CANERIAS": "CANERIAS", "ELECTRICO": "ELECTRICO"}
@@ -797,7 +832,7 @@ _CAPA_TXT = {"SITIO": "SITIO", "EDIFICIO": "EDIFICIO", "PASILLOS": "PASILLOS", "
 
 def _color(m: dict, p: dict) -> str:
     """Color de la primitiva: en la vista de plano, negro (o gris en sitio, pasillos y mantención); a color, el del servicio o la capa."""
-    if m.get("modo") == "color" or (p.get("color_fijo") and p.get("col")):   # PAT 140 i: los códigos de línea, siempre a color
+    if m.get("modo") == "color" or (p.get("color_fijo") and p.get("col")):
         return p.get("col") or CAPAS[p["capa"]][0]
     return COLOR_PLANO if p["capa"] not in ("SITIO", "PASILLOS", "MANTENCION") else CAPAS[p["capa"]][0]
 
@@ -813,7 +848,7 @@ def _desplazar(pts, dist):
         segs.append(((a[0] + nx * dist, a[1] + ny * dist), (b[0] + nx * dist, b[1] + ny * dist)))
     out = [segs[0][0]]
     for (a1, b1), (a2, b2) in zip(segs, segs[1:]):
-        if abs(b1[0] - a1[0]) < 1e-9:          # tramo vertical seguido de horizontal (o al revés): esquina en (x de uno, y del otro)
+        if abs(b1[0] - a1[0]) < 1e-9:
             out.append((a1[0], a2[1]))
         elif abs(b1[1] - a1[1]) < 1e-9:
             out.append((a2[0], a1[1]))
@@ -867,7 +902,7 @@ def _textos_sin_choque(d: _Dib, textos: list) -> None:
     cajas = [_caja_texto(p) for p in d.prims if p["k"] == "text" and p["capa"] != "MARCO"]
     for q in textos:
         p = dict(k="text", capa=_CAPA_TXT[q["capa"]], x=q["_x"], y=q["_y"], s=q["s"], h=q["_h"], anc=q.get("anc", "c"), rot=q.get("rot", 0))
-        if q.get("srv") in PD.SERVICIOS:                    # PAT 140 i: código de línea con el color de su servicio
+        if q.get("srv") in PD.SERVICIOS:
             p.update(col=PD.SERVICIOS[q["srv"]][1], aci=ACI_SERVICIO.get(q["srv"]), color_fijo=True)
         c = _caja_texto(p)
         if any(c[0] < b[2] and b[0] < c[2] and c[1] < b[3] and b[1] < c[3] for b in cajas):

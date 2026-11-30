@@ -1,10 +1,11 @@
-"""Montecarlo económico con confiabilidad de los equipos y fluctuación de la demanda (PAT 135, tarea T7.2, 05-11-2026).
+# Título: Montecarlo económico con confiabilidad de los equipos y fluctuación de la demanda
+"""Montecarlo económico con confiabilidad de los equipos y fluctuación de la demanda.
 
 Indicación 2 del profesor Torres (reunión del 04-11-2026): la planta se diseña para acomodarse a una demanda con una
 estrategia de capacidad (seguimiento, un nivel o dos niveles); habrá períodos con exceso y con déficit de capacidad, y eso,
 junto con las paradas por fallas de los equipos, entra en la evaluación económica.
 
-Cómo se calcula (PAT 135):
+Cómo se calcula:
 - Demanda por período (semanas o meses de la temporada): la curva de llegada de Temporada (temporada.curva_llegada) sumada
   por período, o la lista de st.session_state["desafio"]["demanda"] (t de producto por período) si existe. En cada réplica y
   cada año la demanda de cada período se multiplica por un factor gamma de media 1 y coeficiente de variación editable
@@ -31,7 +32,7 @@ Cómo se calcula (PAT 135):
   margen como costo fijo sin uso). Cambiar de tasa entre períodos cuesta una fracción del margen por tonelada de capacidad
   cambiada. El ahorro de energía del recuperador (riesgo.ahorro_anual) es proporcional a la producción real frente a la de
   diseño.
-- Dos alcances del flujo de cada año (corrección del coordinador, PAT 135):
+- Dos alcances del flujo de cada año:
   «recuperador» (por omisión sin costeo): VAN incremental, proyecto con recuperador menos situación sin recuperador. El margen
   perdido, la capacidad ociosa, el ajuste y el preventivo de la línea ocurren igual con o sin recuperador y se cancelan; la
   confiabilidad y la demanda solo afectan el ahorro de energía, proporcional a la producción real, y las paradas del propio
@@ -39,7 +40,7 @@ Cómo se calcula (PAT 135):
   «planta» (por omisión con el costeo): VAN de la planta completa, margen × producción + ahorro − costo anual − preventivo −
   capacidad ociosa − ajuste, con la inversión del costeo; la venta perdida queda implícita en la menor producción.
   En ambos alcances el déficit y el exceso medios se informan como indicadores operacionales.
-- Paradas del recuperador: MTBF y MTTR de un equipo térmico (linea_fluida.FALLAS_TIPO["termico"], Supuesto PAT 134) con el
+- Paradas del recuperador: MTBF y MTTR de un equipo térmico (linea_fluida.FALLAS_TIPO["termico"], Supuesto) con el
   mismo muestreo Poisson y gamma; mientras está detenido la línea sigue con el combustible (desvío), sin ahorro (Supuesto).
   VAN = −inversión + flujos descontados (la misma economia.van de la pestaña Economía). Cada año de cada réplica se sortea
   por separado. NumPy vectorizado con np.random.default_rng(semilla): la misma semilla repite los resultados y las tres
@@ -53,6 +54,8 @@ from __future__ import annotations
 import math
 import time
 import numpy as np
+from .formato import numero_finito as _num
+from .seleccion import disponibilidad     # una sola definición: A = MTBF/(MTBF + MTTR)
 from . import ajuste as AJ
 from . import linea_fluida as LF
 from . import operacion as OP
@@ -63,17 +66,13 @@ from .operacion import Supuesto
 ESTRATEGIAS = ("seguimiento", "un_nivel", "dos_niveles")
 NOMBRE_ESTRATEGIA = dict(seguimiento="Seguimiento de la demanda", un_nivel="Un nivel", dos_niveles="Dos niveles")
 PERIODOS = dict(semana=7, mes=30)
-REDUCCION_MAX = 0.9                     # PAT 135: el preventivo no elimina todas las fallas
+REDUCCION_MAX = 0.9
 
 _SD = "sin dato de la planta ni fuente segura"
 _JM = ("Orden de magnitud didáctico del margen de contribución (precio de venta menos costos variables) por tonelada de producto; "
        + _SD + ". Se reemplaza con el precio de venta del desafío o de la empresa")
-MARGEN = {"tomate": 200000.0, "pellet": 60000.0, "chip": 6000.0, "lena": 35000.0}     # $/t de producto, Supuesto PAT 135
-ESTACIONALIDAD = {"tomate": 0.0, "pellet": 0.35, "chip": 0.15, "lena": 0.35}            # amplitud del coseno, Supuesto PAT 135
-# PAT 143 b: agar agar. Margen derivado (Supuesto) de Herrera-Rodríguez, Parejo-Palacio y González-Delgado (2018), Chemical Engineering
-# Transactions 70, 2029-2034: precio de 15 US$/kg (sec. 3.3), alga a 2.000 US$/t (Tabla 1) con el rendimiento global del escenario
-# (0,1718 kg de agar por kg de alga, escenarios/agar.py) y costos variables normalizados de 2.738 US$/t (sec. 3.3), al dólar de
-# costos.DOLAR. Estacionalidad: la de la demanda de ejemplo del agar de datos/mantenedor.py (40 a 60 t por mes, Supuesto ilustrativo).
+MARGEN = {"tomate": 200000.0, "pellet": 60000.0, "chip": 6000.0, "lena": 35000.0}
+ESTACIONALIDAD = {"tomate": 0.0, "pellet": 0.35, "chip": 0.15, "lena": 0.35}
 MARGEN["agar"] = round((15000.0 - 2000.0 / 0.1718 - 2738.0) * 990.35, -3)
 ESTACIONALIDAD["agar"] = 0.20
 ALCANCES = ("recuperador", "planta")
@@ -99,7 +98,7 @@ SUPUESTOS = {s.clave: s for s in [
              "Plan de inspección, lubricación y cambio de piezas de un equipo durante la temporada; el costo crece en proporción a la "
              "reducción pedida; " + _SD),
     Supuesto("recuperador", "Fallas del recuperador", LF.FALLAS_TIPO["termico"][0], "h de MTBF",
-             "Intercambiadores como equipo térmico de la Línea (MTBF 160 h y MTTR 2 h, Supuesto PAT 134); mientras está detenido la "
+             "Intercambiadores como equipo térmico de la Línea (MTBF 160 h y MTTR 2 h, Supuesto); mientras está detenido la "
              "línea sigue produciendo con el combustible de la caldera o del generador por el desvío y el ahorro es cero"),
     Supuesto("sin_inventario", "Inventario entre períodos", 0.0, "t",
              "La demanda que no se atiende en su período se pierde: el tomate es perecible y en la biomasa el supuesto es conservador"),
@@ -111,26 +110,9 @@ NOMBRES = dict(R.NOMBRES, margen="Margen de contribución", cv_demanda="Variaci�
                estacionalidad="Estacionalidad de la demanda", inversion_planta="Inversión de la planta (costeo)", f_mtbf="MTBF de los equipos (factor)", f_mttr="MTTR de los equipos (factor)", reduccion_pm="Mantenimiento preventivo")
 
 
-def _num(x):
-    try:
-        x = float(x)
-    except (TypeError, ValueError):
-        return None
-    return x if math.isfinite(x) else None
-
-
 def margen_defecto(rubro: str) -> float:
-    """Margen de contribución por tonelada de producto del rubro (Supuesto PAT 135); los rubros que no están usan el del pellet."""
+    """Margen de contribución por tonelada de producto del rubro (Supuesto); los rubros que no están usan el del pellet."""
     return MARGEN.get(rubro, MARGEN["pellet"])
-
-
-# ----------------------------------------------------------------------------------------------- confiabilidad
-def disponibilidad(mtbf: float, mttr: float) -> float:
-    """Disponibilidad A = MTBF/(MTBF + MTTR)."""
-    mtbf, mttr = float(mtbf), float(mttr)
-    if mtbf <= 0 or mttr < 0:
-        raise ValueError("MTBF debe ser positivo y MTTR no negativo.")
-    return mtbf / (mtbf + mttr)
 
 
 def equipos(pl, fallas: dict | None = None) -> tuple[list, list]:
@@ -175,7 +157,6 @@ def capacidad_fallas(rng, horas, eqs: list, forma: tuple, f_mtbf: float = 1.0, f
     return cap, caidas
 
 
-# ----------------------------------------------------------------------------------------------- demanda y capacidad
 def estacional(valores, amplitud: float, pico: float = 0.5):
     """Multiplica la serie por 1 + amplitud·cos(2π(i − pico·n)/n) y la reescala para conservar el total."""
     v = np.asarray(valores, dtype=float); n = len(v); a = max(0.0, min(float(amplitud), 0.95))
@@ -207,7 +188,7 @@ def periodos(pl, periodo: str = "semana", demanda: list | None = None, disp_prog
         dem = np.array([sum(curva[j] for j in g) for g in grupos], dtype=float); dias = np.array([len(g) for g in grupos], dtype=float)
         etiquetas = [("Semana " if periodo == "semana" else "Mes ") + str(i + 1) for i in range(len(grupos))]; origen = "temporada"
         a = ESTACIONALIDAD.get(pl.rubro, 0.0) if estacionalidad is None else float(estacionalidad)
-        if a > 0:                                                     # la estacionalidad se aplica a la tasa diaria
+        if a > 0:
             nueva = estacional(dem / dias, a) * dias; dem = nueva * dem.sum() / nueva.sum()
     horas = dias * H * float(disp_programa)
     return dict(demanda=dem, horas=horas, dias=dias, etiquetas=etiquetas, origen=origen, mp_por_t=mp, periodo=periodo,
@@ -240,11 +221,10 @@ def cambios_capacidad(capacidad, horas) -> float:
     t = np.asarray(capacidad, dtype=float) / np.asarray(horas, dtype=float)
     if len(t) < 2:
         return 0.0
-    dif = np.abs(np.diff(t)); dif[dif <= 1e-9 * max(1.0, float(np.abs(t).max()))] = 0.0    # ruido de redondeo
+    dif = np.abs(np.diff(t)); dif[dif <= 1e-9 * max(1.0, float(np.abs(t).max()))] = 0.0
     return float(dif.sum() * np.median(horas))
 
 
-# ----------------------------------------------------------------------------------------------- contexto
 def contexto(pl, r: dict, E: dict, periodo: str = "semana", demanda: list | None = None, costeo: dict | None = None,
              fallas: dict | None = None, aplicar_programa: bool = True, margen: float | None = None,
              estacionalidad: float | None = None) -> dict | None:
@@ -264,7 +244,7 @@ def contexto(pl, r: dict, E: dict, periodo: str = "semana", demanda: list | None
     if aplicar_programa:
         try:
             disp = float(TM.programa_temporada(pl, resumen=r)["disponibilidad"])
-        except Exception as e:                       # el programa es opcional: sin él se usan todas las horas
+        except Exception as e:
             avisos.append(f"No se pudo aplicar el programa de la temporada ({e}); se usan todas las horas de diseño.")
     per = periodos(pl, periodo, demanda, disp, estacionalidad)
     cap = TM.capacidad_linea(pl)
@@ -283,8 +263,8 @@ def contexto(pl, r: dict, E: dict, periodo: str = "semana", demanda: list | None
                 periodos=per, equipos=eqs, recuperador=rec, cap_t_h=float(cap), disp_programa=disp, avisos=avisos + av_l)
 
 
-# ----------------------------------------------------------------------------------------------- Montecarlo
 def _stats(v: np.ndarray) -> dict:
+    """Estadísticos de la muestra v: media, desviación estándar muestral, percentiles 5, 50 y 95, y probabilidad de resultado negativo y de resultado positivo."""
     p5, p50, p95 = np.percentile(v, [5, 50, 95])
     return dict(media=float(v.mean()), desviacion=float(v.std(ddof=1)) if v.size > 1 else 0.0, p5=float(p5), p50=float(p50),
                 p95=float(p95), prob_negativo=float((v < 0).mean()), prob_positivo=float((v > 0).mean()))
@@ -312,14 +292,14 @@ def simular(ctx: dict, params: dict | None = None, n: int = 2000, semilla: int =
     costo_pm = len(ctx["equipos"]) * float(p["costo_pm_equipo"]) * red / 0.5
     ahorro_base = R.ahorro_anual(p, ctx["desplazado"], ctx["combustible"])
     rec = ctx.get("recuperador")
-    if rec is not None:                     # fracción del período con el recuperador operando (sin preventivo de la línea)
+    if rec is not None:
         _c, c_rec = capacidad_fallas(rng, h, [dict(rec, tasa_mp=1.0)], forma, p["f_mtbf"], p["f_mttr"], 0.0)
         f_rec = _c / h; caida_rec = c_rec[0]
     else:
         f_rec = np.ones(forma); caida_rec = np.zeros(P)
     planta = p["alcance"] == "planta"
     inversion = float(p.get("inversion_planta") or p["inversion"]) if planta else float(p["inversion"])
-    m_mp = float(p["margen"]) / mp / 1e6                                     # M$ por t de materia prima
+    m_mp = float(p["margen"]) / mp / 1e6
     df = 1.0 / (1.0 + float(p["tasa"])) ** np.arange(1, A + 1)
     out = {}
     for est in estrategias:
@@ -333,7 +313,7 @@ def simular(ctx: dict, params: dict | None = None, n: int = 2000, semilla: int =
         if planta:
             ingreso = prod_y * m_mp
             flujo = ingreso + ahorro - float(p["costo_anual"]) - costo_pm - ocioso - c_aj
-        else:                               # incremental: lo de la línea se cancela con y sin recuperador
+        else:
             ingreso = np.zeros_like(ahorro)
             flujo = ahorro - float(p["costo_anual"])
         van = -inversion + flujo @ df
@@ -356,7 +336,7 @@ def simular(ctx: dict, params: dict | None = None, n: int = 2000, semilla: int =
 
 def rangos_tornado(ctx: dict) -> dict:
     """Rangos del tornado: precio, tasa e inversión (±30 %) como riesgo.supuestos; variación de la demanda de 5 a 30 %,
-    MTBF y MTTR de 0,5 a 1,5 veces y holgura de 0 a 25 % (Supuesto PAT 135). En el alcance planta se agrega el margen ±30 % y la
+    MTBF y MTTR de 0,5 a 1,5 veces y holgura de 0 a 25 % (Supuesto). En el alcance planta se agrega el margen ±30 % y la
     inversión es la del costeo; en el alcance recuperador el margen no entra (se cancela). Se ensanchan para contener la base."""
     b = ctx["base"]; rr = ctx["rangos_riesgo"]
     band = lambda v, lo, hi: (min(lo, v), max(hi, v))

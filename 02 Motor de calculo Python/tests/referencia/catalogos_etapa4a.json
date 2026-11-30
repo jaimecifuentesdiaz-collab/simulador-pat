@@ -1,0 +1,3155 @@
+{
+"balances": {
+"agar": {
+"corto": [
+[
+"producto_t_h",
+[
+"float",
+"0.07601010101010101"
+]
+],
+[
+"humedad_producto",
+[
+"float",
+"0.15000000000000002"
+]
+],
+[
+"alga_t_h",
+[
+"float",
+"0.3761666945663703"
+]
+],
+[
+"rendimiento_global",
+[
+"float",
+"0.17175520000000002"
+]
+],
+[
+"agua_proceso_kgh",
+[
+"float",
+"22225.017546931864"
+]
+],
+[
+"naoh_kgh",
+[
+"float",
+"263.3166861964593"
+]
+],
+[
+"calor_proceso_kW",
+[
+"float64",
+"1733.7820295333977"
+]
+],
+[
+"calor_bano_kW",
+[
+"float",
+"700.0591057803289"
+]
+],
+[
+"calor_extraccion_kW",
+[
+"float",
+"674.068106013644"
+]
+],
+[
+"calor_secado_kW",
+[
+"float64",
+"359.6548177394247"
+]
+],
+[
+"electricidad_kW",
+[
+"float",
+"57.744185260862544"
+]
+],
+[
+"agua_evaporada_kgh",
+[
+"float",
+"247.03282828282826"
+]
+],
+[
+"consumo_MJ_kg_agua",
+[
+"float64",
+"5.241235963908243"
+]
+],
+[
+"sumidero",
+[
+[
+"nombre",
+"Baño alcalino"
+],
+[
+"equipo",
+"C1"
+],
+[
+"T_in",
+[
+"float",
+"15.000000000000002"
+]
+],
+[
+"T_out",
+[
+"float",
+"85.0"
+]
+],
+[
+"CP",
+[
+"float",
+"9.500802149875891"
+]
+],
+[
+"Q",
+[
+"float",
+"665.0561504913125"
+]
+]
+]
+],
+[
+"Qsumidero",
+[
+"float",
+"665.0561504913125"
+]
+],
+[
+"cascada",
+[
+"float",
+"636.3125188512251"
+]
+],
+[
+"cobertura_cascada",
+[
+"float",
+"0.9567801431219712"
+]
+],
+[
+"pinch",
+[
+"float",
+"654.832379565516"
+]
+],
+[
+"gas_kgh",
+[
+"float",
+"146.86153661929956"
+]
+],
+[
+"horas",
+[
+"float",
+"7920.0"
+]
+],
+[
+"recuperable_todas_kW",
+[
+"float",
+"867.0231073720328"
+]
+],
+[
+"Q_externo_min_kW",
+[
+"float",
+"798.0525615716662"
+]
+],
+[
+"cobertura_todas",
+[
+"float",
+"0.5207109343697637"
+]
+],
+[
+"Q_residual_kW",
+[
+"float",
+"867.0231073720324"
+]
+]
+],
+"equipos": {
+"A1": "8ed5876f0f470ac74977bdad6d82bc4ddc4614161d43ffc231a981a359500bfd",
+"B1": "5ec43cb11a5e820664c5311d56d3cf13a5379a9bb96298fcef99348ec6d57408",
+"C1": "71bf2e747d68c176ebe6e56c325dbf94f7f91b73d20bfca13833f168f79e4014",
+"D1": "4b10087c72c338231f5155c25fbd83b954e371d529a3bf900ee20ccaa416c0d7",
+"F1": "224a8526da962f251ae83cb1fbf6a53363e59b46b647c8fa59abe5c7f2981800",
+"F2": "58d70e07113c9718c83d100365effd113b0fa53c586a90fde69020c36c6e56a9",
+"R1": "c1fb9fa06df5774fe2e0e32fc8cec94dece15665f6ecd409153ce37f90be6c2c",
+"R2": "05855adbfbae3736d8f6c83496cb0e95be5c344f6a1da9dbf68d90782201f668",
+"T1": "026a6bd88b72b560db11316d1d61f1c6723a3c292371b73403cdb06beddb2ef8",
+"W1": "2baff541afadd0e6d7b76392666c71b6fa760ac053b048622ed50c78def8618c",
+"W2": "129162eb1c5ad6803d3056b790d2eb874d5fcc7b72a6c64216b5a14951e3c702",
+"Z1": "81b95852bac895c94ae7897f2f99062c789226aa2d97431a2046899c6f73883c"
+},
+"globales": [
+[
+"T_final_residual",
+[
+"float",
+"30.0"
+]
+],
+[
+"dT_min",
+[
+"float",
+"5.0"
+]
+]
+],
+"otra": {
+"A1": "75f040868a979d1746bb916fa2e011c9997aaa10f9d33de520fd2bbdbf1384aa",
+"B1": "b943d5248069fcfb1b8c3d82b4cc8a4aefc493dc9ee4803f94e9e81f01e2dab8",
+"C1": "7405b85e9866d7a4dc7ddc6b2c85f64fd7ee633fe5f9f73b8fd2856ef3c70195",
+"D1": "9458f40fa7f29f1b51e7a67bf7270b980dc93abf788bf3e66667e88b892dc97f",
+"F1": "5e728ac20828bfd307f2ef12ffa25d949c8939312baf477313d01629189c3fec",
+"F2": "e6cea6e79db4fa77779d50a7a36213a564a56852087999672c1a775c7346c4ea",
+"R1": "0638f136e38f07ed02d2f555423a628ec4d39addaba9de9a733e103e0e3c0d45",
+"R2": "740a5227be0517d49efa0d92e3afa6d20e956dc313bf5b03b618c01d237cdcec",
+"T1": "7a1f7a9070b6922520e526c2a320f17abee0717af2cba9c4db0ce59b6d08a063",
+"W1": "cb393e53d13f1dcc0625b9f6db228b053e7db3c5026040b03e70cbb290112aae",
+"W2": "6eb093d5b2928d0dfa498b7cbdd34ab2c1d71a080e63099e2f71b2c3e16d35ba",
+"Z1": "7d6284857b177ba1a0d4ac4b6dbe2af14598347108319a2b4e7ef7a91f6d7d70"
+},
+"p": [
+[
+"produccion",
+[
+"float",
+"0.07601010101010101"
+]
+],
+[
+"M0",
+[
+"float",
+"0.2"
+]
+],
+[
+"naoh",
+[
+"float",
+"0.035"
+]
+],
+[
+"Tbano",
+[
+"float",
+"85.0"
+]
+],
+[
+"Text",
+[
+"float",
+"95.0"
+]
+],
+[
+"rend",
+[
+"float",
+"0.2326"
+]
+],
+[
+"cext",
+[
+"float",
+"0.01"
+]
+],
+[
+"xgel",
+[
+"float",
+"0.2"
+]
+],
+[
+"Mseco",
+[
+"float",
+"0.15"
+]
+],
+[
+"Tae",
+[
+"float",
+"75.0"
+]
+],
+[
+"Tas",
+[
+"float",
+"45.0"
+]
+],
+[
+"dias",
+[
+"int",
+330
+]
+],
+[
+"hpd",
+[
+"int",
+24
+]
+],
+[
+"Tfin",
+[
+"float",
+"30.0"
+]
+],
+[
+"dT",
+[
+"float",
+"5.0"
+]
+]
+],
+"resumen": "ffaad1c4ff4836a6178f1083def59f7047b76706cde1139441a913b7efcea38f",
+"sin_capacidades": {
+"A1": "fc0cebe9c2fb28c6d30907fd4205dfb2b5f588ac2efbb054b30e2da58c970e68",
+"B1": "5ec43cb11a5e820664c5311d56d3cf13a5379a9bb96298fcef99348ec6d57408",
+"C1": "b2988b48a5f7ef291129db8d2107b8ca855faa2a1641e0e7d06baffcca259397",
+"D1": "4b10087c72c338231f5155c25fbd83b954e371d529a3bf900ee20ccaa416c0d7",
+"F1": "a7a81b0d6975338bb0f5e2832b1a168a1e56de922c326a43c279218253b135e4",
+"F2": "05ba94df3188a3f9e40348c89cfc68c7cc093eb044852f33bf15e758c5448a18",
+"R1": "43921cacd14a22f3bb778241359b190f8677cde74b3822a6df990b0bcaaa7114",
+"R2": "92a630b6380674721a648f6db13bbdf49a8ba048c740d763a8695e5b9dc41c57",
+"T1": "bc1862bf6bf993bb161042b68556d50f1c0ce79e29c63f66fe6bcc8940d766a8",
+"W1": "8b2634e1fca23e137773702ba7078ecdb48e086f6461f5ef51de5835718dc520",
+"W2": "24641c573ba2b0c332515cd365fbe386a3f593bb85e5a0c59d34c67a393dffdc",
+"Z1": "a7494f6b2d71953b33c7bc6848b500eea806fa2be304b9ef895afe1f74a28ce0"
+}
+},
+"chip": {
+"corto": [
+[
+"producto_t_h",
+[
+"float",
+"10.000000000000064"
+]
+],
+[
+"humedad_producto",
+[
+"float",
+"0.25"
+]
+],
+[
+"PCI_producto",
+[
+"float",
+"13.78925"
+]
+],
+[
+"carga_t_h",
+[
+"float",
+"16.79731243001131"
+]
+],
+[
+"agua_evaporada_kgh",
+[
+"float",
+"5957.446808510678"
+]
+],
+[
+"consumo_MJ_kg_agua",
+[
+"float64",
+"4.540707360274414"
+]
+],
+[
+"calor_secado_kW",
+[
+"float64",
+"7514.172936624375"
+]
+],
+[
+"electricidad_kW",
+[
+"float",
+"232.3068309070564"
+]
+],
+[
+"sumidero",
+[
+"float64",
+"7514.172936624375"
+]
+],
+[
+"cascada",
+[
+"float",
+"1549.1040908709747"
+]
+],
+[
+"cobertura_cascada",
+[
+"float64",
+"0.20615763091112532"
+]
+],
+[
+"pinch",
+[
+"float64",
+"1549.1040908709747"
+]
+],
+[
+"combustible_kgh",
+[
+"float",
+"4634.34158377952"
+]
+],
+[
+"horas",
+[
+"float",
+"4800.0"
+]
+],
+[
+"biomasa_desplazada_t",
+[
+"float",
+"4585.943432375511"
+]
+]
+],
+"equipos": {
+"A1": "9f91ea4cb22629c0514abb0929982aa31794a9445941667106f3f0041807e489",
+"B1": "140d2d5c1465e79747efbb2e43b7a4f23e2e6ce392090b6e46dd9f6a93886f4c",
+"D1": "7a43e75a343a1863b818f8cdfaec2cfeca600adcf6e5b84fda28b950d66c252a",
+"F1": "c679551817ca974226653cf36f2296d53f6624e912fbc3eb670fc844fbff88d4",
+"T1": "0f0d689b637a2ccae6a33d88f594883b98a87aac3d956fbc96076693357524e1",
+"Z1": "4a21ee7c64eee41463a2eadcb84c90864acc38d4e644d6a93076d272cd0fca1d"
+},
+"globales": [
+[
+"T_final_residual",
+[
+"float",
+"30.0"
+]
+],
+[
+"dT_min",
+[
+"float",
+"5.0"
+]
+]
+],
+"otra": {
+"A1": "d008bb235617c97250ce0dd58974b1e5cea9c3658935d75bde030568a9019923",
+"B1": "a666bdf85a6d892e4d6a1ebcffc802c294d76e90285ea76aaecbe1eacb5295cf",
+"D1": "44ba0841ecc10c719896226bfc52a47701d6ee490b4d715ee48ccef7accc418f",
+"F1": "dc1d8bc272881fe952ec46d23d6d23e3446f3c0542e9f4315ba71d8fe545bde0",
+"T1": "1984fda29564a5d65ce976a4cb48ed963a9b48deb5c0d0789332fd66b6971b42",
+"Z1": "dcc5e196b275fc64a13f41e15faa3ccd6b6bf97e4c51fe603d27e8b4f761d0dd"
+},
+"p": [
+[
+"produccion",
+[
+"float",
+"10.0"
+]
+],
+[
+"M0",
+[
+"float",
+"0.53"
+]
+],
+[
+"Mseco",
+[
+"float",
+"0.25"
+]
+],
+[
+"Tae",
+[
+"float",
+"90.0"
+]
+],
+[
+"Tas",
+[
+"float",
+"45.0"
+]
+],
+[
+"dias",
+[
+"int",
+300
+]
+],
+[
+"hpd",
+[
+"int",
+16
+]
+],
+[
+"rechazo",
+[
+"float",
+"0.05"
+]
+],
+[
+"Tfin",
+[
+"float",
+"30.0"
+]
+],
+[
+"dT",
+[
+"float",
+"5.0"
+]
+]
+],
+"resumen": "4624ad215470aa81d9e4fb4c7f4f66f691c3a14370be503600a03ddebcfffa76",
+"sin_capacidades": {
+"A1": "9f91ea4cb22629c0514abb0929982aa31794a9445941667106f3f0041807e489",
+"B1": "140d2d5c1465e79747efbb2e43b7a4f23e2e6ce392090b6e46dd9f6a93886f4c",
+"D1": "7a43e75a343a1863b818f8cdfaec2cfeca600adcf6e5b84fda28b950d66c252a",
+"F1": "f825a9a8cf82f5aa790c661aa9d603a0b4e0e4d364c3c622cdadd618776cf86f",
+"T1": "2e283d297e19b3c99f524481a53a76ce22f7e44704172652aeb28e641035c0a3",
+"Z1": "ef877695614924c0c075016d175a684a23132129e6af6174f24bb52e28e4ccca"
+}
+},
+"lena": {
+"corto": [
+[
+"producto_t_h",
+[
+"float",
+"1.999999999999978"
+]
+],
+[
+"humedad_producto",
+[
+"float",
+"0.17999999999999994"
+]
+],
+[
+"PCI_producto",
+[
+"float",
+"15.30426"
+]
+],
+[
+"carga_t_h",
+[
+"float",
+"3.5246077799268907"
+]
+],
+[
+"agua_evaporada_kgh",
+[
+"float",
+"1489.3617021276439"
+]
+],
+[
+"consumo_MJ_kg_agua",
+[
+"float64",
+"6.546392541398707"
+]
+],
+[
+"calor_secado_kW",
+[
+"float64",
+"2708.3184272925805"
+]
+],
+[
+"electricidad_kW",
+[
+"float",
+"140.27938964109023"
+]
+],
+[
+"sumidero",
+[
+"float64",
+"2708.3184272925805"
+]
+],
+[
+"cascada",
+[
+"float",
+"848.7519147079552"
+]
+],
+[
+"cobertura_cascada",
+[
+"float64",
+"0.3133870471635883"
+]
+],
+[
+"pinch",
+[
+"float64",
+"848.7519147079549"
+]
+],
+[
+"combustible_kgh",
+[
+"float",
+"1670.3465325562252"
+]
+],
+[
+"horas",
+[
+"float",
+"7200.0"
+]
+],
+[
+"biomasa_desplazada_t",
+[
+"float",
+"3768.947766559684"
+]
+]
+],
+"equipos": {
+"A1": "ace32f34bcb21a44796a2ac0645cfab9593b64677bfbd37a799402bcf21f76a4",
+"A2": "40a48ca140fe99fba6ec7918227cc7c4f5f6f992cc9e8dece1f7ecdb22741440",
+"B1": "6663850b469cfdb89f097d368a4b992a24134229b18aae44a3a937a5343068aa",
+"D1": "86791f4e283ff520464f4df49850c24aad23db6d4be8f4500cabd3b437d34d27",
+"T1": "043937f586a4fa26d05108ba7a982ff8b8ce688389e5125c7bc140d2d373cf3a"
+},
+"globales": [
+[
+"T_final_residual",
+[
+"float",
+"30.0"
+]
+],
+[
+"dT_min",
+[
+"float",
+"5.0"
+]
+]
+],
+"otra": {
+"A1": "b349b3b9ef89ae54343e3a4ebafdce582e269c6f39ef5ce0cbefb65bc3bc7810",
+"A2": "b8b67d460e3668c622eb687755aa3dcdb1f48e59d80b7fb86be29ad1eac23b3b",
+"B1": "eada40528a9b0210a315d1266f8847e9e03dffbc06b3c27b076d29e39972079a",
+"D1": "22e4f8a9cba8ba0e17436f1d0b3aec5fb50ba6517cf0c1f0ce11b8aee11c1467",
+"T1": "130cfedc7d6dad6a1f0de2b8ab7e4e210463cce45629ec38f10e74b49436ad7b"
+},
+"p": [
+[
+"produccion",
+[
+"float",
+"2.0"
+]
+],
+[
+"M0",
+[
+"float",
+"0.53"
+]
+],
+[
+"Mseco",
+[
+"float",
+"0.18"
+]
+],
+[
+"Tae",
+[
+"float",
+"80.0"
+]
+],
+[
+"Tas",
+[
+"float",
+"50.0"
+]
+],
+[
+"dias",
+[
+"int",
+300
+]
+],
+[
+"hpd",
+[
+"int",
+24
+]
+],
+[
+"Tfin",
+[
+"float",
+"30.0"
+]
+],
+[
+"dT",
+[
+"float",
+"5.0"
+]
+]
+],
+"resumen": "fc8ef24e8faf4d042eb48fb6a63beaf5fa7b75b0c0da962090afa77537449266",
+"sin_capacidades": {
+"A1": "ec34b4027942f26912cc11d57253795971ec8dc6df6622b80e0e5388d36a6100",
+"A2": "40a48ca140fe99fba6ec7918227cc7c4f5f6f992cc9e8dece1f7ecdb22741440",
+"B1": "6663850b469cfdb89f097d368a4b992a24134229b18aae44a3a937a5343068aa",
+"D1": "86791f4e283ff520464f4df49850c24aad23db6d4be8f4500cabd3b437d34d27",
+"T1": "d059298ef74a710dc0ff6163b7f43328e2ffa39d51f3ff0a2d46d2d2cc7ffb68"
+}
+},
+"pellet": {
+"corto": [
+[
+"producto_t_h",
+[
+"float",
+"5.00000000000001"
+]
+],
+[
+"humedad_producto",
+[
+"float",
+"0.1000000000000002"
+]
+],
+[
+"PCI_producto",
+[
+"float",
+"17.035699999999995"
+]
+],
+[
+"carga_t_h",
+[
+"float",
+"10.309278350515484"
+]
+],
+[
+"agua_evaporada_kgh",
+[
+"float",
+"5154.639175257742"
+]
+],
+[
+"consumo_MJ_kg_agua",
+[
+"float64",
+"4.094292949828004"
+]
+],
+[
+"calor_secado_kW",
+[
+"float64",
+"5862.389676156948"
+]
+],
+[
+"electricidad_kW",
+[
+"float",
+"662.3711340206198"
+]
+],
+[
+"sumidero",
+[
+"float64",
+"5862.389676156948"
+]
+],
+[
+"cascada",
+[
+"float64",
+"1709.8636555457763"
+]
+],
+[
+"cobertura_cascada",
+[
+"float64",
+"0.29166666666666663"
+]
+],
+[
+"pinch",
+[
+"float64",
+"1709.863655545777"
+]
+],
+[
+"combustible_kgh",
+[
+"float",
+"3615.60965999524"
+]
+],
+[
+"horas",
+[
+"float",
+"7920.0"
+]
+],
+[
+"biomasa_desplazada_t",
+[
+"float64",
+"8352.058314589003"
+]
+]
+],
+"equipos": {
+"A1": "7f3439074b9dea3c4a311528b5625156eb9133ff166facc4afc4a53b07737832",
+"A2": "7eb6996071076c79c13a9908b2cd25e17d701405d3c7e7ceb26318619ef69e6c",
+"B1": "ed785a489c2f3f13798b2828c861d3b1a56728ec8c2c14f509e1c656b95f2390",
+"D1": "06fe3e602239ac8d580bc9f3e9e3702ead071a2f712b2f52cc4177fd588c1025",
+"F1": "1b59e5e1055d7dec0d81b214a4fb6a492464e21bfb5920751b9918c07795190f",
+"T1": "ebe1d3a567a7b8955d4cff86586afea8fa309056458fa51f15c598d3143f93f0",
+"T2": "9f6f75e12a7744708a52e981a3742f2af6abb4d258015f389de76a04d73085a8",
+"Z1": "8b3029bcbe97e7f8f864f7a1a46fc4a7a2d95c606205c746812c64b84e0253f1"
+},
+"globales": [
+[
+"T_final_residual",
+[
+"float",
+"30.0"
+]
+],
+[
+"dT_min",
+[
+"float",
+"5.0"
+]
+]
+],
+"otra": {
+"A1": "9ad9425536ae5c0488d5dfbe38b752fa052229b74d423894fda84fc0c5caf3cc",
+"A2": "fec35ff24591fb3a8cc015ae12f6af068f1ed12714f6d5e42aa068b916c877a0",
+"B1": "d76a8200bb3a42843dd943ae1fca87ae70bec8a29dcd157c2f3597381ab602d9",
+"D1": "3379674772e2d78a71f01001cd71cc3fe9e6ac05017ecc8d6bf16117a6d13641",
+"F1": "68a05b81091066efd3c0e9871146b0b592fa5df21552b507b397119c325ff2c1",
+"T1": "293da1ce4a707c1e0af79937df8e04e5468d22b624df6c7c14d8df09091c97ea",
+"T2": "8e0a70494f2f319a36d4f597830635872207314b289a722bcb7e5381b17ba190",
+"Z1": "7c20bf611fc5a0276f0c3cc754b10d06742fa05fdbb901875d593b2f40dd1951"
+},
+"p": [
+[
+"produccion",
+[
+"float",
+"5.0"
+]
+],
+[
+"M0",
+[
+"float",
+"0.55"
+]
+],
+[
+"Mseco",
+[
+"float",
+"0.1"
+]
+],
+[
+"Tae",
+[
+"float",
+"255.0"
+]
+],
+[
+"Tas",
+[
+"float",
+"90.0"
+]
+],
+[
+"dias",
+[
+"int",
+330
+]
+],
+[
+"hpd",
+[
+"int",
+24
+]
+],
+[
+"finos",
+[
+"float",
+"0.03"
+]
+],
+[
+"Tfin",
+[
+"float",
+"30.0"
+]
+],
+[
+"dT",
+[
+"float",
+"5.0"
+]
+]
+],
+"resumen": "7e97c17585c190f5d263d1989d758bc8af841ad6004ec9108364d7ca2344eb43",
+"sin_capacidades": {
+"A1": "d4cae4f35de7c93e5a1a31f9d9990359db3a39fbb70c697d0e5a92d2988b0310",
+"A2": "7eb6996071076c79c13a9908b2cd25e17d701405d3c7e7ceb26318619ef69e6c",
+"B1": "ed785a489c2f3f13798b2828c861d3b1a56728ec8c2c14f509e1c656b95f2390",
+"D1": "06fe3e602239ac8d580bc9f3e9e3702ead071a2f712b2f52cc4177fd588c1025",
+"F1": "92afcbd6c0dbcff984ceffb3e4752c04207a1076757bef926037378206781250",
+"T1": "cf89531f9ac33290b470abf69b5a436ccd821344d4d76285f5ed39f6cf4356c0",
+"T2": "756fad2a1ace941c120ebd4c733b5e541c49543113f2fde6931ca5e537fd2172",
+"Z1": "58bb5cdc78efb185df4a360babb4e8e4e8dec693ac5c7285936451fa5c28f8cd"
+}
+}
+},
+"rubros": {
+"agar": {
+"dinamico": {
+"arranque": "cfa5996d988ea838fbe52beca46cb9dff14213ec69cdf2a4a8d15100cd345cd6",
+"arranque_cambio": "ebc16cfd0263df5f7e0c3a4ac91abb4e8fcc651972a9b775863d7a7b350c031c",
+"cargas": "f68e371978509cd00894eec33ddc1323ae2743a18e234a3ad9ae87c18d4c8b4e",
+"cargas_cambio": "7648013e1703cf0a4edab2d2529a3fa57025633cdc66eb60c3b39b0d8e80adcf",
+"supuestos": [
+[
+"masa_acero_t",
+[
+"float",
+"25.0"
+]
+],
+[
+"cp_acero",
+[
+"float",
+"0.434"
+]
+],
+[
+"residencia_min",
+[
+"float",
+"0.0"
+]
+],
+[
+"tau_fuentes_min",
+[
+"float",
+"0.0"
+]
+],
+[
+"ganancia",
+[
+"float",
+"4.0"
+]
+],
+[
+"sobrecapacidad",
+[
+"float",
+"1.25"
+]
+],
+[
+"justificacion",
+[
+[
+"masa_acero_t",
+"Supuesto: tambor o cámara de secado y ductos del generador de aire caliente; sin placa del equipo"
+],
+[
+"cp_acero",
+"Incropera et al. (2007, Tabla A.1, 300 K): AISI 304, 477 J/kg·K; acero al carbono simple, 434 J/kg·K (equipo de acero al carbono)"
+],
+[
+"residencia_min",
+"El medio que se calienta es aire: su retención es despreciable frente a la del acero"
+],
+[
+"tau_fuentes_min",
+"El escape sale del propio secador: sigue su temperatura sin retardo"
+],
+[
+"ganancia",
+"Supuesto: ganancia proporcional del control de temperatura del aire (TIC-101) sobre la prealimentación"
+],
+[
+"sobrecapacidad",
+"Supuesto: el hogar entrega hasta 25 % más que la demanda estacionaria"
+]
+]
+]
+]
+},
+"layout": {
+"dimensiones": "50dbc032dc48f0e384c7c61d52c38a3ce27023ab7e0e6456138efbb1d4770e19",
+"estado": "7ffafdea018275541616eaf609508d553e371348040a5c450e02233b7fdca46b",
+"familias": {
+"A1": "acabado",
+"B1": "tolva",
+"C1": "columna",
+"D1": "caldera",
+"F1": "separador",
+"F2": "separador",
+"R1": "recipiente",
+"R2": "recipiente",
+"T1": "secador_banda",
+"W1": "intercambiador",
+"W2": "intercambiador",
+"Z1": "molienda"
+},
+"propuesta": "d0429e7cbe4c2a8324b67a1837c448dc556990ebff4ddff77b62a1aa03433345"
+},
+"temporada": {
+"capacidad": "baede3be5af63058890c279da3a32393d29f0dafbee3b0af6f038e6911c067e4",
+"curva": "f080a21f63e0d34244102d5eb007b7da836ab1dd35609a290d91fe002367962e",
+"datos": "20895f5eb0e2a6d9504b35cbc3e19403b1cbcf65da2c1df6babba952debb1eaf",
+"gantt": "901959a58038795ca04667f088a22d880acecb1c0888c233220929c1cda886fe",
+"llegadas": "9c0a30a7e305de733aeb80ee525c40973a2543a168b50ce77bbe061fa6f39f72",
+"llegadas_camion": "42de9d04e5ded88d9795d5a593d03e61939aee0ebff65f980d7d6d51d63d8d62",
+"programa": "8f67a0cf1941e49e7bd3aa28bf5047388eb0cd22e56cc0ec3800b584a974b249",
+"supuestos": [
+[
+"camion",
+[
+"float",
+"10.0"
+]
+],
+[
+"cv_servicio",
+[
+"float",
+"0.3"
+]
+],
+[
+"umbral",
+[
+"float",
+"0.0"
+]
+],
+[
+"tasa",
+[
+"float",
+"0.0"
+]
+],
+[
+"arranque",
+[
+"float",
+"8.0"
+]
+],
+[
+"cip_cada",
+[
+"float",
+"24.0"
+]
+],
+[
+"cip_dur",
+[
+"float",
+"2.0"
+]
+],
+[
+"parada_cada",
+[
+"float",
+"30.0"
+]
+],
+[
+"parada_dur",
+[
+"float",
+"24.0"
+]
+],
+[
+"parada_final",
+[
+"float",
+"8.0"
+]
+]
+]
+}
+},
+"chip": {
+"dinamico": {
+"arranque": "6e1d1cdbafcd157c980a6e3fca14028a7310f84d74319544d44ba4797e291bcc",
+"arranque_cambio": "236fc05b822a43dd7a5f4c319f07fe656f287d04bf842f475dcaa206955d0930",
+"cargas": "bc44a31377b3a0c9c1ec7666c51414fbf6a6e60aaabcbe1b5288b3be9ddbb88a",
+"cargas_cambio": "81113fdb0d2da1a9e2741a4b5dbe6cd1fc1ae4ace43c94fa88fc4e84bb059972",
+"supuestos": [
+[
+"masa_acero_t",
+[
+"float",
+"25.0"
+]
+],
+[
+"cp_acero",
+[
+"float",
+"0.434"
+]
+],
+[
+"residencia_min",
+[
+"float",
+"0.0"
+]
+],
+[
+"tau_fuentes_min",
+[
+"float",
+"0.0"
+]
+],
+[
+"ganancia",
+[
+"float",
+"4.0"
+]
+],
+[
+"sobrecapacidad",
+[
+"float",
+"1.25"
+]
+],
+[
+"justificacion",
+[
+[
+"masa_acero_t",
+"Supuesto: tambor o cámara de secado y ductos del generador de aire caliente; sin placa del equipo"
+],
+[
+"cp_acero",
+"Incropera et al. (2007, Tabla A.1, 300 K): AISI 304, 477 J/kg·K; acero al carbono simple, 434 J/kg·K (equipo de acero al carbono)"
+],
+[
+"residencia_min",
+"El medio que se calienta es aire: su retención es despreciable frente a la del acero"
+],
+[
+"tau_fuentes_min",
+"El escape sale del propio secador: sigue su temperatura sin retardo"
+],
+[
+"ganancia",
+"Supuesto: ganancia proporcional del control de temperatura del aire (TIC-101) sobre la prealimentación"
+],
+[
+"sobrecapacidad",
+"Supuesto: el hogar entrega hasta 25 % más que la demanda estacionaria"
+]
+]
+]
+]
+},
+"layout": {
+"dimensiones": "9f5c3034df122edabe9400b9b2abf0546304744750c55fde5096c7bad0b66513",
+"estado": "cf59f65eef15578b14681f8b75e620c08bd0dc09c9b09ebd72e8863d3d303608",
+"familias": {
+"A1": "acabado",
+"B1": "tolva",
+"D1": "hogar",
+"F1": "separador",
+"T1": "secador_banda",
+"Z1": "molienda"
+},
+"propuesta": "03ba53f1f3c427591773cbeaf42327fcd262fdffbdf410509114a492025cee05"
+},
+"temporada": {
+"capacidad": "d89865b5c3fa5ecacf98c629e62de69c565430f52a9e9fe39527e32ba2e6c7b7",
+"curva": "1e218149ec1b49765d28e25b253c6946794d39dbf61b6eec9e6888f3b98d123f",
+"datos": "cd4208e2a1bac422fd2c67c9b6a9216f59183b424a769e3d4abe6a6a2e7e0813",
+"gantt": "6293124a4ca9a6ab8e39a2f9d7551f98a572d4eeb7f6c7c8e05b0a7ce103e6cb",
+"llegadas": "fe3859c4bc4008f6b9566c43678e73b4dd275f3d1a5368a48c69ad7cb6930b3e",
+"llegadas_camion": "932c253383de26c1d688acf9072fe62a46196e8a86789bd8ea930ec5b1f339b7",
+"programa": "830be3ce09c68af05aebbc220b301b20aab6a06a5c77b9fcc7a7034f8f541e24",
+"supuestos": [
+[
+"camion",
+[
+"float",
+"28.0"
+]
+],
+[
+"cv_servicio",
+[
+"float",
+"0.3"
+]
+],
+[
+"umbral",
+[
+"float",
+"0.0"
+]
+],
+[
+"tasa",
+[
+"float",
+"0.0"
+]
+],
+[
+"arranque",
+[
+"float",
+"2.0"
+]
+],
+[
+"cip_cada",
+[
+"float",
+"96.0"
+]
+],
+[
+"cip_dur",
+[
+"float",
+"4.0"
+]
+],
+[
+"parada_cada",
+[
+"float",
+"30.0"
+]
+],
+[
+"parada_dur",
+[
+"float",
+"24.0"
+]
+],
+[
+"parada_final",
+[
+"float",
+"8.0"
+]
+]
+]
+}
+},
+"lena": {
+"dinamico": {
+"arranque": "180ea749afed9be5c7ebc17d10cf4a162e4ffebd4d2bc7f1cae7dc42e8861684",
+"arranque_cambio": "358f1f0b94c3b3240a9fcc1925cd7fa3aa7dba6cba50bae1c647d2a7f74eb155",
+"cargas": "b3e02b03d204ae3fffb0ba88b5bfbded68192a14ccf09ec710df90646c5fa170",
+"cargas_cambio": "03db31d856d5c97895c2d90cd6d07e2c8bd2f16d8e34dc490517d995238d8243",
+"supuestos": [
+[
+"masa_acero_t",
+[
+"float",
+"25.0"
+]
+],
+[
+"cp_acero",
+[
+"float",
+"0.434"
+]
+],
+[
+"residencia_min",
+[
+"float",
+"0.0"
+]
+],
+[
+"tau_fuentes_min",
+[
+"float",
+"0.0"
+]
+],
+[
+"ganancia",
+[
+"float",
+"4.0"
+]
+],
+[
+"sobrecapacidad",
+[
+"float",
+"1.25"
+]
+],
+[
+"justificacion",
+[
+[
+"masa_acero_t",
+"Supuesto: tambor o cámara de secado y ductos del generador de aire caliente; sin placa del equipo"
+],
+[
+"cp_acero",
+"Incropera et al. (2007, Tabla A.1, 300 K): AISI 304, 477 J/kg·K; acero al carbono simple, 434 J/kg·K (equipo de acero al carbono)"
+],
+[
+"residencia_min",
+"El medio que se calienta es aire: su retención es despreciable frente a la del acero"
+],
+[
+"tau_fuentes_min",
+"El escape sale del propio secador: sigue su temperatura sin retardo"
+],
+[
+"ganancia",
+"Supuesto: ganancia proporcional del control de temperatura del aire (TIC-101) sobre la prealimentación"
+],
+[
+"sobrecapacidad",
+"Supuesto: el hogar entrega hasta 25 % más que la demanda estacionaria"
+]
+]
+]
+]
+},
+"layout": {
+"dimensiones": "a107fe2af08bb2c37b5d456fb282f6ccd3117a3d7e448763d8ddcc5385e06307",
+"estado": "cde77dbcfc925b0852118524645f9e15d52a330524f7d802661a94f3a996602f",
+"familias": {
+"A1": "molienda",
+"A2": "acabado",
+"B1": "tolva",
+"D1": "hogar",
+"T1": "secador_camara"
+},
+"propuesta": "794115ac307fae6041d6cb59fe94c0ecdfa729ce192a6d804ca9675f8445d0d2"
+},
+"temporada": {
+"capacidad": "01e6e378feaa1a73b9d99f03334e3650828fdcb897b795461877e6c25d2331e3",
+"curva": "91e72a635697bc2eeb48134cec40bae3b1e3607767dd05a7783d4e380d7924b7",
+"datos": "2dbbe899193177bf215918e17825f7e0df501e91603ce5e5b6273f10f231328b",
+"gantt": "b89fda6242878b212a0cdb443c0dd3d2c992519f0f8b0c6dbd6232e90cdcbec7",
+"llegadas": "02e3190f64629f2855ae39231d0d7f18a14eddadd38fbec12c8389a55e51712b",
+"llegadas_camion": "85697d11ae2b4b03294b387cd48fd07eb58de8c7226bda13e4011425237283db",
+"programa": "00fca8c63fd7885c5ff1a7df1ddd2bd02388765e7f3dc9a0067918ad8fb6d112",
+"supuestos": [
+[
+"camion",
+[
+"float",
+"25.0"
+]
+],
+[
+"cv_servicio",
+[
+"float",
+"0.3"
+]
+],
+[
+"umbral",
+[
+"float",
+"0.0"
+]
+],
+[
+"tasa",
+[
+"float",
+"0.0"
+]
+],
+[
+"arranque",
+[
+"float",
+"2.0"
+]
+],
+[
+"cip_cada",
+[
+"float",
+"168.0"
+]
+],
+[
+"cip_dur",
+[
+"float",
+"4.0"
+]
+],
+[
+"parada_cada",
+[
+"float",
+"30.0"
+]
+],
+[
+"parada_dur",
+[
+"float",
+"24.0"
+]
+],
+[
+"parada_final",
+[
+"float",
+"8.0"
+]
+]
+]
+}
+},
+"pellet": {
+"dinamico": {
+"arranque": "00bf760b66e30504dbf36acb555718127cbb1185e4f45e2aa2cf8912cca27dd1",
+"arranque_cambio": "3dee8664cc5a07f9d389136e82c3512e5c070f26ab3be6684ca9b343b289b114",
+"cargas": "f36afb6ceb72d3ff26820606cf2874af474063053095c276e7b994af2fe75f0a",
+"cargas_cambio": "17341ffd8bf5e40ee8c744df5b59cd56fdbf97aa10715d31c3b217d96fae01d8",
+"supuestos": [
+[
+"masa_acero_t",
+[
+"float",
+"25.0"
+]
+],
+[
+"cp_acero",
+[
+"float",
+"0.434"
+]
+],
+[
+"residencia_min",
+[
+"float",
+"0.0"
+]
+],
+[
+"tau_fuentes_min",
+[
+"float",
+"0.0"
+]
+],
+[
+"ganancia",
+[
+"float",
+"4.0"
+]
+],
+[
+"sobrecapacidad",
+[
+"float",
+"1.25"
+]
+],
+[
+"justificacion",
+[
+[
+"masa_acero_t",
+"Supuesto: tambor o cámara de secado y ductos del generador de aire caliente; sin placa del equipo"
+],
+[
+"cp_acero",
+"Incropera et al. (2007, Tabla A.1, 300 K): AISI 304, 477 J/kg·K; acero al carbono simple, 434 J/kg·K (equipo de acero al carbono)"
+],
+[
+"residencia_min",
+"El medio que se calienta es aire: su retención es despreciable frente a la del acero"
+],
+[
+"tau_fuentes_min",
+"El escape sale del propio secador: sigue su temperatura sin retardo"
+],
+[
+"ganancia",
+"Supuesto: ganancia proporcional del control de temperatura del aire (TIC-101) sobre la prealimentación"
+],
+[
+"sobrecapacidad",
+"Supuesto: el hogar entrega hasta 25 % más que la demanda estacionaria"
+]
+]
+]
+]
+},
+"layout": {
+"dimensiones": "c3eae908a81ef6d3090a036adf9ce600bd49042e2d3b45b9652d5e00ebc0f61b",
+"estado": "a6d251a2b4b9f93446340fa871c0859c5b7c2efe6e01771ee25c0779e29a69bd",
+"familias": {
+"A1": "pelletizadora",
+"A2": "acabado",
+"B1": "tolva",
+"D1": "hogar",
+"F1": "separador",
+"T1": "secador_rotatorio",
+"T2": "enfriador",
+"Z1": "molienda"
+},
+"propuesta": "c0cb7c810b26c4dba9307b871601c6f9a96be54f6ede4203e6cf8a68538e63c3"
+},
+"temporada": {
+"capacidad": "400c5a12765d4d95aa149d2b32f22691a34d45ca87fa504c08c0db7b2af63a00",
+"curva": "bb0e49cfcda2d94eddc0c81e371347255b59796c42fb9ce459eff467048ceebb",
+"datos": "71559f1df44ba0afc36e694d4035875a3a8c23832f224cf584f74c7603290b60",
+"gantt": "41504f4195478f7125cf600ad9055b2d9ad8d3139e5e41d3e516a11c3c208d20",
+"llegadas": "eb99bbb01b282a5178879062488ddb26b19491ccbe5919020c4dd48f592158c7",
+"llegadas_camion": "15ab3dfbc186160a09e446fc8e9b9877f150eb01516fc655f9ed115043c13417",
+"programa": "d118823fff4b540b2619e1d8ae3535d9bd7310e68696b626ca531f74270b8d42",
+"supuestos": [
+[
+"camion",
+[
+"float",
+"25.0"
+]
+],
+[
+"cv_servicio",
+[
+"float",
+"0.3"
+]
+],
+[
+"umbral",
+[
+"float",
+"0.0"
+]
+],
+[
+"tasa",
+[
+"float",
+"0.0"
+]
+],
+[
+"arranque",
+[
+"float",
+"4.0"
+]
+],
+[
+"cip_cada",
+[
+"float",
+"168.0"
+]
+],
+[
+"cip_dur",
+[
+"float",
+"4.0"
+]
+],
+[
+"parada_cada",
+[
+"float",
+"30.0"
+]
+],
+[
+"parada_dur",
+[
+"float",
+"24.0"
+]
+],
+[
+"parada_final",
+[
+"float",
+"8.0"
+]
+]
+]
+}
+},
+"tomate": {
+"dinamico": {
+"arranque": "7f5bbed39da8183c7a3cae3bc427dc1301788fbca533b996897717df2bbba7a4",
+"arranque_cambio": "1baf17ea6cd75846f24303e2b6f08c68e51dd88182114bb893adcd4ef35169d0",
+"cargas": [
+"error",
+"ValueError",
+"La planta no tiene un secador de biomasa resuelto"
+],
+"cargas_cambio": [
+"error",
+"ValueError",
+"La planta no tiene un secador de biomasa resuelto"
+],
+"supuestos": [
+[
+"masa_acero_t",
+[
+"float",
+"12.0"
+]
+],
+[
+"cp_acero",
+[
+"float",
+"0.477"
+]
+],
+[
+"residencia_min",
+[
+"float",
+"3.0"
+]
+],
+[
+"tau_fuentes_min",
+[
+"float",
+"15.0"
+]
+],
+[
+"ganancia",
+[
+"float",
+"4.0"
+]
+],
+[
+"sobrecapacidad",
+[
+"float",
+"1.25"
+]
+],
+[
+"justificacion",
+[
+[
+"masa_acero_t",
+"Supuesto: orden de magnitud de un calentador tubular con su estanque de recirculación para unas 220 t/h; sin placa del equipo"
+],
+[
+"cp_acero",
+"Incropera et al. (2007, Tabla A.1, 300 K): AISI 304, 477 J/kg·K; acero al carbono simple, 434 J/kg·K (equipo de acero inoxidable)"
+],
+[
+"residencia_min",
+"Supuesto: retención de producto de unos minutos en los tubos y el estanque del hot break"
+],
+[
+"tau_fuentes_min",
+"Supuesto: los evaporadores reciben el producto después del hot break y tardan en entregar sus condensados"
+],
+[
+"ganancia",
+"Supuesto: ganancia proporcional del control de temperatura (TIC-101) sobre la prealimentación"
+],
+[
+"sobrecapacidad",
+"Supuesto: la válvula de vapor entrega hasta 25 % más que el consumo estacionario"
+]
+]
+]
+]
+},
+"layout": {
+"dimensiones": "a26c7d696878ca97133aa6f45975c5939b13162cb63596df0436989c7323eac7",
+"estado": "d968e9c0d52aafe2e1597ccc4fafe41e5fb5ef384b57a102be2d33fb32636372",
+"familias": {
+"A1": "acabado",
+"B1": "tolva",
+"B2": "recipiente",
+"D1": "caldera",
+"F1": "separador",
+"F2": "separador",
+"W1": "intercambiador",
+"W2": "evaporador",
+"W3": "evaporador",
+"W4": "evaporador",
+"W5": "intercambiador",
+"Z1": "molienda"
+},
+"propuesta": "53b7e8721ecf5bc54e1be1c3fe62774a846842251c8e6546e6888219deb5757f"
+},
+"temporada": {
+"capacidad": "aa1bde24b683a28a896f1f851caa54da87b24439ab9eb8fd2ba5616d3af071ab",
+"curva": "3af528fa03aff0fde5c0ff4ee7ed16fa7fb9e861dadf75e621301e5736f9e319",
+"datos": "2e60e19a814ced8a488f66fa959a71043b46aa42e0af0b22c4bd4d13920ebebf",
+"gantt": "786d3f192828b02338eebbd6bfa801c30c343bf09d5e425c1cc37a8b74fbb054",
+"llegadas": "fdb7791ed34c167ebc57b72b24bae448294c99986bd13cb0cdb45ba15418eb2a",
+"llegadas_camion": "6d3170df3a6dbb8e8110b9766ff006bc689840109048a4a17f189ef18763027c",
+"programa": "2ac857264f1c7a32827f412a8a42e02cbff4b85156b30cf8d9f511ae789d2bde",
+"supuestos": [
+[
+"camion",
+[
+"float",
+"25.0"
+]
+],
+[
+"cv_servicio",
+[
+"float",
+"0.3"
+]
+],
+[
+"pico",
+[
+"float",
+"0.5"
+]
+],
+[
+"ancho",
+[
+"float",
+"0.25"
+]
+],
+[
+"umbral",
+[
+"float",
+"6.0"
+]
+],
+[
+"tasa",
+[
+"float",
+"0.00625"
+]
+],
+[
+"arranque",
+[
+"float",
+"12.0"
+]
+],
+[
+"cip_cada",
+[
+"float",
+"120.0"
+]
+],
+[
+"cip_dur",
+[
+"float",
+"8.0"
+]
+],
+[
+"parada_cada",
+[
+"float",
+"38.0"
+]
+],
+[
+"parada_dur",
+[
+"float",
+"12.0"
+]
+],
+[
+"parada_final",
+[
+"float",
+"24.0"
+]
+]
+]
+}
+}
+},
+"sintesis": {
+"agar": {
+"A1": "f89a0224182a1eb4a63797fbf3000e2c0198a23c93b5dfaa78b31af35f2ab06e",
+"B1": "b21a87a9438d49b31bc582aef102a7cacf5130aabbf4c9fbc1d7d2eab8f59905",
+"C1": "76b54c571a20dc730319f056fed51af635c481308483995f29bb88baf766c8ae",
+"D1": "68b77533ff38bd95b3257686cda91c836b47cc0f3db22c23ea88e8bbf97a92cc",
+"F1": "bf2130ed213c0205a43bfd997bdb79a3a8bba16a78e0e5e9200bf71a972cc566",
+"F2": "074db020c531af123a81ee6b02e5f32c00a6db4d0fef7b119a689640a1c16e1f",
+"R1": "2b43a4cc1fc68f297b946bf1414349190ccfe02679252209978ad4e5fac1238e",
+"T1": "57406d0630b02022bec94d88bb7834885e5204a8187a4b3335dbd03a135f2f9f",
+"W1": "645f2087cc9ef49c2509c1e43c3c9fce2531dde908dff33b7527910970a47906",
+"W2": "c3bb3a390305138e9b7d6f737102b69366d721e91e98e454dd30bdd2d1f2acf1",
+"X1": "6bc56e8945d5cdd3b47fa40a01fbd88b2e92b187f5540aa02a4dabe9270501af",
+"Z1": "c052238d55a5528245369ccfc11ac719419824acf3d412f0aa9e24b51cd1309a"
+},
+"jugo_manzana": {
+"A1": "5921b1d651cffecf772530484d1d69b5bc9d4179499525100ee9864c9940a406",
+"A2": "75f15a7af46421677f71af5e7c90b2f32ab82cc19eb8be8261ed9c28e367a179",
+"B1": "f8f5dd895e79e2411b433ebb6898c74faa589aeec18182f7ae25d828e288f78b",
+"B2": "dbbe9741945018cedac034458b2ea94a355632b866ec89f7550366c25012b29d",
+"D1": "2a4f4239b16202fb75a5c230db34e775cda294aba03f7e03bd8cb29b8c54e5d9",
+"F1": "4437f74488bd0de08ad66355cd056859bed3c25efb66a391e61c547991d41d91",
+"F2": "ec4b0289746fe2865249316b38ce4144b780441eec95e8e7ad332312c00f8463",
+"R1": "6d26035c1445890887b2aabb4578ced89c678f0506d763c081ca8613a32ed870",
+"W1": "19de7ba1499fe8253c1fe26b4fd546fae0994fa69eb8f1a4dfb80dc27bb7c615",
+"W2": "90d48a6b3d4f683dbd6a374bcee8aa4ee9ae430439aa534fef8d4ef3df93f2fb",
+"Z1": "d2b0c88470867a8a5f7e42e74651fff50a14020e0dfb09abcc68eec1023cb007"
+},
+"pellet": {
+"A1": "c153ad21c001dc0166dea0e7f7f3984ae712a6d4e38eb165e2c8f4661f768c55",
+"A2": "aee43b5da2b580405dfc5dda81ed6dbf7ba33e547ae442cde34a6caac62f55a9",
+"B1": "8fdd600d1bf29fef9604f58fdd891d960c540701eec924b44926e70872be3032",
+"D1": "afa9535db5c4bc11e136b19aa02236bd9b80de54a145919f629cf495e0043248",
+"F1": "cfd08835b178c6f322754ac45b6a4422a7090c77da6c5aa17d869062058baf4b",
+"T1": "172556573f58343cf1194ec6c2268cf19ea14665ef6aab32529d4b72fe83d451",
+"T2": "7f592e8a77f257c3b759f0ca4c94218bae8095a4b206ff2e9d2b78eb7e14950c",
+"Z1": "96837af735eb4778a0a31756242bc8331bc60dba57548276863e3b5ec3159fe5"
+}
+},
+"tipos": {
+"alimentacion_alga": "a69aefbe63939f4747a1995c4ed854dee830fd7ccc9fbcc81a0e7da837bd77f7",
+"alimentacion_biomasa": "c968675cbe5ef08c576912cafa36aa156a15ab88fcb99b87e4d34cbcf1804da5",
+"alimentacion_generica": "5962fa6562225a7c4ca8f345db0c6bf60e1504e4befb023f26d6e8ba9c28f80d",
+"astilladora": "5b882c43e3a29367f2cef19f3e4531c4901e562f911596ca58b2269f1761ef00",
+"caldera_biomasa": "372eb36211f520a9e9338c6884f8d5203e19f325e7295e4276b5e9c1497e6ffc",
+"criba_biomasa": "555207606b7de5df16ba2c784218307e0a89fedcde8a517dd7088e64579597d8",
+"despacho_biomasa": "14f5b9c833a26264bd30cb57f6ab1327303cedd3cba9607b19c3708c3bf6fdb2",
+"enfriador_pellet": "02985bf57291113ee454255098c8af45e313a3aac37e16fb9893631929eab7d7",
+"envasado_agar": "ff5899904b9cecc18496a84ee136d7a781b3cf40453f44758c3a72c659a1f52d",
+"extractor_agar": "00db91b755a106d8a013c1256066eff823c6ae2e64fb915919de206c18779db8",
+"filtro_prensa_agar": "2e8b05e27e002fd287c365f7a8994d404bebc6456daac7c65a6aef4ef9a46432",
+"gelificador_agar": "1e734a33f1a68aa3391f972dfaee74c05d109ac84e20831a02492f431d17e46d",
+"iso_aeroenfriador": "32fee0363bce47da09225548badd151cf5d8b258ea6b625a6228654f0130489b",
+"iso_almacenamiento_granel": "32fee0363bce47da09225548badd151cf5d8b258ea6b625a6228654f0130489b",
+"iso_bascula": "32fee0363bce47da09225548badd151cf5d8b258ea6b625a6228654f0130489b",
+"iso_bomba": "71bec430cf0360211467be79d1a6760e331627a08dfeb3485aef7c84ea0301ec",
+"iso_bomba_centrifuga": "71bec430cf0360211467be79d1a6760e331627a08dfeb3485aef7c84ea0301ec",
+"iso_bomba_desplazamiento": "803bab835152e09b2c10b32c2cca9cfc327c1934ddd91237af85ef2e2183b5b1",
+"iso_bomba_tornillo": "803bab835152e09b2c10b32c2cca9cfc327c1934ddd91237af85ef2e2183b5b1",
+"iso_bomba_vacio": "32fee0363bce47da09225548badd151cf5d8b258ea6b625a6228654f0130489b",
+"iso_camisa": "32fee0363bce47da09225548badd151cf5d8b258ea6b625a6228654f0130489b",
+"iso_centrifuga": "32fee0363bce47da09225548badd151cf5d8b258ea6b625a6228654f0130489b",
+"iso_chimenea": "32fee0363bce47da09225548badd151cf5d8b258ea6b625a6228654f0130489b",
+"iso_ciclon": "32fee0363bce47da09225548badd151cf5d8b258ea6b625a6228654f0130489b",
+"iso_columna": "32fee0363bce47da09225548badd151cf5d8b258ea6b625a6228654f0130489b",
+"iso_columna_platos": "32fee0363bce47da09225548badd151cf5d8b258ea6b625a6228654f0130489b",
+"iso_columna_relleno": "32fee0363bce47da09225548badd151cf5d8b258ea6b625a6228654f0130489b",
+"iso_compresor": "32fee0363bce47da09225548badd151cf5d8b258ea6b625a6228654f0130489b",
+"iso_condensador": "32fee0363bce47da09225548badd151cf5d8b258ea6b625a6228654f0130489b",
+"iso_decantador": "32fee0363bce47da09225548badd151cf5d8b258ea6b625a6228654f0130489b",
+"iso_deposito": "32fee0363bce47da09225548badd151cf5d8b258ea6b625a6228654f0130489b",
+"iso_dosificador_rotativo": "32fee0363bce47da09225548badd151cf5d8b258ea6b625a6228654f0130489b",
+"iso_elevador_cangilones": "32fee0363bce47da09225548badd151cf5d8b258ea6b625a6228654f0130489b",
+"iso_equipo_general": "32fee0363bce47da09225548badd151cf5d8b258ea6b625a6228654f0130489b",
+"iso_evaporador_pelicula": "32fee0363bce47da09225548badd151cf5d8b258ea6b625a6228654f0130489b",
+"iso_extrusora": "32fee0363bce47da09225548badd151cf5d8b258ea6b625a6228654f0130489b",
+"iso_eyector": "32fee0363bce47da09225548badd151cf5d8b258ea6b625a6228654f0130489b",
+"iso_filtro": "32fee0363bce47da09225548badd151cf5d8b258ea6b625a6228654f0130489b",
+"iso_filtro_mangas": "32fee0363bce47da09225548badd151cf5d8b258ea6b625a6228654f0130489b",
+"iso_filtro_prensa": "32fee0363bce47da09225548badd151cf5d8b258ea6b625a6228654f0130489b",
+"iso_gasometro": "32fee0363bce47da09225548badd151cf5d8b258ea6b625a6228654f0130489b",
+"iso_intercambiador_general": "32fee0363bce47da09225548badd151cf5d8b258ea6b625a6228654f0130489b",
+"iso_intercambiador_placas": "32fee0363bce47da09225548badd151cf5d8b258ea6b625a6228654f0130489b",
+"iso_mezclador": "32fee0363bce47da09225548badd151cf5d8b258ea6b625a6228654f0130489b",
+"iso_molino_bolas": "32fee0363bce47da09225548badd151cf5d8b258ea6b625a6228654f0130489b",
+"iso_molino_rodillos": "32fee0363bce47da09225548badd151cf5d8b258ea6b625a6228654f0130489b",
+"iso_motor": "32fee0363bce47da09225548badd151cf5d8b258ea6b625a6228654f0130489b",
+"iso_quemador": "32fee0363bce47da09225548badd151cf5d8b258ea6b625a6228654f0130489b",
+"iso_reactor": "32fee0363bce47da09225548badd151cf5d8b258ea6b625a6228654f0130489b",
+"iso_recipiente_agitado": "32fee0363bce47da09225548badd151cf5d8b258ea6b625a6228654f0130489b",
+"iso_recipiente_presion": "32fee0363bce47da09225548badd151cf5d8b258ea6b625a6228654f0130489b",
+"iso_secador_pulverizacion": "32fee0363bce47da09225548badd151cf5d8b258ea6b625a6228654f0130489b",
+"iso_separador_gotas": "32fee0363bce47da09225548badd151cf5d8b258ea6b625a6228654f0130489b",
+"iso_serpentin": "32fee0363bce47da09225548badd151cf5d8b258ea6b625a6228654f0130489b",
+"iso_soplante": "32fee0363bce47da09225548badd151cf5d8b258ea6b625a6228654f0130489b",
+"iso_tanque_esferico": "32fee0363bce47da09225548badd151cf5d8b258ea6b625a6228654f0130489b",
+"iso_torre_enfriamiento": "32fee0363bce47da09225548badd151cf5d8b258ea6b625a6228654f0130489b",
+"iso_transportador_cinta": "32fee0363bce47da09225548badd151cf5d8b258ea6b625a6228654f0130489b",
+"iso_transportador_tornillo": "32fee0363bce47da09225548badd151cf5d8b258ea6b625a6228654f0130489b",
+"iso_transporte_neumatico": "32fee0363bce47da09225548badd151cf5d8b258ea6b625a6228654f0130489b",
+"iso_turbina": "32fee0363bce47da09225548badd151cf5d8b258ea6b625a6228654f0130489b",
+"iso_valvula": "266ee5b708cb9a0f70092fbfeb4df762b41ee9fe296e74bd81f34b67e321f831",
+"iso_valvula_bola": "266ee5b708cb9a0f70092fbfeb4df762b41ee9fe296e74bd81f34b67e321f831",
+"iso_valvula_control": "266ee5b708cb9a0f70092fbfeb4df762b41ee9fe296e74bd81f34b67e321f831",
+"iso_valvula_mariposa": "266ee5b708cb9a0f70092fbfeb4df762b41ee9fe296e74bd81f34b67e321f831",
+"iso_valvula_retencion": "266ee5b708cb9a0f70092fbfeb4df762b41ee9fe296e74bd81f34b67e321f831",
+"iso_valvula_seguridad": "266ee5b708cb9a0f70092fbfeb4df762b41ee9fe296e74bd81f34b67e321f831",
+"iso_valvula_tres_vias": "266ee5b708cb9a0f70092fbfeb4df762b41ee9fe296e74bd81f34b67e321f831",
+"iso_ventilador": "32fee0363bce47da09225548badd151cf5d8b258ea6b625a6228654f0130489b",
+"lavado_alga": "666c44a2aa91028038093db76dd3f9c1cf824aa35b01195f57c7e98f45cbb271",
+"lavado_neutralizacion_agar": "c94f3e85a15453c94cd86e7f4fa3086b14f4b2ad0f05d1902de88f67d24eb687",
+"molino_agar": "aacade765cbee70511185a51eeb568856c1c450645d8783a2be6e8727c6ffbc3",
+"molino_martillos": "a3e3ad339b117453a88511ddc642a1d92cfc5448c7b2f35148eb148f60eb1688",
+"pelletizadora": "3b71fd03ad752190bf9a1e31eb1e5ff648a2ec17e245812c55b9463b55771aef",
+"prensa_gel_agar": "a653f3dd6d9a275a930b202459eeae4f515faaa18cef873d58516ca42104746c",
+"secador_agar": "1ab3d4b9faf04da8d26e4ed916e9b3e142fb3129640313ea3602a4a383731be5",
+"secador_banda": "632eb528ebbe26e78df9b2de043f17c10954be39088e05e65fd1d12a57d2bd96",
+"secador_biomasa": "7c1f2a954a5225171b9bd5dabda6712232c7be5017bf4d270f15ee8dfc94145c",
+"secador_lena": "3e8f18330e4827888754edd7121613158ab2a5a2b07174b9a108f5139e4e157c",
+"sierra_lena": "05079378c46838005c731eb2835150a25587e378dc94c1229cd12bcb410e2f85",
+"simple_astilladora": "86651799ec21bb2d22b893bdb1c3e3c91b0c228001588dc971fdb2c95a434398",
+"simple_criba_biomasa": "86651799ec21bb2d22b893bdb1c3e3c91b0c228001588dc971fdb2c95a434398",
+"simple_despacho_biomasa": "86651799ec21bb2d22b893bdb1c3e3c91b0c228001588dc971fdb2c95a434398",
+"simple_enfriador_pellet": "86651799ec21bb2d22b893bdb1c3e3c91b0c228001588dc971fdb2c95a434398",
+"simple_iso_secador_pulverizacion": "37e3316450ad63fc8650a1479a704e256d96bcdce681b2221d219451c7bd9540",
+"simple_molino_martillos": "86651799ec21bb2d22b893bdb1c3e3c91b0c228001588dc971fdb2c95a434398",
+"simple_pelletizadora": "86651799ec21bb2d22b893bdb1c3e3c91b0c228001588dc971fdb2c95a434398",
+"simple_secador_banda": "37e3316450ad63fc8650a1479a704e256d96bcdce681b2221d219451c7bd9540",
+"simple_secador_biomasa": "37e3316450ad63fc8650a1479a704e256d96bcdce681b2221d219451c7bd9540",
+"simple_secador_lena": "37e3316450ad63fc8650a1479a704e256d96bcdce681b2221d219451c7bd9540",
+"simple_sierra_lena": "86651799ec21bb2d22b893bdb1c3e3c91b0c228001588dc971fdb2c95a434398",
+"tratamiento_alcalino_agar": "acd7c38f56ce8598182ccd7055833a14fb28cacc6b22db93ad723fb1e9ee0712"
+},
+"vacia": {
+"agar": {
+"arranque": [
+"error",
+"ValueError",
+"La planta no tiene un sumidero de calor: no hay calentamiento que simular"
+],
+"capacidades": "c6044c4308a6da74ede83cc24471d42863ae5f806f5aeb14eb5c8f7840c34c42",
+"cargas": [
+"error",
+"ValueError",
+"La planta no tiene un secador de biomasa resuelto"
+],
+"datos": [
+"error",
+"ValueError",
+"La planta no tiene un equipo de alimentación resuelto: revise la pestaña Diseño."
+],
+"dimensiones": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+"dinamico": [
+[
+"masa_acero_t",
+[
+"float",
+"25.0"
+]
+],
+[
+"cp_acero",
+[
+"float",
+"0.434"
+]
+],
+[
+"residencia_min",
+[
+"float",
+"0.0"
+]
+],
+[
+"tau_fuentes_min",
+[
+"float",
+"0.0"
+]
+],
+[
+"ganancia",
+[
+"float",
+"4.0"
+]
+],
+[
+"sobrecapacidad",
+[
+"float",
+"1.25"
+]
+],
+[
+"justificacion",
+[
+[
+"masa_acero_t",
+"Supuesto: tambor o cámara de secado y ductos del generador de aire caliente; sin placa del equipo"
+],
+[
+"cp_acero",
+"Incropera et al. (2007, Tabla A.1, 300 K): AISI 304, 477 J/kg·K; acero al carbono simple, 434 J/kg·K (equipo de acero al carbono)"
+],
+[
+"residencia_min",
+"El medio que se calienta es aire: su retención es despreciable frente a la del acero"
+],
+[
+"tau_fuentes_min",
+"El escape sale del propio secador: sigue su temperatura sin retardo"
+],
+[
+"ganancia",
+"Supuesto: ganancia proporcional del control de temperatura del aire (TIC-101) sobre la prealimentación"
+],
+[
+"sobrecapacidad",
+"Supuesto: el hogar entrega hasta 25 % más que la demanda estacionaria"
+]
+]
+]
+],
+"estado": "6a4fa11a33b5aa982cb422b52db36aa63b739ba00319fe93096ebd4afb899fdc",
+"llegadas": [
+"error",
+"ValueError",
+"La planta no tiene un equipo de alimentación resuelto: revise la pestaña Diseño."
+],
+"programa": [
+"error",
+"ValueError",
+"La planta no tiene un equipo de alimentación resuelto: revise la pestaña Diseño."
+],
+"propuesta": "a6f374155658e76df61b8946bd0d382eecda71fc63baa55a2ab48c2e01590927",
+"temporada": [
+[
+"camion",
+[
+"float",
+"10.0"
+]
+],
+[
+"cv_servicio",
+[
+"float",
+"0.3"
+]
+],
+[
+"umbral",
+[
+"float",
+"0.0"
+]
+],
+[
+"tasa",
+[
+"float",
+"0.0"
+]
+],
+[
+"arranque",
+[
+"float",
+"8.0"
+]
+],
+[
+"cip_cada",
+[
+"float",
+"24.0"
+]
+],
+[
+"cip_dur",
+[
+"float",
+"2.0"
+]
+],
+[
+"parada_cada",
+[
+"float",
+"30.0"
+]
+],
+[
+"parada_dur",
+[
+"float",
+"24.0"
+]
+],
+[
+"parada_final",
+[
+"float",
+"8.0"
+]
+]
+]
+},
+"chip": {
+"arranque": [
+"error",
+"ValueError",
+"La planta no tiene un sumidero de calor: no hay calentamiento que simular"
+],
+"capacidades": "c6044c4308a6da74ede83cc24471d42863ae5f806f5aeb14eb5c8f7840c34c42",
+"cargas": [
+"error",
+"ValueError",
+"La planta no tiene un secador de biomasa resuelto"
+],
+"datos": [
+"error",
+"ValueError",
+"La planta no tiene un equipo de alimentación resuelto: revise la pestaña Diseño."
+],
+"dimensiones": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+"dinamico": [
+[
+"masa_acero_t",
+[
+"float",
+"25.0"
+]
+],
+[
+"cp_acero",
+[
+"float",
+"0.434"
+]
+],
+[
+"residencia_min",
+[
+"float",
+"0.0"
+]
+],
+[
+"tau_fuentes_min",
+[
+"float",
+"0.0"
+]
+],
+[
+"ganancia",
+[
+"float",
+"4.0"
+]
+],
+[
+"sobrecapacidad",
+[
+"float",
+"1.25"
+]
+],
+[
+"justificacion",
+[
+[
+"masa_acero_t",
+"Supuesto: tambor o cámara de secado y ductos del generador de aire caliente; sin placa del equipo"
+],
+[
+"cp_acero",
+"Incropera et al. (2007, Tabla A.1, 300 K): AISI 304, 477 J/kg·K; acero al carbono simple, 434 J/kg·K (equipo de acero al carbono)"
+],
+[
+"residencia_min",
+"El medio que se calienta es aire: su retención es despreciable frente a la del acero"
+],
+[
+"tau_fuentes_min",
+"El escape sale del propio secador: sigue su temperatura sin retardo"
+],
+[
+"ganancia",
+"Supuesto: ganancia proporcional del control de temperatura del aire (TIC-101) sobre la prealimentación"
+],
+[
+"sobrecapacidad",
+"Supuesto: el hogar entrega hasta 25 % más que la demanda estacionaria"
+]
+]
+]
+],
+"estado": "6a4fa11a33b5aa982cb422b52db36aa63b739ba00319fe93096ebd4afb899fdc",
+"llegadas": [
+"error",
+"ValueError",
+"La planta no tiene un equipo de alimentación resuelto: revise la pestaña Diseño."
+],
+"programa": [
+"error",
+"ValueError",
+"La planta no tiene un equipo de alimentación resuelto: revise la pestaña Diseño."
+],
+"propuesta": "a6f374155658e76df61b8946bd0d382eecda71fc63baa55a2ab48c2e01590927",
+"temporada": [
+[
+"camion",
+[
+"float",
+"28.0"
+]
+],
+[
+"cv_servicio",
+[
+"float",
+"0.3"
+]
+],
+[
+"umbral",
+[
+"float",
+"0.0"
+]
+],
+[
+"tasa",
+[
+"float",
+"0.0"
+]
+],
+[
+"arranque",
+[
+"float",
+"2.0"
+]
+],
+[
+"cip_cada",
+[
+"float",
+"96.0"
+]
+],
+[
+"cip_dur",
+[
+"float",
+"4.0"
+]
+],
+[
+"parada_cada",
+[
+"float",
+"30.0"
+]
+],
+[
+"parada_dur",
+[
+"float",
+"24.0"
+]
+],
+[
+"parada_final",
+[
+"float",
+"8.0"
+]
+]
+]
+},
+"general": {
+"arranque": [
+"error",
+"ValueError",
+"La planta no tiene un sumidero de calor: no hay calentamiento que simular"
+],
+"capacidades": "c6044c4308a6da74ede83cc24471d42863ae5f806f5aeb14eb5c8f7840c34c42",
+"cargas": [
+"error",
+"ValueError",
+"La planta no tiene un secador de biomasa resuelto"
+],
+"datos": [
+"error",
+"ValueError",
+"La planta no tiene un equipo de alimentación resuelto: revise la pestaña Diseño."
+],
+"dimensiones": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+"dinamico": [
+[
+"masa_acero_t",
+[
+"float",
+"25.0"
+]
+],
+[
+"cp_acero",
+[
+"float",
+"0.434"
+]
+],
+[
+"residencia_min",
+[
+"float",
+"0.0"
+]
+],
+[
+"tau_fuentes_min",
+[
+"float",
+"0.0"
+]
+],
+[
+"ganancia",
+[
+"float",
+"4.0"
+]
+],
+[
+"sobrecapacidad",
+[
+"float",
+"1.25"
+]
+],
+[
+"justificacion",
+[
+[
+"masa_acero_t",
+"Supuesto: tambor o cámara de secado y ductos del generador de aire caliente; sin placa del equipo"
+],
+[
+"cp_acero",
+"Incropera et al. (2007, Tabla A.1, 300 K): AISI 304, 477 J/kg·K; acero al carbono simple, 434 J/kg·K (equipo de acero al carbono)"
+],
+[
+"residencia_min",
+"El medio que se calienta es aire: su retención es despreciable frente a la del acero"
+],
+[
+"tau_fuentes_min",
+"El escape sale del propio secador: sigue su temperatura sin retardo"
+],
+[
+"ganancia",
+"Supuesto: ganancia proporcional del control de temperatura del aire (TIC-101) sobre la prealimentación"
+],
+[
+"sobrecapacidad",
+"Supuesto: el hogar entrega hasta 25 % más que la demanda estacionaria"
+]
+]
+]
+],
+"estado": "6a4fa11a33b5aa982cb422b52db36aa63b739ba00319fe93096ebd4afb899fdc",
+"llegadas": [
+"error",
+"ValueError",
+"La planta no tiene un equipo de alimentación resuelto: revise la pestaña Diseño."
+],
+"programa": [
+"error",
+"ValueError",
+"La planta no tiene un equipo de alimentación resuelto: revise la pestaña Diseño."
+],
+"propuesta": "a6f374155658e76df61b8946bd0d382eecda71fc63baa55a2ab48c2e01590927",
+"temporada": [
+[
+"camion",
+[
+"float",
+"25.0"
+]
+],
+[
+"cv_servicio",
+[
+"float",
+"0.3"
+]
+],
+[
+"umbral",
+[
+"float",
+"0.0"
+]
+],
+[
+"tasa",
+[
+"float",
+"0.0"
+]
+],
+[
+"arranque",
+[
+"float",
+"4.0"
+]
+],
+[
+"cip_cada",
+[
+"float",
+"168.0"
+]
+],
+[
+"cip_dur",
+[
+"float",
+"4.0"
+]
+],
+[
+"parada_cada",
+[
+"float",
+"30.0"
+]
+],
+[
+"parada_dur",
+[
+"float",
+"24.0"
+]
+],
+[
+"parada_final",
+[
+"float",
+"8.0"
+]
+]
+]
+},
+"lena": {
+"arranque": [
+"error",
+"ValueError",
+"La planta no tiene un sumidero de calor: no hay calentamiento que simular"
+],
+"capacidades": "c6044c4308a6da74ede83cc24471d42863ae5f806f5aeb14eb5c8f7840c34c42",
+"cargas": [
+"error",
+"ValueError",
+"La planta no tiene un secador de biomasa resuelto"
+],
+"datos": [
+"error",
+"ValueError",
+"La planta no tiene un equipo de alimentación resuelto: revise la pestaña Diseño."
+],
+"dimensiones": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+"dinamico": [
+[
+"masa_acero_t",
+[
+"float",
+"25.0"
+]
+],
+[
+"cp_acero",
+[
+"float",
+"0.434"
+]
+],
+[
+"residencia_min",
+[
+"float",
+"0.0"
+]
+],
+[
+"tau_fuentes_min",
+[
+"float",
+"0.0"
+]
+],
+[
+"ganancia",
+[
+"float",
+"4.0"
+]
+],
+[
+"sobrecapacidad",
+[
+"float",
+"1.25"
+]
+],
+[
+"justificacion",
+[
+[
+"masa_acero_t",
+"Supuesto: tambor o cámara de secado y ductos del generador de aire caliente; sin placa del equipo"
+],
+[
+"cp_acero",
+"Incropera et al. (2007, Tabla A.1, 300 K): AISI 304, 477 J/kg·K; acero al carbono simple, 434 J/kg·K (equipo de acero al carbono)"
+],
+[
+"residencia_min",
+"El medio que se calienta es aire: su retención es despreciable frente a la del acero"
+],
+[
+"tau_fuentes_min",
+"El escape sale del propio secador: sigue su temperatura sin retardo"
+],
+[
+"ganancia",
+"Supuesto: ganancia proporcional del control de temperatura del aire (TIC-101) sobre la prealimentación"
+],
+[
+"sobrecapacidad",
+"Supuesto: el hogar entrega hasta 25 % más que la demanda estacionaria"
+]
+]
+]
+],
+"estado": "6a4fa11a33b5aa982cb422b52db36aa63b739ba00319fe93096ebd4afb899fdc",
+"llegadas": [
+"error",
+"ValueError",
+"La planta no tiene un equipo de alimentación resuelto: revise la pestaña Diseño."
+],
+"programa": [
+"error",
+"ValueError",
+"La planta no tiene un equipo de alimentación resuelto: revise la pestaña Diseño."
+],
+"propuesta": "a6f374155658e76df61b8946bd0d382eecda71fc63baa55a2ab48c2e01590927",
+"temporada": [
+[
+"camion",
+[
+"float",
+"25.0"
+]
+],
+[
+"cv_servicio",
+[
+"float",
+"0.3"
+]
+],
+[
+"umbral",
+[
+"float",
+"0.0"
+]
+],
+[
+"tasa",
+[
+"float",
+"0.0"
+]
+],
+[
+"arranque",
+[
+"float",
+"2.0"
+]
+],
+[
+"cip_cada",
+[
+"float",
+"168.0"
+]
+],
+[
+"cip_dur",
+[
+"float",
+"4.0"
+]
+],
+[
+"parada_cada",
+[
+"float",
+"30.0"
+]
+],
+[
+"parada_dur",
+[
+"float",
+"24.0"
+]
+],
+[
+"parada_final",
+[
+"float",
+"8.0"
+]
+]
+]
+},
+"pellet": {
+"arranque": [
+"error",
+"ValueError",
+"La planta no tiene un sumidero de calor: no hay calentamiento que simular"
+],
+"capacidades": "c6044c4308a6da74ede83cc24471d42863ae5f806f5aeb14eb5c8f7840c34c42",
+"cargas": [
+"error",
+"ValueError",
+"La planta no tiene un secador de biomasa resuelto"
+],
+"datos": [
+"error",
+"ValueError",
+"La planta no tiene un equipo de alimentación resuelto: revise la pestaña Diseño."
+],
+"dimensiones": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+"dinamico": [
+[
+"masa_acero_t",
+[
+"float",
+"25.0"
+]
+],
+[
+"cp_acero",
+[
+"float",
+"0.434"
+]
+],
+[
+"residencia_min",
+[
+"float",
+"0.0"
+]
+],
+[
+"tau_fuentes_min",
+[
+"float",
+"0.0"
+]
+],
+[
+"ganancia",
+[
+"float",
+"4.0"
+]
+],
+[
+"sobrecapacidad",
+[
+"float",
+"1.25"
+]
+],
+[
+"justificacion",
+[
+[
+"masa_acero_t",
+"Supuesto: tambor o cámara de secado y ductos del generador de aire caliente; sin placa del equipo"
+],
+[
+"cp_acero",
+"Incropera et al. (2007, Tabla A.1, 300 K): AISI 304, 477 J/kg·K; acero al carbono simple, 434 J/kg·K (equipo de acero al carbono)"
+],
+[
+"residencia_min",
+"El medio que se calienta es aire: su retención es despreciable frente a la del acero"
+],
+[
+"tau_fuentes_min",
+"El escape sale del propio secador: sigue su temperatura sin retardo"
+],
+[
+"ganancia",
+"Supuesto: ganancia proporcional del control de temperatura del aire (TIC-101) sobre la prealimentación"
+],
+[
+"sobrecapacidad",
+"Supuesto: el hogar entrega hasta 25 % más que la demanda estacionaria"
+]
+]
+]
+],
+"estado": "6a4fa11a33b5aa982cb422b52db36aa63b739ba00319fe93096ebd4afb899fdc",
+"llegadas": [
+"error",
+"ValueError",
+"La planta no tiene un equipo de alimentación resuelto: revise la pestaña Diseño."
+],
+"programa": [
+"error",
+"ValueError",
+"La planta no tiene un equipo de alimentación resuelto: revise la pestaña Diseño."
+],
+"propuesta": "a6f374155658e76df61b8946bd0d382eecda71fc63baa55a2ab48c2e01590927",
+"temporada": [
+[
+"camion",
+[
+"float",
+"25.0"
+]
+],
+[
+"cv_servicio",
+[
+"float",
+"0.3"
+]
+],
+[
+"umbral",
+[
+"float",
+"0.0"
+]
+],
+[
+"tasa",
+[
+"float",
+"0.0"
+]
+],
+[
+"arranque",
+[
+"float",
+"4.0"
+]
+],
+[
+"cip_cada",
+[
+"float",
+"168.0"
+]
+],
+[
+"cip_dur",
+[
+"float",
+"4.0"
+]
+],
+[
+"parada_cada",
+[
+"float",
+"30.0"
+]
+],
+[
+"parada_dur",
+[
+"float",
+"24.0"
+]
+],
+[
+"parada_final",
+[
+"float",
+"8.0"
+]
+]
+]
+},
+"tomate": {
+"arranque": [
+"error",
+"ValueError",
+"La planta no tiene un sumidero de calor: no hay calentamiento que simular"
+],
+"capacidades": "c6044c4308a6da74ede83cc24471d42863ae5f806f5aeb14eb5c8f7840c34c42",
+"cargas": [
+"error",
+"ValueError",
+"La planta no tiene un secador de biomasa resuelto"
+],
+"datos": [
+"error",
+"ValueError",
+"La planta no tiene un equipo de alimentación resuelto: revise la pestaña Diseño."
+],
+"dimensiones": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+"dinamico": [
+[
+"masa_acero_t",
+[
+"float",
+"12.0"
+]
+],
+[
+"cp_acero",
+[
+"float",
+"0.477"
+]
+],
+[
+"residencia_min",
+[
+"float",
+"3.0"
+]
+],
+[
+"tau_fuentes_min",
+[
+"float",
+"15.0"
+]
+],
+[
+"ganancia",
+[
+"float",
+"4.0"
+]
+],
+[
+"sobrecapacidad",
+[
+"float",
+"1.25"
+]
+],
+[
+"justificacion",
+[
+[
+"masa_acero_t",
+"Supuesto: orden de magnitud de un calentador tubular con su estanque de recirculación para unas 220 t/h; sin placa del equipo"
+],
+[
+"cp_acero",
+"Incropera et al. (2007, Tabla A.1, 300 K): AISI 304, 477 J/kg·K; acero al carbono simple, 434 J/kg·K (equipo de acero inoxidable)"
+],
+[
+"residencia_min",
+"Supuesto: retención de producto de unos minutos en los tubos y el estanque del hot break"
+],
+[
+"tau_fuentes_min",
+"Supuesto: los evaporadores reciben el producto después del hot break y tardan en entregar sus condensados"
+],
+[
+"ganancia",
+"Supuesto: ganancia proporcional del control de temperatura (TIC-101) sobre la prealimentación"
+],
+[
+"sobrecapacidad",
+"Supuesto: la válvula de vapor entrega hasta 25 % más que el consumo estacionario"
+]
+]
+]
+],
+"estado": "6a4fa11a33b5aa982cb422b52db36aa63b739ba00319fe93096ebd4afb899fdc",
+"llegadas": [
+"error",
+"ValueError",
+"La planta no tiene un equipo de alimentación resuelto: revise la pestaña Diseño."
+],
+"programa": [
+"error",
+"ValueError",
+"La planta no tiene un equipo de alimentación resuelto: revise la pestaña Diseño."
+],
+"propuesta": "a6f374155658e76df61b8946bd0d382eecda71fc63baa55a2ab48c2e01590927",
+"temporada": [
+[
+"camion",
+[
+"float",
+"25.0"
+]
+],
+[
+"cv_servicio",
+[
+"float",
+"0.3"
+]
+],
+[
+"pico",
+[
+"float",
+"0.5"
+]
+],
+[
+"ancho",
+[
+"float",
+"0.25"
+]
+],
+[
+"umbral",
+[
+"float",
+"6.0"
+]
+],
+[
+"tasa",
+[
+"float",
+"0.00625"
+]
+],
+[
+"arranque",
+[
+"float",
+"12.0"
+]
+],
+[
+"cip_cada",
+[
+"float",
+"120.0"
+]
+],
+[
+"cip_dur",
+[
+"float",
+"8.0"
+]
+],
+[
+"parada_cada",
+[
+"float",
+"38.0"
+]
+],
+[
+"parada_dur",
+[
+"float",
+"12.0"
+]
+],
+[
+"parada_final",
+[
+"float",
+"24.0"
+]
+]
+]
+}
+}
+}

@@ -1,13 +1,20 @@
+# Título: Escenario
 """Escenario: línea de pasta de tomate de la planta basada en Agrozzi (Empresas Carozzi S.A., Teno).
 
 Datos de la DIA 2025 y su Adenda (expediente SEIA), del fabricante de los evaporadores (CFT) y de la literatura,
-como en Modelo_PAT_Agrozzi_v2.xlsx. Los nombres de los argumentos son los de model.py para poder contrastar."""
+como en Modelo Agrozzi v2. Los nombres de los argumentos son los de model.py para poder contrastar.
+
+Los parámetros de partida (BASE) salen de cat_parametro_defecto (ámbito escenario, dueño agrozzi) por pat_sim/datos/catalogos.py, con la
+constante del código como respaldo (etapa 4b de la migración de catálogos). Con los valores del programa la planta da las tres cifras de
+referencia de tests/referencia/results.json; diferencias_con_lo_validado y aviso_validacion dicen si el catálogo leído las cambia
+(decisión D4)."""
 from __future__ import annotations
 from ..motor.planta import Planta, EspecDiseno, Instrumento
 from ..motor import recuperacion as rec, economia as eco
 from ..catalogos import tomate as T
 from ..catalogos.servicios import CalderaGas
 from . import capacidades as _cap
+from ..datos import catalogos as _CAT, catalogos_adaptadores_etapa4b as _AD4B
 
 BASE = dict(season=450000.0, days=76, hpd=24, rej=0.10, tom=0.04, xF=0.05, xA=0.085, xB=0.15, xP=0.30,
             Tin=25.0, Thb=90.0, cpt=3.98, cps=1.5, N=3, T1=75.0, TN=55.57, Ts=129.08,
@@ -15,8 +22,27 @@ BASE = dict(season=450000.0, days=76, hpd=24, rej=0.10, tom=0.04, xF=0.05, xA=0.
             tvr=True, Ra=1.0, dTtvr=10.0, flash=True, etaMVR=0.80)
 
 
+def base() -> dict:
+    """Parámetros de partida de la planta (BASE), con lo que el docente cambió en el catálogo; sin catálogo, la constante del código."""
+    return _CAT.catalogo(_AD4B.TABLA_PARTIDA, _AD4B.base_de_agrozzi, lambda: BASE)
+
+
+def diferencias_con_lo_validado() -> list[dict]:
+    """Parámetros de los equipos de tomate, de la caldera a gas y de la partida de la planta cuyo valor en el catálogo leído no es el
+    validado del programa (tabla, dueño, clave, nombre, valor validado y valor del catálogo); vacía sin catálogo o sin cambios."""
+    equipos = _CAT.catalogo(_AD4B.TABLA_EQUIPO, _AD4B.diferencias_de_equipos, lambda: [])
+    return list(equipos) + list(_CAT.catalogo(_AD4B.TABLA_PARTIDA, _AD4B.diferencias_de_partida, lambda: []))
+
+
+def aviso_validacion() -> str:
+    """Aviso de una línea para la aplicación si el catálogo leído cambia algún valor validado de la planta; vacío si no cambia nada."""
+    return _AD4B.texto_diferencias(diferencias_con_lo_validado())
+
+
 def crear(capacidades=True, **kw) -> Planta:
-    p = dict(BASE); p.update(kw)
+    """Crea y resuelve la línea de pasta de tomate con sus equipos y conexiones; los parámetros base se pueden
+    reemplazar con argumentos y las capacidades se aplican si se pide. Devuelve la Planta."""
+    p = dict(base()); p.update(kw)
     pl = Planta("Planta basada en Agrozzi: línea de pasta de tomate", "tomate")
     pl.globales.update(T_final_residual=p["Tfin"], dT_min=p["dT"])
     E = pl.agregar
@@ -54,7 +80,7 @@ def crear(capacidades=True, **kw) -> Planta:
     ]
     pl._p = p
     pl.resolver()
-    if capacidades:                       # capacidad nominal de partida (PAT 132), como el simulador del profesor
+    if capacidades:
         _cap.aplicar(pl)
     return pl
 

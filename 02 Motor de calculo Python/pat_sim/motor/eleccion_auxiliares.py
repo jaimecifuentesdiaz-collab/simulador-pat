@@ -1,4 +1,5 @@
-"""Elección en vivo de los equipos auxiliares por costo total (PAT 139, punto 6 de los comentarios del profesor Torres del 14-11-2026).
+# Título: Elección en vivo de los equipos auxiliares por costo total
+"""Elección en vivo de los equipos auxiliares por costo total.
 
 Igual que en la Planta real, cada equipo auxiliar (bomba, válvula de control, estanque pulmón y generación de vapor o calor) tiene una
 lista de candidatos ordenada por C = C_inv + C_op + C_inef (motor/costo_total.costo_total_opcion) y el estudiante los elige de uno en
@@ -18,13 +19,14 @@ from __future__ import annotations
 import math
 from datetime import date
 
+from .formato import cifra as _f
+from .formato import numero_finito as _num
 from . import auxiliares as AX, costeo as CO, costo_total as CT, seleccion as SEL
-from .eleccion_viva import con_historial, calza, _posicion
+from .eleccion_base import (con_historial, calza, posicion as _posicion, buscar_en_listas, generar_con_historial,
+                            quitar_con_historial, resultado_evento, evento_elegir, aplicado_en_destino)
 from .operacion import Supuesto
 
 CLAVE = "eleccion_auxiliares"
-# PAT 140 g: posición en el lienzo de cada bomba, válvula o estanque soltado fuera de su línea ({id: {x, y}}, mismas unidades que la
-# posición de los equipos) y línea que sirve cada bomba reconectada ({id de la bomba: clave de la conexión}). Ambas viajan con la planta.
 CLAVE_POS = "posiciones_auxiliares"
 CLAVE_LINEA = "lineas_auxiliares"
 SUPUESTOS = {s.clave: s for s in [
@@ -43,19 +45,6 @@ GRUPOS = {"bomba": "Bombas", "valvula": "Válvulas de control", "estanque": "Est
 TIPO_COSTEO = {"bomba": "bomba_centrifuga", "valvula": "valvula_control", "estanque": "estanque_pulmon", "servicio": "caldera_gas"}
 
 
-def _num(x):
-    try:
-        x = float(x)
-    except (TypeError, ValueError):
-        return None
-    return x if math.isfinite(x) else None
-
-
-def _f(v, d=1):
-    return f"{v:,.{d}f}".replace(",", "X").replace(".", ",").replace("X", ".")
-
-
-# ---------------------------------------------------------------- economía común
 def economia_aux(pl, economia: dict | None = None) -> dict:
     """Parámetros de la Planta real (seleccion.parametros) que usa C: tasa, años, dólar, factor de instalación, precio de la energía,
     mantenimiento, horas, producción planificada y margen (valor unitario en US$ por t de producto)."""
@@ -92,6 +81,7 @@ def _reales(tipo: str, requerida: float, unidad: str, buscar_en_linea: bool, sec
 
 def _opcion(obj: dict, modelo: str, fabricante: str, cap: float, precio: float, n: int, k: int, origen: str, fuente: str, url: str,
             pot_unidad: float | None, E: dict, horas: float, prod: float, mtbf=None, mttr=None) -> dict:
+    """Arma la opción candidata de un objetivo con n equipos del modelo dado (k necesarios), calcula su costo total anual con costo_total_opcion y devuelve el diccionario con su capacidad, precio, etiqueta, costos y datos de fuente."""
     opc = dict(modelo=modelo, tipo=TIPO_COSTEO[obj["clase"]], n=n, k=k, capacidad=cap, precio_usd=precio, potencia_kw=pot_unidad,
                mtbf_h=mtbf, mttr_h=mttr, produccion_anual=prod)
     ct = CT.costo_total_opcion(opc, obj["requerida"], horas, E)
@@ -100,7 +90,7 @@ def _opcion(obj: dict, modelo: str, fabricante: str, cap: float, precio: float, 
                 capacidad=cap, unidad=obj["unidad"], precio_usd=precio, origen=origen, fuente=fuente, url=url, etiqueta=etq,
                 C=ct["C"], C_inv=ct["C_inv"], C_op=ct["C_op"], C_inef=ct["C_inef"], C_clp=ct["C_clp"], A=ct["A"], A_equipo=ct["A_equipo"],
                 eta_operacion=ct["eta"], eta_relativa=ct["eta_relativa"], q_unidad=ct["q_unidad"], avisos_costo=ct["avisos"],
-                fuentes_costo=ct["fuentes"], detalle_costo=ct["detalle"])     # PAT 140 c: para la ficha comparativa de 3 opciones
+                fuentes_costo=ct["fuentes"], detalle_costo=ct["detalle"])
 
 
 def candidatos_objetivo(obj: dict, E: dict, horas: float, prod: float, buscar_en_linea: bool = True, secretos=None) -> tuple[list[dict], list[str]]:
@@ -126,8 +116,6 @@ def candidatos_objetivo(obj: dict, E: dict, horas: float, prod: float, buscar_en
             modelo = f"{obj['nombre_modelo']} de {_f(cap, 1 if cap < 100 else 0)} {obj['unidad']}"
             fuente = f"Williams (n = {_f(nw, 2)}) desde {obj['fuente_precio']}"
             out.append(_opcion(obj, modelo, "", cap, precio, n, k, "Williams", fuente, "", pot, E, horas, prod))
-        # PAT 140 c: siempre 3 opciones de distinto número de unidades n (motor/tres_opciones.py): si los esquemas no llegan a 3 valores
-        # de n (válvulas y estanques), se agrega la etapa dividida en n unidades iguales que operan todas, escalada con Williams.
         ns = {c["n"] for c in out}
         for n in (1, 2, 3):
             if len(ns) >= 3:
@@ -138,7 +126,7 @@ def candidatos_objetivo(obj: dict, E: dict, horas: float, prod: float, buscar_en
             precio = obj["precio_unitario"](cap) if obj.get("precio_unitario") else obj["precio_ref_usd"] * (1.0 / n) ** nw
             pot = obj["potencia_kw"] / n if obj.get("potencia_kw") else None
             modelo = f"{obj['nombre_modelo']} de {_f(cap, 1 if cap < 100 else 0)} {obj['unidad']}"
-            fuente = f"Williams (n = {_f(nw, 2)}) desde {obj['fuente_precio']}; la etapa dividida en {n} unidades iguales (PAT 140 c)"
+            fuente = f"Williams (n = {_f(nw, 2)}) desde {obj['fuente_precio']}; la etapa dividida en {n} unidades iguales"
             out.append(_opcion(obj, modelo, "", cap, precio, n, n, "Williams", fuente, "", pot, E, horas, prod))
             ns.add(n)
     else:
@@ -206,12 +194,12 @@ def objetivos(pl, aux: dict | None, economia: dict | None = None, buscar_en_line
                          n_williams=CO.exponente("caldera_gas")[0], fuente_precio=x.get("fuente") or "costeo.py",
                          nombre_modelo="Caldera" if vapor else "Generador de calor"))
     prod = (P["plan"] or 0.0) * horas if P.get("plan") else None
-    if not prod:                             # sin producto final: la mayor carga de la línea (t de carga por año)
+    if not prod:
         cargas = [r["carga_t_h"] for r in SEL.requerimientos(pl)]
         prod = max(cargas) * horas if cargas else None
     for o in objs:
         o["grupo"] = GRUPOS[o["clase"]]
-        o["ctx"] = dict(E=E, horas=horas, prod=prod or 0.0)            # PAT 140 g: para evaluar un candidato en otro auxiliar
+        o["ctx"] = dict(E=E, horas=horas, prod=prod or 0.0)
         o["candidatos"], av = candidatos_objetivo(o, E, horas, prod or 0.0, buscar_en_linea, secretos)
         avisos += av
         o.pop("precio_unitario", None)
@@ -222,7 +210,6 @@ def objetivos(pl, aux: dict | None, economia: dict | None = None, buscar_en_line
     return dict(objetivos=objs, avisos=list(dict.fromkeys(avisos)), parametros=P)
 
 
-# ---------------------------------------------------------------- PAT 140 g: nombres, posiciones y línea de cada auxiliar
 def equipo_txt(pl, eid, respaldo: str | None = None) -> str:
     """«B1 Recepción de tomate»: id y nombre del equipo, para que los avisos se entiendan sin buscar el código en el lienzo."""
     eq = (getattr(pl, "equipos", None) or {}).get(eid)
@@ -240,6 +227,7 @@ def _con_bomba(pl, x: dict) -> str | None:
 
 
 def _p(pl) -> dict:
+    """Diccionario de datos persistentes de la planta (atributo _p); lo crea vacío si no existe."""
     if not isinstance(getattr(pl, "_p", None), dict):
         pl._p = {}
     return pl._p
@@ -258,6 +246,7 @@ def lineas(pl) -> dict:
 
 
 def _guardar_dict(pl, clave: str, d: dict) -> None:
+    """Guarda el diccionario d bajo la clave en los datos persistentes de la planta, o borra la clave si d está vacío."""
     if d:
         _p(pl)[clave] = d
     else:
@@ -265,6 +254,7 @@ def _guardar_dict(pl, clave: str, d: dict) -> None:
 
 
 def _fijar_pos(pl, aid: str, pos) -> None:
+    """Fija (redondeada a 1 decimal) o borra, si pos no es válida, la posición del auxiliar aid en el lienzo y guarda las posiciones de la planta."""
     ps = posiciones(pl)
     xy = _posicion(pos, None)
     if xy is None:
@@ -306,8 +296,8 @@ def aplicar_lineas(pl, aux: dict | None) -> dict | None:
 
 def adaptar_candidato(c: dict, destino: dict, forzar: bool = False) -> tuple[dict | None, str]:
     """El mismo equipo (modelo, n y k) de un candidato evaluado para otro auxiliar de la misma clase (destino: un objetivo de
-    objetivos()). Calza si la capacidad de las k unidades queda a ±20 % de lo que pide el destino. Devuelve (candidato o None, motivo).
-    PAT 143 (conexión libre): con forzar=True se evalúa aunque no calce y el motivo dice por qué no calza."""
+    objetivos). Calza si la capacidad de las k unidades queda a ±20 % de lo que pide el destino. Devuelve (candidato o None, motivo).
+    con forzar=True se evalúa aunque no calce y el motivo dice por qué no calza."""
     if not destino or not destino.get("ctx"):
         return None, "no hay datos para evaluarlo en ese equipo"
     if c.get("unidad") and destino.get("unidad") and c["unidad"] != destino["unidad"]:
@@ -363,6 +353,7 @@ def reconectar(pl, hist, aid: str, con: str, objs: list[dict], pos=None) -> dict
     avisos = []
 
     def cambio(p):
+        """Cambio con historial de reconectar: asigna la nueva línea a aid, readapta las elecciones de ambos equipos agregando un aviso si alguna ya no calza con su caudal, guarda las elecciones y ajusta las posiciones."""
         ls = lineas(p); ls.pop(aid, None); ls[aid] = con
         _guardar_dict(p, CLAVE_LINEA, ls)
         el = elecciones(p)
@@ -372,7 +363,7 @@ def reconectar(pl, hist, aid: str, con: str, objs: list[dict], pos=None) -> dict
             avisos.append(f"El equipo elegido para {o2['id']} no calza con el caudal de su nueva línea: revise su elección.")
         _guardar(p, el)
         _fijar_pos(p, aid, pos)
-        _fijar_pos(p, o2["id"], None)                # la bomba que cambia de línea queda sobre su nueva línea
+        _fijar_pos(p, o2["id"], None)
     r = con_historial(pl, hist, f"conectar {aid} a la línea {o2.get('linea')}", cambio)
     f = lambda v: _f(v, 1 if v < 100 else 0)
     r["mensaje"] = (f"{aid} ahora sirve la línea {o2.get('linea')}, de {equipo_txt(pl, o2.get('origen'))} a {equipo_txt(pl, o2.get('destino'))}: "
@@ -381,7 +372,6 @@ def reconectar(pl, hist, aid: str, con: str, objs: list[dict], pos=None) -> dict
     return r
 
 
-# ---------------------------------------------------------------- elección guardada en la planta
 def elecciones(pl) -> dict:
     """{id del auxiliar: elección} guardadas en la planta (copia)."""
     p = getattr(pl, "_p", None)
@@ -389,6 +379,7 @@ def elecciones(pl) -> dict:
 
 
 def _guardar(pl, nuevas: dict) -> None:
+    """Guarda el diccionario de elecciones en los datos persistentes de la planta, o borra la clave si está vacío."""
     if not isinstance(getattr(pl, "_p", None), dict):
         pl._p = {}
     if nuevas:
@@ -398,6 +389,7 @@ def _guardar(pl, nuevas: dict) -> None:
 
 
 def _registro(c: dict) -> dict:
+    """Registro persistente de un candidato elegido: identificación, modelo, capacidad, precio, costos anuales, fuente y fecha de hoy."""
     return dict(id=c["id"], modelo=c["modelo"], fabricante=c.get("fabricante") or "", n=int(c["n"]), k=int(c["k"]), capacidad=float(c["capacidad"]),
                 unidad=c.get("unidad") or "", precio_usd=float(c["precio_usd"]), origen=c.get("origen") or "", etiqueta=c.get("etiqueta") or "",
                 C=float(c["C"]), C_inv=float(c["C_inv"]), C_op=float(c["C_op"]), C_inef=float(c["C_inef"]), A=float(c["A"]),
@@ -405,7 +397,7 @@ def _registro(c: dict) -> dict:
 
 
 def aplicar_candidato(pl, hist, candidato: dict, pos=None, diana: str | None = None, nombre: str | None = None) -> dict:
-    """Guarda la elección de un auxiliar en la planta con un paso de deshacer. PAT 140 g: pos = {x, y} (soltado en un lugar libre del
+    """Guarda la elección de un auxiliar en la planta con un paso de deshacer. pos = {x, y} (soltado en un lugar libre del
     lienzo) deja el símbolo de diana en ese lugar en el mismo paso; nombre: nombre completo del auxiliar para el aviso."""
     if not candidato or not candidato.get("objetivo"):
         return dict(ok=False, cambio=False, mensaje="Ese candidato no corresponde a un equipo auxiliar.")
@@ -413,6 +405,7 @@ def aplicar_candidato(pl, hist, candidato: dict, pos=None, diana: str | None = N
     con_pos = bool(diana) and _posicion(pos) is not None
 
     def cambio(p):
+        """Cambio con historial de aplicar_candidato: registra el candidato como elección del objetivo oid y, si corresponde, fija la posición del auxiliar en el lienzo."""
         el = elecciones(p); el[oid] = _registro(candidato); _guardar(p, el)
         if con_pos:
             _fijar_pos(p, diana, pos)
@@ -435,24 +428,23 @@ def con_articulo(nombre: str) -> str:
 def generar_automaticamente(pl, hist, objs: list[dict]) -> dict:
     """Menor C en cada auxiliar, en un solo paso de deshacer."""
     mejores = {o["id"]: o["candidatos"][0] for o in objs or [] if o.get("candidatos")}
-    if not mejores:
-        return dict(ok=False, cambio=False, n=0, mensaje="No hay equipos auxiliares con candidatos.")
 
     def cambio(p):
+        """Cambio con historial de generar_automaticamente: registra como elección el mejor candidato de cada objetivo y guarda las elecciones."""
         el = elecciones(p)
         for k, c in mejores.items():
             el[k] = _registro(c)
         _guardar(p, el)
-    r = con_historial(pl, hist, "generar automáticamente los auxiliares (criterio: menor C)", cambio)
-    r["n"] = len(mejores)
-    r["mensaje"] = f"Generado: la opción de menor C en {len(mejores)} equipos auxiliares." if r["cambio"] else "Cada auxiliar ya tenía la opción de menor C."
-    return r
+    return generar_con_historial(
+        pl, hist, mejores, "generar automáticamente los auxiliares (criterio: menor C)", cambio,
+        dict(vacio="No hay equipos auxiliares con candidatos.", ok="Generado: la opción de menor C en {n} equipos auxiliares.",
+             igual="Cada auxiliar ya tenía la opción de menor C."), n=len(mejores))
 
 
 def quitar_todo(pl, hist) -> dict:
-    r = con_historial(pl, hist, "quitar los auxiliares elegidos", lambda p: _guardar(p, {}))
-    r["mensaje"] = "Elecciones de auxiliares quitadas." if r["cambio"] else "No había auxiliares elegidos."
-    return r
+    """Quita todas las elecciones de auxiliares con registro en el historial; devuelve el resultado con un mensaje que indica si había elecciones que quitar."""
+    return quitar_con_historial(pl, hist, "quitar los auxiliares elegidos", lambda p: _guardar(p, {}),
+                                dict(ok="Elecciones de auxiliares quitadas.", igual="No había auxiliares elegidos."))
 
 
 def estado(pl, objs: list[dict]) -> dict:
@@ -476,44 +468,44 @@ def estado(pl, objs: list[dict]) -> dict:
 
 
 def buscar_candidato(objs: list[dict], cid: str) -> dict | None:
-    for o in objs or []:
-        for c in o.get("candidatos") or []:
-            if c["id"] == cid:
-                return c
-    return None
+    """Candidato con identificador cid entre los candidatos de los objetivos; None si no existe."""
+    return buscar_en_listas((o.get("candidatos") for o in objs or []), cid)
+
+
+def _elegir_en_destino(pl, hist, c: dict, dest: str, objs: list[dict], nombres: dict, libre: bool) -> dict:
+    """Aplica el candidato c a otro auxiliar (dest) de la misma clase si su capacidad calza (o siempre, con libre) y arma el resultado del evento."""
+    od = next((o for o in objs or [] if o["id"] == dest), None)
+    oo = next((o for o in objs or [] if o["id"] == c["objetivo"]), None)
+    if od is None or (oo is not None and od.get("clase") != oo.get("clase")):
+        return dict(ok=False, mensaje=f"{nombres.get(dest, dest)} es otro tipo de equipo: el candidato no se aplicó.", recalcular=False)
+    c2, motivo = adaptar_candidato(c, od, forzar=libre)
+    if c2 is None:
+        return dict(ok=False, mensaje=f"No se aplicó {c['etiqueta']} a {con_articulo(nombres.get(dest, dest))}: {motivo}.", recalcular=False)
+    r = aplicar_candidato(pl, hist, c2, nombre=nombres.get(dest))
+    return aplicado_en_destino(r, motivo, dest, "lo que pide su línea")
+
+
+def _elegir_directo(pl, hist, c: dict, d: dict, nombres: dict) -> dict:
+    """Aplica el candidato c a su propio auxiliar (en el lugar libre d[pos] y con la diana d[diana], si vienen) y arma el resultado del evento."""
+    r = aplicar_candidato(pl, hist, c, d.get("pos"), d.get("diana"), nombres.get(c["objetivo"]))
+    return dict(ok=r["ok"], mensaje=r["mensaje"], recalcular=False)
 
 
 def procesar_evento(pl, hist, ev: dict, objs: list[dict], libre: bool = False) -> dict:
     """Evento del lienzo de Equipos auxiliares: «elegir» {objetivo, candidato, destino?, pos?, diana?}, «generar», «quitar», «mover»,
     «mover_aux» {id, pos}, «conectar_aux» {id, con, pos?}, «deshacer» y «rehacer».
-    PAT 140 g: con «pos» (soltado en un lugar libre del lienzo) el símbolo queda en ese lugar; con «destino» (soltado sobre otro
-    auxiliar de la misma clase) el mismo equipo se aplica a ese auxiliar si su capacidad calza (±20 %). PAT 143: con libre=True
+    con «pos» (soltado en un lugar libre del lienzo) el símbolo queda en ese lugar; con «destino» (soltado sobre otro
+    auxiliar de la misma clase) el mismo equipo se aplica a ese auxiliar si su capacidad calza (±20 %). con libre=True
     (conexión libre) se aplica aunque no calce, con un aviso, y el validador lo marca si no alcanza lo que pide su línea."""
     from . import eleccion_viva as EV
     e = ev.get("evento"); d = ev.get("datos") or {}
     nombres = {o["id"]: o.get("nombre_largo") or o.get("nombre") or o["id"] for o in objs or []}
     if e == "elegir":
-        c = buscar_candidato(objs, d.get("candidato"))
-        if c is None:
-            return dict(ok=False, mensaje="El candidato ya no está en la lista: vuelva a elegirlo.", recalcular=False)
-        if d.get("objetivo") and d["objetivo"] != c["objetivo"]:
-            return dict(ok=False, mensaje=f"Ese candidato es para {con_articulo(nombres.get(c['objetivo'], c['objetivo']))}: suéltelo en un lugar libre "
-                                          "del lienzo o sobre ese equipo.", recalcular=False)
-        dest = d.get("destino")
-        if dest and dest != c["objetivo"]:
-            od = next((o for o in objs or [] if o["id"] == dest), None)
-            oo = next((o for o in objs or [] if o["id"] == c["objetivo"]), None)
-            if od is None or (oo is not None and od.get("clase") != oo.get("clase")):
-                return dict(ok=False, mensaje=f"{nombres.get(dest, dest)} es otro tipo de equipo: el candidato no se aplicó.", recalcular=False)
-            # (el lienzo solo marca como destino los auxiliares de la misma clase)
-            c2, motivo = adaptar_candidato(c, od, forzar=libre)
-            if c2 is None:
-                return dict(ok=False, mensaje=f"No se aplicó {c['etiqueta']} a {con_articulo(nombres.get(dest, dest))}: {motivo}.", recalcular=False)
-            r = aplicar_candidato(pl, hist, c2, nombre=nombres.get(dest))
-            msg = r["mensaje"] + (f" No calza: {motivo}; la advertencia lo marca si no alcanza lo que pide su línea." if motivo and r["ok"] else "")
-            return dict(ok=r["ok"], mensaje=msg, recalcular=False, id=dest)
-        r = aplicar_candidato(pl, hist, c, d.get("pos"), d.get("diana"), nombres.get(c["objetivo"]))
-        return dict(ok=r["ok"], mensaje=r["mensaje"], recalcular=False)
+        return evento_elegir(d, buscar_candidato(objs, d.get("candidato")), "objetivo",
+                             lambda c: f"Ese candidato es para {con_articulo(nombres.get(c['objetivo'], c['objetivo']))}: suéltelo en un lugar libre "
+                                       "del lienzo o sobre ese equipo.",
+                             lambda c, dest: _elegir_en_destino(pl, hist, c, dest, objs, nombres, libre),
+                             lambda c: _elegir_directo(pl, hist, c, d, nombres))
     if e == "mover_aux":
         r = mover(pl, hist, d.get("id"), d.get("pos"))
         return dict(ok=r["ok"], mensaje=r.get("mensaje"), recalcular=False)
@@ -521,10 +513,8 @@ def procesar_evento(pl, hist, ev: dict, objs: list[dict], libre: bool = False) -
         r = reconectar(pl, hist, d.get("id"), d.get("con"), objs, d.get("pos"))
         return dict(ok=r["ok"], mensaje=r.get("mensaje"), recalcular=False)
     if e == "generar":
-        r = generar_automaticamente(pl, hist, objs)
-        return dict(ok=r["ok"], mensaje=r["mensaje"], recalcular=False)
+        return resultado_evento(generar_automaticamente(pl, hist, objs))
     if e == "quitar":
-        r = quitar_todo(pl, hist)
-        return dict(ok=r["ok"], mensaje=r["mensaje"], recalcular=False)
+        return resultado_evento(quitar_todo(pl, hist))
     return EV.procesar_evento(pl, hist, ev, {}) if e in ("mover", "deshacer", "rehacer") else \
         dict(ok=False, mensaje=f"Evento desconocido en Equipos auxiliares: {e}.", recalcular=False)

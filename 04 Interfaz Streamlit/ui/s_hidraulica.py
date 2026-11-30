@@ -1,13 +1,15 @@
-"""Red hidráulica de la planta (PAT 133, mejora 8): pérdida de carga y potencia de bombeo de cada línea de líquido."""
+# Título: Red hidráulica de la planta
+"""Red hidráulica de la planta: pérdida de carga y potencia de bombeo de cada línea de líquido."""
 from __future__ import annotations
 import streamlit as st
 from pat_sim.motor import hidraulica as H
 from . import comun as C
-from . import ayudas_tablas as AT   # PAT 134: «?» de cada tabla
+from . import ayudas_tablas as AT
 
 
 def mostrar(pl):
-    AT.tabla("k_hidraulica", "Bombeo de las líneas de líquido", 4)   # PAT 134: «?» de la sección y de su tabla
+    """Muestra el bombeo de las líneas de líquido: velocidades de diseño, largo, altura y rendimiento ajustables, y tabla de cada línea con su bomba."""
+    AT.tabla("k_hidraulica", "Bombeo de las líneas de líquido", 4)
     if not pl.resuelta:
         st.warning("Resuelva la planta para estimar la red hidráulica.")
         return

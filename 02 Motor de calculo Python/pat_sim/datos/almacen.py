@@ -1,4 +1,5 @@
-"""Almacenamiento común de proyectos, versiones y corridas (PAT 133, mejora 15).
+# Título: Almacenamiento común de proyectos, versiones y corridas
+"""Almacenamiento común de proyectos, versiones y corridas.
 
 Interfaz Almacen con dos implementaciones:
 - AlmacenSQLite: la base actual (envuelve BaseDatos de datos/bd.py, sin cambiar su esquema);
@@ -30,6 +31,7 @@ class ConflictoVersion(Exception):
     """Otro usuario guardó una versión del proyecto después de que usted la cargó."""
 
     def __init__(self, proyecto_id, esperada, actual):
+        """Guarda el proyecto, la versión esperada y la versión actual, y arma el mensaje del conflicto de versión."""
         super().__init__(f"El proyecto {proyecto_id} ya va en la versión {actual} (usted trabajaba sobre la {esperada}). "
                          "Cargue la última versión y vuelva a aplicar sus cambios.")
         self.proyecto_id, self.esperada, self.actual = proyecto_id, esperada, actual
@@ -43,45 +45,84 @@ class Almacen:
     """Operaciones comunes. Los id son enteros en SQLite y texto en SharePoint; la interfaz no depende de eso."""
     nombre = "base"
 
-    def listar_proyectos(self) -> list[dict]: raise NotImplementedError
-    def obtener_proyecto(self, ref) -> dict | None: raise NotImplementedError
-    def crear_proyecto(self, nombre: str, rubro: str = "general", descripcion: str = ""): raise NotImplementedError
-    def ultima_version_numero(self, proyecto_id) -> int: raise NotImplementedError
-    def guardar_version(self, proyecto_id, planta, nota: str = "", esperada: int | None = None) -> dict: raise NotImplementedError
-    def listar_versiones(self, proyecto_id) -> list[dict]: raise NotImplementedError
-    def dict_version(self, version_id) -> dict: raise NotImplementedError
-    def guardar_corrida(self, version_id, resumen: dict): raise NotImplementedError
-    def listar_corridas(self, version_id=None) -> list[dict]: raise NotImplementedError
+    def listar_proyectos(self) -> list[dict]:
+        """Lista los proyectos del almacén. Debe implementarla cada almacén concreto."""
+        raise NotImplementedError
+    def obtener_proyecto(self, ref) -> dict | None:
+        """Proyecto por referencia (id o nombre); devuelve None si no existe. Debe implementarla cada almacén
+        concreto."""
+        raise NotImplementedError
+    def crear_proyecto(self, nombre: str, rubro: str = "general", descripcion: str = ""):
+        """Crea un proyecto con nombre, rubro y descripción y devuelve su id. Debe implementarla cada almacén
+        concreto."""
+        raise NotImplementedError
+    def ultima_version_numero(self, proyecto_id) -> int:
+        """Número de la última versión guardada del proyecto. Debe implementarla cada almacén concreto."""
+        raise NotImplementedError
+    def guardar_version(self, proyecto_id, planta, nota: str = "", esperada: int | None = None) -> dict:
+        """Guarda una nueva versión de la planta en el proyecto; con esperada detecta conflictos de versión. Devuelve
+        su id y número. Debe implementarla cada almacén concreto."""
+        raise NotImplementedError
+    def listar_versiones(self, proyecto_id) -> list[dict]:
+        """Lista las versiones del proyecto. Debe implementarla cada almacén concreto."""
+        raise NotImplementedError
+    def dict_version(self, version_id) -> dict:
+        """Diccionario de la planta de una versión. Debe implementarla cada almacén concreto."""
+        raise NotImplementedError
+    def guardar_corrida(self, version_id, resumen: dict):
+        """Guarda el resumen de una corrida asociada a la versión. Debe implementarla cada almacén concreto."""
+        raise NotImplementedError
+    def listar_corridas(self, version_id=None) -> list[dict]:
+        """Lista las corridas guardadas, opcionalmente solo las de una versión. Debe implementarla cada almacén
+        concreto."""
+        raise NotImplementedError
 
     def cargar_version(self, version_id, resolver: bool = True):
+        """Carga la versión como Planta; si resolver es True, la resuelve antes de devolverla."""
         from ..catalogos.registro import planta_desde_dict
         pl = planta_desde_dict(self.dict_version(version_id))
         return pl.resolver() if resolver else pl
 
 
-# ----------------------------------------------------------------------------------------------- SQLite
 class AlmacenSQLite(Almacen):
     nombre = "sqlite"
 
     def __init__(self, bd: BaseDatos | None = None, ruta=None):
+        """Usa la base de datos dada o abre una en la ruta indicada."""
         self.bd = bd if bd is not None else BaseDatos(ruta)
 
-    def listar_proyectos(self): return self.bd.listar_proyectos()
-    def obtener_proyecto(self, ref): return self.bd.obtener_proyecto(ref)
-    def crear_proyecto(self, nombre, rubro="general", descripcion=""): return self.bd.crear_proyecto(nombre, rubro, descripcion)
-    def listar_versiones(self, proyecto_id): return self.bd.listar_versiones(proyecto_id)
-    def dict_version(self, version_id): return self.bd.dict_version(version_id)
-    def guardar_corrida(self, version_id, resumen): return self.bd.guardar_corrida(version_id, resumen)
-    def listar_corridas(self, version_id=None): return self.bd.listar_corridas(version_id)
+    def listar_proyectos(self):
+        """Lista los proyectos de la base de datos SQLite."""
+        return self.bd.listar_proyectos()
+    def obtener_proyecto(self, ref):
+        """Proyecto por referencia desde la base de datos; devuelve None si no existe."""
+        return self.bd.obtener_proyecto(ref)
+    def crear_proyecto(self, nombre, rubro="general", descripcion=""):
+        """Crea el proyecto en la base de datos y devuelve su id."""
+        return self.bd.crear_proyecto(nombre, rubro, descripcion)
+    def listar_versiones(self, proyecto_id):
+        """Lista las versiones del proyecto desde la base de datos."""
+        return self.bd.listar_versiones(proyecto_id)
+    def dict_version(self, version_id):
+        """Diccionario de la planta de la versión desde la base de datos."""
+        return self.bd.dict_version(version_id)
+    def guardar_corrida(self, version_id, resumen):
+        """Guarda el resumen de una corrida de la versión en la base de datos."""
+        return self.bd.guardar_corrida(version_id, resumen)
+    def listar_corridas(self, version_id=None):
+        """Lista las corridas de la base de datos, opcionalmente solo las de una versión."""
+        return self.bd.listar_corridas(version_id)
 
     def ultima_version_numero(self, proyecto_id) -> int:
+        """Número de la última versión del proyecto; 0 si no tiene versiones."""
         v = self.bd.listar_versiones(proyecto_id)
         return int(v[0]["numero"]) if v else 0
 
     def guardar_version(self, proyecto_id, planta, nota="", esperada=None):
+        """Guarda una versión de la planta; con esperada verifica en la misma transacción que no haya otra más
+        reciente y lanza ConflictoVersion si la hay. Devuelve su id y número."""
         if esperada is None:
             return self.bd.guardar_version(proyecto_id, planta, nota)
-        # bloqueo optimista: la restricción UNIQUE (proyecto_id, numero) impide que dos usuarios escriban la misma versión
         texto = a_json(planta_a_dict(planta)); ahora = datetime.now().isoformat(timespec="seconds")
         with self.bd._con() as con:
             if con.execute("SELECT 1 FROM proyectos WHERE id = ?", (proyecto_id,)).fetchone() is None:
@@ -98,14 +139,16 @@ class AlmacenSQLite(Almacen):
             return dict(id=int(cur.lastrowid), numero=int(esperada) + 1)
 
 
-# ----------------------------------------------------------------------------------------------- HTTP
 class ClienteHTTP:
     """Cliente mínimo con urllib (biblioteca estándar). solicitar devuelve (estado, encabezados, cuerpo como dict o None)."""
 
     def __init__(self, tiempo: float = 30.0):
+        """Fija el tiempo máximo de espera, en segundos, de las solicitudes."""
         self.tiempo = tiempo
 
     def solicitar(self, metodo: str, url: str, encabezados: dict, cuerpo: dict | None = None):
+        """Hace una solicitud HTTP con cuerpo JSON opcional. Devuelve el estado, los encabezados y el cuerpo
+        decodificado; en errores HTTP devuelve el código y el mensaje."""
         datos = json.dumps(cuerpo).encode("utf-8") if cuerpo is not None else None
         req = urllib.request.Request(url, data=datos, method=metodo, headers=encabezados)
         try:
@@ -127,11 +170,11 @@ def leer_config(ruta: str | os.PathLike | None = None) -> dict:
     ruta = Path(ruta or os.environ.get("PAT_SP_CONFIG") or CONFIG_SHAREPOINT)
     if ruta.exists():
         d = json.loads(ruta.read_text(encoding="utf-8"))
-        cfg.update({k: v for k, v in d.items() if not k.startswith("_")})
+        cfg.update({k: v for k, v in d.items() if not k.startswith("_") and k != "token"})   # el token solo viene de PAT_SP_TOKEN
     cfg["listas"] = dict(cfg.get("listas") or {})
     env = os.environ
     cfg["graph"] = env.get("PAT_SP_GRAPH", cfg["graph"]); cfg["sitio"] = env.get("PAT_SP_SITIO", cfg["sitio"])
-    cfg["token"] = env.get("PAT_SP_TOKEN", cfg.get("token") or "")
+    cfg["token"] = env.get("PAT_SP_TOKEN", "")
     for k in ("proyectos", "versiones", "corridas"):
         if env.get(f"PAT_SP_LISTA_{k.upper()}"):
             cfg["listas"][k] = env[f"PAT_SP_LISTA_{k.upper()}"]
@@ -139,6 +182,7 @@ def leer_config(ruta: str | os.PathLike | None = None) -> dict:
 
 
 def _ahora():
+    """Fecha y hora actuales en formato ISO, con precisión de segundos."""
     return datetime.now().isoformat(timespec="seconds")
 
 
@@ -150,6 +194,8 @@ class AlmacenSharePoint(Almacen):
     nombre = "sharepoint"
 
     def __init__(self, config: dict | None = None, cliente=None):
+        """Lee la configuración de SharePoint y crea el cliente HTTP; lanza ErrorAlmacen si falta el sitio, el token o
+        alguna lista."""
         self.cfg = config if config is not None else leer_config()
         faltan = [k for k in ("sitio", "token") if not self.cfg.get(k) or "<" in str(self.cfg.get(k))]
         faltan += [f"lista {k}" for k in ("proyectos", "versiones", "corridas") if not self.cfg["listas"].get(k) or "<" in self.cfg["listas"][k]]
@@ -157,13 +203,15 @@ class AlmacenSharePoint(Almacen):
             raise ErrorAlmacen("Falta configurar SharePoint: " + ", ".join(faltan) + " (variables PAT_SP_* o config_sharepoint.json)")
         self.http = cliente or ClienteHTTP()
 
-    # --- bajo nivel
     def _url(self, lista: str, *partes, **consulta) -> str:
+        """URL de los elementos de una lista de SharePoint, con partes de ruta y parámetros de consulta opcionales."""
         base = f"{self.cfg['graph'].rstrip('/')}/sites/{self.cfg['sitio']}/lists/{self.cfg['listas'][lista]}/items"
         u = "/".join([base] + [urllib.parse.quote(str(p)) for p in partes])
         return u + ("?" + urllib.parse.urlencode(consulta) if consulta else "")
 
     def _pedir(self, metodo, url, cuerpo=None, etag=None, aceptar=(200, 201, 204)):
+        """Hace una solicitud a SharePoint con el token y, si se da, la etiqueta If-Match. Devuelve el estado y el
+        cuerpo; lanza ErrorAlmacen si el estado no está aceptado, salvo 412."""
         enc = {"Authorization": f"Bearer {self.cfg['token']}", "Accept": "application/json", "Content-Type": "application/json",
                "Prefer": "HonorNonIndexedQueriesWarningMayFailRandomly"}
         if etag:
@@ -177,22 +225,27 @@ class AlmacenSharePoint(Almacen):
         return estado, c
 
     def _items(self, lista, filtro: str | None = None) -> list[dict]:
+        """Elementos de la lista con sus campos, filtrados opcionalmente y siguiendo la paginación. Devuelve una lista
+        de diccionarios."""
         q = {"expand": "fields"}
         if filtro:
             q["$filter"] = filtro
         url = self._url(lista, **q); out = []
-        while url:                                   # paginación de Graph con @odata.nextLink
+        while url:
             _e, c = self._pedir("GET", url)
             out += (c or {}).get("value", [])
             url = (c or {}).get("@odata.nextLink")
         return out
 
     def _item(self, lista, item_id) -> dict | None:
+        """Elemento de la lista por id; devuelve None si no existe."""
         estado, c = self._pedir("GET", self._url(lista, item_id, expand="fields"), aceptar=(200, 404))
         return None if estado == 404 else c
 
     @staticmethod
     def _proyecto(it, n_versiones=None) -> dict:
+        """Convierte un elemento de la lista de proyectos en el diccionario del proyecto, con su etiqueta y la
+        cantidad de versiones."""
         f = it.get("fields", {})
         d = dict(id=str(it["id"]), nombre=f.get("Title", ""), rubro=f.get("Rubro", "general"), descripcion=f.get("Descripcion", ""),
                  creado=f.get("Creado", ""), modificado=f.get("Modificado", ""), ultima_version=int(f.get("UltimaVersion") or 0),
@@ -200,11 +253,12 @@ class AlmacenSharePoint(Almacen):
         d["n_versiones"] = d["ultima_version"] if n_versiones is None else n_versiones
         return d
 
-    # --- proyectos
     def listar_proyectos(self):
+        """Lista los proyectos de SharePoint, del modificado más recientemente al más antiguo."""
         return sorted((self._proyecto(it) for it in self._items("proyectos")), key=lambda p: p["modificado"], reverse=True)
 
     def obtener_proyecto(self, ref):
+        """Proyecto por id o por nombre exacto; devuelve None si no existe."""
         if isinstance(ref, str) and not ref.isdigit():
             nombre = ref.replace("'", "''")
             v = self._items("proyectos", f"fields/Title eq '{nombre}'")
@@ -213,6 +267,7 @@ class AlmacenSharePoint(Almacen):
         return self._proyecto(it) if it else None
 
     def crear_proyecto(self, nombre, rubro="general", descripcion=""):
+        """Crea el proyecto en SharePoint y devuelve su id; lanza ValueError si el nombre falta o ya existe."""
         nombre = nombre.strip()
         if not nombre:
             raise ValueError("El proyecto necesita un nombre")
@@ -224,12 +279,12 @@ class AlmacenSharePoint(Almacen):
         return str(c["id"])
 
     def ultima_version_numero(self, proyecto_id) -> int:
+        """Número de la última versión del proyecto; lanza ValueError si no existe."""
         p = self.obtener_proyecto(str(proyecto_id))
         if p is None:
             raise ValueError(f"No existe el proyecto {proyecto_id}")
         return p["ultima_version"]
 
-    # --- versiones
     def guardar_version(self, proyecto_id, planta, nota="", esperada=None):
         """Reserva el número con If-Match sobre el proyecto (bloqueo optimista) y después crea la versión."""
         it = self._item("proyectos", proyecto_id)
@@ -242,7 +297,7 @@ class AlmacenSharePoint(Almacen):
         numero = actual + 1; a = _ahora()
         estado, _c = self._pedir("PATCH", self._url("proyectos", proyecto_id, "fields"),
                                  dict(UltimaVersion=numero, Modificado=a, Rubro=getattr(planta, "rubro", p["rubro"])), etag=p["etag"])
-        if estado == 412:                            # otro usuario cambió el proyecto entre la lectura y la escritura
+        if estado == 412:
             otro = self.obtener_proyecto(str(proyecto_id))
             raise ConflictoVersion(proyecto_id, actual if esperada is None else esperada, otro["ultima_version"] if otro else None)
         _e, c = self._pedir("POST", self._url("versiones"), {"fields": dict(
@@ -251,19 +306,21 @@ class AlmacenSharePoint(Almacen):
         return dict(id=str(c["id"]), numero=numero)
 
     def listar_versiones(self, proyecto_id):
+        """Lista las versiones del proyecto, de la más reciente a la más antigua."""
         vs = self._items("versiones", f"fields/ProyectoId eq '{proyecto_id}'")
         out = [dict(id=str(it["id"]), proyecto_id=str(proyecto_id), numero=int(it["fields"].get("Numero") or 0),
                     nota=it["fields"].get("Nota", ""), fecha=it["fields"].get("Fecha", "")) for it in vs]
         return sorted(out, key=lambda v: -v["numero"])
 
     def dict_version(self, version_id):
+        """Diccionario de la planta de la versión; lanza KeyError si no existe."""
         it = self._item("versiones", version_id)
         if it is None:
             raise KeyError(f"No existe la versión {version_id}")
         return json.loads(it["fields"]["PlantaJson"])
 
-    # --- corridas
     def guardar_corrida(self, version_id, resumen):
+        """Guarda el resumen de una corrida de la versión con sus indicadores. Devuelve la id de la corrida."""
         gb = resumen.get("gas_base") or {}; gc = resumen.get("gas_cascada") or {}
         _e, c = self._pedir("POST", self._url("corridas"), {"fields": dict(
             Title=f"Corrida de la versión {version_id}", VersionId=str(version_id), Fecha=_ahora(),
@@ -272,6 +329,7 @@ class AlmacenSharePoint(Almacen):
         return str(c["id"])
 
     def listar_corridas(self, version_id=None):
+        """Lista las corridas, opcionalmente solo las de una versión, de la más reciente a la más antigua."""
         its = self._items("corridas", f"fields/VersionId eq '{version_id}'" if version_id is not None else None)
         out = []
         for it in its:

@@ -1,12 +1,19 @@
+# Título: Símbolos gráficos de equipos según la ISO 10628 (UNE-EN ISO 10628:2001, Tabla C.1, serie básica) y letras código del ...
 """Símbolos gráficos de equipos según la ISO 10628 (UNE-EN ISO 10628:2001, Tabla C.1, serie básica) y letras código del Anexo D.
 
 Cada símbolo se dibuja en SVG dentro de una caja de 60 × 60 (la cuadrícula M de la norma es de 2,5 mm;
 aquí 1 módulo = 5 unidades). Se pueden girar o escalar sin cambiar su significado (Tabla C.1, C.3).
 Fuente: PROCESOS 2 DESCARGA\\norma-iso-10628-para_diagramas_de_procesos.pdf, pp. 23 a 66.
+
+Las constantes de este módulo son el respaldo del programa. Las funciones letras_equipo, letras_valvula, categorias y simbolos entregan
+las mismas estructuras desde los catálogos cat_norma_letra, cat_iso_categoria y cat_simbolo (Supabase o la copia local) cuando están
+leídos y, si no, las constantes; el dibujo y el resto del programa usan las funciones.
 """
 from __future__ import annotations
 
-LETRAS_EQUIPO = {  # Anexo D.2
+from ..datos import catalogos as _CAT, catalogos_adaptadores_etapa1 as _AD
+
+LETRAS_EQUIPO = {
     "A": "Equipo o máquina no clasificado en otro grupo", "B": "Recipiente, depósito, tolva, silo", "C": "Reactor químico",
     "D": "Generador de vapor, generador de gas, horno", "F": "Filtro, tamiz, separador", "G": "Engranaje",
     "H": "Elevador, transportador, medio de transporte", "K": "Columna", "M": "Motor eléctrico", "P": "Bomba",
@@ -15,7 +22,7 @@ LETRAS_EQUIPO = {  # Anexo D.2
     "Z": "Trituradora, amoladora",
 }
 LETRAS_VALVULA = {"B": "Llave de paso", "F": "Filtro en tubería, purgador", "H": "Válvula de control", "K": "Purgador de vapor",
-                  "R": "Válvula de retención", "S": "Válvula o accesorio de seguridad", "V": "Válvula, general"}  # Anexo D.3
+                  "R": "Válvula de retención", "S": "Válvula o accesorio de seguridad", "V": "Válvula, general"}
 CATEGORIAS = {1: "Recipientes y depósitos", 2: "Recipientes y columnas con equipamiento interior", 3: "Calefacción y refrigeración",
               4: "Intercambiadores de calor, generadores de vapor, hornos", 5: "Filtros", 6: "Cribas, tamices", 7: "Separadores",
               8: "Centrifugadoras", 9: "Secadores", 10: "Trituradoras, amoladoras", 11: "Agitadores", 12: "Mezcladores, amasadoras",
@@ -27,7 +34,6 @@ S = 'fill="#fff" stroke="#111" stroke-width="1.6"'
 L = 'fill="none" stroke="#111" stroke-width="1.6"'
 D = 'fill="none" stroke="#111" stroke-width="1.2" stroke-dasharray="4 3"'
 
-# id: (nombre, categoría Tabla C.1, letra Anexo D, dibujo en caja 60x60)
 SIMBOLOS: dict[str, tuple[str, int, str, str]] = {
     "recipiente": ("Recipiente, general", 1, "B", f'<rect x="15" y="3" width="30" height="54" rx="15" {S}/>'),
     "deposito": ("Depósito abierto", 1, "B", f'<path d="M8 15 V52 H52 V15" {L}/><path d="M8 52 H52" {L}/>'),
@@ -80,7 +86,6 @@ SIMBOLOS: dict[str, tuple[str, int, str, str]] = {
     "valvula_control": ("Válvula de control", 23, "H", f'<path d="M10 30 L30 40 L10 50 Z M50 30 L30 40 L50 50 Z" {S}/><path d="M30 40 V20" {L}/><path d="M18 20 A12 10 0 0 1 42 20 Z" {S}/>'),
     "valvula_seguridad": ("Válvula de seguridad", 24, "S", f'<path d="M20 40 L30 30 L40 40 Z M20 20 L30 30 L20 40" {S}/><path d="M30 30 V6 M26 8 L34 12 L26 16 L34 20" {L}/>'),
     "equipo_general": ("Equipo o máquina, general", 20, "A", f'<rect x="6" y="12" width="48" height="36" rx="3" {S}/>'),
-    # PAT 132: símbolos de la serie básica que completan las 24 categorías de la Tabla C.1 (opción «Todos los equipos»)
     "recipiente_presion": ("Recipiente a presión (fondos abombados)", 1, "B", f'<rect x="15" y="3" width="30" height="54" rx="15" {S}/><path d="M15 12 H45 M15 48 H45" {L}/>'),
     "tanque_esferico": ("Recipiente esférico", 1, "B", f'<circle cx="30" cy="28" r="22" {S}/><path d="M16 46 L12 58 M44 46 L48 58" {L}/>'),
     "gasometro": ("Gasómetro", 1, "B", f'<rect x="8" y="22" width="44" height="34" {S}/><path d="M14 22 V10 H46 V22" {L}/>'),
@@ -112,20 +117,47 @@ SIMBOLOS: dict[str, tuple[str, int, str, str]] = {
 }
 
 
+def letras_equipo() -> dict[str, str]:
+    """Letras código de equipos del Anexo D.2 desde cat_norma_letra; sin catálogo, LETRAS_EQUIPO del código."""
+    return _CAT.catalogo("cat_norma_letra", _AD.letras_equipo, lambda: LETRAS_EQUIPO)
+
+
+def letras_valvula() -> dict[str, str]:
+    """Letras código de válvulas del Anexo D.3 desde cat_norma_letra; sin catálogo, LETRAS_VALVULA del código."""
+    return _CAT.catalogo("cat_norma_letra", _AD.letras_valvula, lambda: LETRAS_VALVULA)
+
+
+def categorias() -> dict[int, str]:
+    """Categorías de la Tabla C.1 desde cat_iso_categoria; sin catálogo, CATEGORIAS del código."""
+    return _CAT.catalogo("cat_iso_categoria", _AD.categorias_iso, lambda: CATEGORIAS)
+
+
+def simbolos() -> dict[str, tuple[str, int, str, str]]:
+    """Símbolos ISO 10628 (nombre, categoría, letra, dibujo SVG) desde cat_simbolo; sin catálogo, SIMBOLOS del código."""
+    return _CAT.catalogo("cat_simbolo", _AD.simbolos_iso, lambda: SIMBOLOS)
+
+
+def _simbolo(simbolo: str) -> tuple[str, int, str, str]:
+    """Datos de un símbolo; si no existe en el catálogo usa el de equipo general (del catálogo o, si falta, del código)."""
+    s = simbolos()
+    return s.get(simbolo) or s.get("equipo_general") or SIMBOLOS["equipo_general"]
+
+
 def svg(simbolo: str, x: float = 0, y: float = 0, ancho: float = 60, alto: float | None = None) -> str:
     """Devuelve el símbolo como grupo SVG en (x, y) escalado a ancho × alto."""
     alto = alto or ancho
-    nombre, cat, letra, dib = SIMBOLOS.get(simbolo, SIMBOLOS["equipo_general"])
+    nombre, cat, letra, dib = _simbolo(simbolo)
     return f'<g transform="translate({x},{y}) scale({ancho / 60},{alto / 60})"><title>{nombre} (ISO 10628, categoría {cat}, letra {letra})</title>{dib}</g>'
 
 
 def svg_suelto(simbolo: str, tam: int = 60) -> str:
-    return f'<svg xmlns="http://www.w3.org/2000/svg" width="{tam}" height="{tam}" viewBox="0 0 60 60">{SIMBOLOS.get(simbolo, SIMBOLOS["equipo_general"])[3]}</svg>'
+    """Código SVG de un símbolo suelto de tamaño tam; si no existe usa el símbolo de equipo general."""
+    return f'<svg xmlns="http://www.w3.org/2000/svg" width="{tam}" height="{tam}" viewBox="0 0 60 60">{_simbolo(simbolo)[3]}</svg>'
 
 
 def lamina(cols: int = 6) -> str:
     """Lámina con todos los símbolos, su categoría y su letra código (para revisar y para el informe)."""
-    items = list(SIMBOLOS.items()); w, h = 205, 120; rows = (len(items) + cols - 1) // cols
+    items = list(simbolos().items()); w, h = 205, 120; rows = (len(items) + cols - 1) // cols
     out = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{cols * w}" height="{rows * h + 40}" viewBox="0 0 {cols * w} {rows * h + 40}" font-family="Arial">',
            '<rect width="100%" height="100%" fill="#fff"/>',
            f'<text x="10" y="24" font-size="15" font-weight="bold">Biblioteca de símbolos ISO 10628 (Tabla C.1, serie básica; letras código del Anexo D)</text>']

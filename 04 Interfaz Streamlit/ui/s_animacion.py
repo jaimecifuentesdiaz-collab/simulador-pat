@@ -1,4 +1,5 @@
-"""Animación 2D de la línea simulada (PAT 134, segunda ronda): como la vista del modelo de FlexSim, a partir de un resultado de
+# Título: Animación 2D de la línea simulada
+"""Animación 2D de la línea simulada: como la vista del modelo de FlexSim, a partir de un resultado de
 motor/linea_fluida.simular_linea.
 
 Un solo componente streamlit.components.v1.html con SVG y JavaScript propios, sin bibliotecas externas ni internet: los equipos
@@ -8,7 +9,7 @@ grosor según la tasa, reloj de la simulación, botones reproducir y pausa, velo
 por segundo) y barra de tiempo para saltar. Los datos van como JSON reducido: muestras de tiempo_h, niveles y tasas (como mucho
 MAX_MUESTRAS) y los tramos de estado completos. Los números visibles van en formato chileno (coma decimal).
 
-Uso: from . import s_animacion as AN; AN.mostrar(st.session_state.linea_resultado)."""
+Uso: from. import s_animacion as AN; AN.mostrar(st.session_state.linea_resultado)."""
 from __future__ import annotations
 import json
 import streamlit as st
@@ -16,11 +17,12 @@ import streamlit.components.v1 as components
 from pat_sim.motor import linea_fluida as LF
 from . import comun as C
 
-ALTO = 500                  # alto fijo del componente (px); el ancho se adapta a la columna
-MAX_MUESTRAS = 800          # muestras de niveles y tasas que viajan al navegador
+ALTO = 500
+MAX_MUESTRAS = 800
 
 
 def _r(v, d=4):
+    """Redondea a d decimales un valor convertido a número; None si no se puede convertir."""
     try:
         return round(float(v), d)
     except (TypeError, ValueError):
@@ -279,11 +281,11 @@ def mostrar(resultado):
         st.warning(f"No se pudo armar la animación: {e}")
         return
     html = getattr(components, "html", None)
-    if html is None:            # solo el sustituto de Streamlit del banco de pruebas no trae components.html
+    if html is None:
         st.html(doc)
     else:
         html(doc, height=ALTO, scrolling=False)
-    C.ayuda("Vista 2D como la del modelo de FlexSim: cada caja es un equipo con el color de su estado en el instante; entre ellas, los "   # PAT 134: ayuda «?»
+    C.ayuda("Vista 2D como la del modelo de FlexSim: cada caja es un equipo con el color de su estado en el instante; entre ellas, los "
             "tanques pulmón con su nivel. Velocidad 1× = 1 min de simulación por segundo (60× = 1 h por segundo). Los niveles y las "
             f"tasas son las muestras de la simulación (cada {C.fmt((resultado.get('parametros') or {}).get('muestra_min'), 0)} min) "
             "y los estados, los tramos con su hora exacta.")

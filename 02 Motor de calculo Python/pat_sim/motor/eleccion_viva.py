@@ -1,4 +1,5 @@
-"""Elección en vivo de los equipos reales (PAT 139, punto 6 de los comentarios del profesor Torres del 14-11-2026).
+# Título: Elección en vivo de los equipos reales
+"""Elección en vivo de los equipos reales.
 
 En la Planta real el estudiante elige los equipos de uno en uno: toma un candidato de la lista de su etapa (motor/costo_total.py,
 candidatos_etapa, ordenados por C = C_inv + C_op + C_inef) y lo suelta sobre la etapa en el lienzo. Cada elección queda en la planta
@@ -14,29 +15,12 @@ Este módulo no usa Streamlit: la pantalla (ui/p_seleccion.py) solo le pasa la p
 from __future__ import annotations
 import math
 
+from .formato import numero_finito as _num
 from . import lienzo as LZ, seleccion as SEL
+from .eleccion_base import (CALZA, con_historial, calza, posicion as _posicion, buscar_en_listas, generar_con_historial,
+                            quitar_con_historial, resultado_evento, evento_elegir, aplicado_en_destino)
 
 EVENTOS = ("elegir", "generar", "quitar", "mover", "deshacer", "rehacer")
-
-
-def _num(x):
-    try:
-        x = float(x)
-    except (TypeError, ValueError):
-        return None
-    return x if math.isfinite(x) else None
-
-
-# ---------------------------------------------------------------- pila de cambios
-def con_historial(pl, hist, etiqueta: str, cambio) -> dict:
-    """Ejecuta cambio(pl) y, si la planta cambió, apila el estado anterior con su etiqueta (un solo paso de deshacer).
-    Devuelve {ok, cambio, mensaje, valor} con valor lo que devolvió cambio."""
-    antes = LZ.instantanea(pl)
-    valor = cambio(pl)
-    cambio_ok = LZ.instantanea(pl) != antes
-    if cambio_ok and hist is not None:
-        hist.apilar(antes, etiqueta)
-    return dict(ok=True, cambio=cambio_ok, mensaje=None, valor=valor)
 
 
 def deshacer(pl, hist) -> dict:
@@ -45,6 +29,7 @@ def deshacer(pl, hist) -> dict:
 
 
 def rehacer(pl, hist) -> dict:
+    """Rehace el último cambio deshecho de la planta mediante el evento «rehacer» con historial; devuelve el resultado."""
     return LZ.aplicar_con_historial(pl, dict(evento="rehacer", datos={}), hist)
 
 
@@ -53,8 +38,8 @@ def mover(pl, hist, eid: str, x: float, y: float) -> dict:
     return LZ.aplicar_con_historial(pl, dict(evento="mover", datos=dict(id=eid, x=x, y=y)), hist)
 
 
-# ---------------------------------------------------------------- elección de la planta real
 def _etiqueta(c: dict) -> str:
+    """Texto descriptivo de la acción de elegir el candidato c en su equipo, para el historial."""
     return f"elegir {c.get('etiqueta') or c.get('modelo')} en {c.get('equipo')}"
 
 
@@ -65,26 +50,16 @@ def nombre_etapa(pl, eid: str) -> str:
     return f"etapa {eid} {nom}" if nom and nom != eid else f"etapa {eid}"
 
 
-def _posicion(pos, minimo: float | None = 0.0) -> tuple[float, float] | None:
-    """(x, y) de una posición {x, y} del lienzo, o None si no viene o no es numérica. Con minimo (los equipos), no baja de ese valor; un
-    auxiliar (minimo None) puede quedar a la izquierda o arriba del primer equipo."""
-    if not isinstance(pos, dict):
-        return None
-    x, y = _num(pos.get("x")), _num(pos.get("y"))
-    if x is None or y is None:
-        return None
-    return (x, y) if minimo is None else (max(minimo, x), max(minimo, y))
-
-
 def aplicar_candidato(pl, hist, candidato: dict, pos: dict | None = None) -> dict:
     """Aplica un candidato de costo_total.candidatos_etapa a su etapa (seleccion.aplicar) con un paso de deshacer.
-    PAT 140 g: pos = {x, y} (candidato soltado en un lugar libre del lienzo) deja la etapa en ese lugar, en el mismo paso de deshacer."""
+    pos = {x, y} (candidato soltado en un lugar libre del lienzo) deja la etapa en ese lugar, en el mismo paso de deshacer."""
     if not candidato or candidato.get("equipo") not in getattr(pl, "equipos", {}):
         return dict(ok=False, cambio=False, mensaje="Ese candidato no corresponde a una etapa de la planta.")
     eid = candidato["equipo"]
     xy = _posicion(pos)
 
     def cambio(p):
+        """Cambio con historial de aplicar_candidato: aplica el candidato elegido al equipo eid de la planta p y, si hay posición xy, mueve el equipo a ella; devuelve el resultado de aplicar."""
         v = SEL.aplicar(p, {eid: candidato})
         if v and xy is not None:
             LZ.aplicar_evento(p, dict(evento="mover", datos=dict(id=eid, x=xy[0], y=xy[1])))
@@ -99,32 +74,12 @@ def aplicar_candidato(pl, hist, candidato: dict, pos: dict | None = None) -> dic
     return r
 
 
-CALZA = 0.20       # PAT 140 g: un candidato se puede aplicar a otra etapa del mismo tipo si su capacidad difiere en ±20 % o menos
-
-
-def calza(capacidad_total, requerida, unidad: str = "", tol: float = CALZA) -> tuple[bool, str]:
-    """¿La capacidad de las k unidades en operación calza con lo que pide el destino (±tol)? Devuelve (calza, motivo en palabras)."""
-    cap, req = _num(capacidad_total), _num(requerida)
-    if cap is None or req is None or req <= 0 or cap <= 0:
-        return False, "no se conoce la capacidad que necesita"
-    r = cap / req
-    if abs(r - 1.0) <= tol + 1e-9:
-        return True, ""
-    f = lambda v: f"{v:,.{0 if (v >= 100 or abs(v - round(v)) < 1e-9) else 1}f}".replace(",", "X").replace(".", ",").replace("X", ".")
-    u = f" {unidad}" if unidad else ""
-    if r < 1:
-        return False, (f"entrega {f(cap)}{u} y necesita {f(req)}{u}: le falta un {f(100 * (1 - r))} % (se acepta hasta "
-                       f"{f(100 * tol)} % de diferencia)")
-    return False, (f"entrega {f(cap)}{u} y necesita {f(req)}{u}: queda un {f(100 * (r - 1))} % sobredimensionado (se acepta hasta "
-                   f"{f(100 * tol)} % de diferencia)")
-
-
 def adaptar_candidato(pl, candidato: dict, destino: str, candidatos: dict | None = None, economia: dict | None = None,
                       forzar: bool = False) -> tuple[dict | None, str]:
-    """PAT 140 g: el mismo equipo (modelo, n y k) de un candidato, evaluado para otra etapa del mismo tipo (soltado sobre ella en el
+    """El mismo equipo (modelo, n y k) de un candidato, evaluado para otra etapa del mismo tipo (soltado sobre ella en el
     lienzo). Calza si la capacidad de las k unidades queda a ±20 % de lo que pide la etapa. Usa el candidato de la lista de la etapa si
     ya está (mismo modelo, n y k) y, si no, lo evalúa con seleccion.evaluar. Devuelve (candidato o None, motivo en palabras).
-    PAT 143 (conexión libre): con forzar=True se aplica aunque no calce; devuelve (candidato, motivo de por qué no calza) y el
+    con forzar=True se aplica aunque no calce; devuelve (candidato, motivo de por qué no calza) y el
     validador (motor/validador.py) marca la etapa si la capacidad no alcanza."""
     reqs = {r["equipo"]: r for r in SEL.requerimientos(pl)} if getattr(pl, "equipos", None) else {}
     ro, rd = reqs.get(candidato.get("equipo")), reqs.get(destino)
@@ -151,7 +106,7 @@ def adaptar_candidato(pl, candidato: dict, destino: str, candidatos: dict | None
         precio = dict(precio_usd=float(candidato.get("precio_usd") or candidato.get("precio_unitario_usd")),
                       fuente=candidato.get("fuente_precio") or candidato.get("fuente") or "", anio=candidato.get("anio_precio"))
         a = SEL.evaluar(rd, fila, n, k, P, precio, SEL.referencia_potencia(pl, destino))
-    except Exception as e:                       # sin datos para evaluarlo: se avisa, no se aplica
+    except Exception as e:
         return None, f"no se pudo evaluar el equipo en esa etapa ({type(e).__name__})"
     return dict(a, id=f"{destino}|{a['modelo']}|{n}", fabricante=candidato.get("fabricante") or "", capacidad=a["capacidad_modelo"],
                 precio_usd=a["precio_unitario_usd"], origen=candidato.get("origen") or "", eta_operacion=a["eta"], url=candidato.get("url") or "",
@@ -162,28 +117,21 @@ def generar_automaticamente(pl, hist, candidatos: dict) -> dict:
     """«Generar automáticamente»: en cada etapa aplica la opción de menor C (la primera de su lista, como mejor_opcion), todo en
     un solo paso de deshacer. candidatos: {equipo: lista ordenada por C}. Etapas sin candidatos quedan como estaban."""
     mejores = {e: cs[0] for e, cs in (candidatos or {}).items() if cs}
-    if not mejores:
-        return dict(ok=False, cambio=False, n=0, mensaje="No hay candidatos que aplicar: la planta está vacía o sin etapas resueltas.")
-    r = con_historial(pl, hist, "generar automáticamente (criterio: menor C en cada etapa)", lambda p: SEL.aplicar(p, mejores))
-    r["n"] = int(r["valor"] or 0)
-    r["mensaje"] = (f"Generado: la opción de menor C en {r['n']} etapas." if r["cambio"]
-                    else "Cada etapa ya tenía la opción de menor C.")
-    return r
+    return generar_con_historial(
+        pl, hist, mejores, "generar automáticamente (criterio: menor C en cada etapa)", lambda p: SEL.aplicar(p, mejores),
+        dict(vacio="No hay candidatos que aplicar: la planta está vacía o sin etapas resueltas.",
+             ok="Generado: la opción de menor C en {n} etapas.", igual="Cada etapa ya tenía la opción de menor C."))
 
 
 def quitar_todo(pl, hist) -> dict:
     """Quita todas las elecciones (seleccion.quitar) con un paso de deshacer."""
-    r = con_historial(pl, hist, "quitar los equipos elegidos", lambda p: SEL.quitar(p))
-    r["mensaje"] = "Elecciones quitadas: la planta vuelve a los equipos teóricos." if r["cambio"] else "No había equipos elegidos."
-    return r
+    return quitar_con_historial(pl, hist, "quitar los equipos elegidos", lambda p: SEL.quitar(p),
+                                dict(ok="Elecciones quitadas: la planta vuelve a los equipos teóricos.", igual="No había equipos elegidos."))
 
 
 def buscar_candidato(candidatos: dict, cid: str) -> dict | None:
-    for cs in (candidatos or {}).values():
-        for c in cs or []:
-            if c.get("id") == cid:
-                return c
-    return None
+    """Candidato con identificador cid entre los candidatos de todos los equipos; None si no existe."""
+    return buscar_en_listas((candidatos or {}).values(), cid)
 
 
 def elegido(cands: list[dict], actual: dict | None) -> dict | None:
@@ -225,37 +173,38 @@ def estado_planta_real(pl, candidatos: dict, plan: float | None = None) -> dict:
                 **tot)
 
 
+def _elegir_en_destino(pl, hist, c: dict, dest: str, candidatos: dict, economia, libre: bool) -> dict:
+    """Aplica el candidato c a otra etapa (dest) del mismo tipo si su capacidad calza (o siempre, con libre) y arma el resultado del evento."""
+    c2, motivo = adaptar_candidato(pl, c, dest, candidatos, economia, forzar=libre)
+    if c2 is None:
+        return dict(ok=False, mensaje=f"No se aplicó {c.get('etiqueta') or c.get('modelo')} a la {nombre_etapa(pl, dest)}: {motivo}.",
+                    recalcular=False)
+    return aplicado_en_destino(aplicar_candidato(pl, hist, c2), motivo, dest, "la carga")
+
+
+def _elegir_directo(pl, hist, c: dict, pos) -> dict:
+    """Aplica el candidato c a su propia etapa (en el lugar libre pos, si viene) y arma el resultado del evento."""
+    r = aplicar_candidato(pl, hist, c, pos)
+    return dict(ok=r["ok"], mensaje=r["mensaje"], recalcular=False, id=c.get("equipo"))
+
+
 def procesar_evento(pl, hist, ev: dict, candidatos: dict, economia: dict | None = None, libre: bool = False) -> dict:
     """Evento del lienzo de la Planta real: «elegir» {objetivo, candidato, destino?, pos?}, «generar», «quitar», «mover» {id, x, y},
     «deshacer» y «rehacer». Devuelve {ok, mensaje, recalcular} (recalcular: hay que resolver la planta otra vez).
-    PAT 140 g: con «pos» (soltado en un lugar libre) la etapa queda en ese lugar; con «destino» (soltado sobre otra etapa del mismo
-    tipo) el mismo equipo se aplica a esa etapa si su capacidad calza (±20 %). PAT 143: con libre=True (conexión libre) se aplica
+    con «pos» (soltado en un lugar libre) la etapa queda en ese lugar; con «destino» (soltado sobre otra etapa del mismo
+    tipo) el mismo equipo se aplica a esa etapa si su capacidad calza (±20 %). con libre=True (conexión libre) se aplica
     aunque no calce, con un aviso, y el validador marca la etapa si su capacidad no alcanza."""
     e = ev.get("evento"); d = ev.get("datos") or {}
     if e == "elegir":
-        c = buscar_candidato(candidatos, d.get("candidato"))
-        if c is None:
-            return dict(ok=False, mensaje="El candidato ya no está en la lista: vuelva a elegirlo.", recalcular=False)
-        if d.get("objetivo") and d["objetivo"] != c.get("equipo"):
-            return dict(ok=False, mensaje=f"Ese candidato es para la {nombre_etapa(pl, c.get('equipo'))}: suéltelo en un lugar libre del lienzo "
-                                          "o sobre esa etapa.", recalcular=False)
-        dest = d.get("destino")
-        if dest and dest != c.get("equipo"):                 # PAT 140 g: soltado sobre otra etapa del mismo tipo
-            c2, motivo = adaptar_candidato(pl, c, dest, candidatos, economia, forzar=libre)
-            if c2 is None:
-                return dict(ok=False, mensaje=f"No se aplicó {c.get('etiqueta') or c.get('modelo')} a la {nombre_etapa(pl, dest)}: {motivo}.",
-                            recalcular=False)
-            r = aplicar_candidato(pl, hist, c2)
-            msg = r["mensaje"] + (f" No calza: {motivo}; la advertencia lo marca si no alcanza la carga." if motivo and r["ok"] else "")
-            return dict(ok=r["ok"], mensaje=msg, recalcular=False, id=dest)
-        r = aplicar_candidato(pl, hist, c, d.get("pos"))
-        return dict(ok=r["ok"], mensaje=r["mensaje"], recalcular=False, id=c.get("equipo"))
+        return evento_elegir(d, buscar_candidato(candidatos, d.get("candidato")), "equipo",
+                             lambda c: f"Ese candidato es para la {nombre_etapa(pl, c.get('equipo'))}: suéltelo en un lugar libre del lienzo "
+                                       "o sobre esa etapa.",
+                             lambda c, dest: _elegir_en_destino(pl, hist, c, dest, candidatos, economia, libre),
+                             lambda c: _elegir_directo(pl, hist, c, d.get("pos")))
     if e == "generar":
-        r = generar_automaticamente(pl, hist, candidatos)
-        return dict(ok=r["ok"], mensaje=r["mensaje"], recalcular=False)
+        return resultado_evento(generar_automaticamente(pl, hist, candidatos))
     if e == "quitar":
-        r = quitar_todo(pl, hist)
-        return dict(ok=r["ok"], mensaje=r["mensaje"], recalcular=False)
+        return resultado_evento(quitar_todo(pl, hist))
     if e == "mover":
         return mover(pl, hist, d.get("id"), d.get("x"), d.get("y"))
     if e in ("deshacer", "rehacer"):

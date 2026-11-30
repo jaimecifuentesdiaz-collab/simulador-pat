@@ -1,4 +1,5 @@
-"""Equipos auxiliares de la planta (PAT 136, tarea T23; punto 10c de los comentarios del profesor Torres del 13-11-2026).
+# Título: Equipos auxiliares de la planta
+"""Equipos auxiliares de la planta.
 
 Tercera pantalla de construcción, después de la planta ficticia (Diseño) y la planta real (selección de equipos comerciales):
 lo que no es una operación unitaria pero hace falta para que la planta funcione.
@@ -15,12 +16,13 @@ lo que no es una operación unitaria pero hace falta para que la planta funcione
 - Servicios: vapor, calor, agua, aire y electricidad con su demanda y su costo, tomado del costeo (caldera o generador, cable) y de
   las tarifas de Economía (electricidad).
 
-Todo se calcula con costeo.costear() y hidraulica.red_hidraulica(): este módulo no agrega correlaciones de costo propias salvo la del
+Todo se calcula con costeo.costear y hidraulica.red_hidraulica: este módulo no agrega correlaciones de costo propias salvo la del
 estanque, declarada Supuesto. Con la planta vacía o sin resolver devuelve listas vacías y un aviso, nunca falla.
 """
 from __future__ import annotations
 import math
 
+from .formato import numero_finito as _num
 from . import costeo as CO, costos, hidraulica as HID, linea_fluida as LF, seleccion as SEL
 from .operacion import Supuesto
 
@@ -46,25 +48,18 @@ SUPUESTOS = {s.clave: s for s in [
              "Una de aislación en la succión y otra en la descarga de cada bomba, más una de retención; " + _SD),
 ]}
 ANIO_REF_ESTANQUE = 2023
-AG_RHO = 1000.0     # kg/m³; el mismo valor de motor/agua.py (RHO_AGUA_CAPTADA)
+AG_RHO = 1000.0
 METODOS_PULMON = ("residencia", "falla", "mayor")
 NOMBRE_METODO = dict(residencia="Tiempo de residencia", falla="Pulmón por falla", mayor="El mayor de los dos")
 
 
 def _aviso_vacio(pl) -> str | None:
+    """Mensaje de aviso si la planta está vacía o no está resuelta; devuelve None cuando se pueden dimensionar los auxiliares."""
     if not getattr(pl, "equipos", None):
         return "La planta está vacía: agregue equipos en Diseño para dimensionar sus equipos auxiliares."
     if not getattr(pl, "resuelta", False):
         return "La planta no está resuelta: resuélvala en Diseño para dimensionar sus equipos auxiliares."
     return None
-
-
-def _num(x):
-    try:
-        x = float(x)
-    except (TypeError, ValueError):
-        return None
-    return x if math.isfinite(x) else None
 
 
 def _filas_costeo(pl, longitudes, cables_m, res, kw) -> list[dict]:
@@ -78,17 +73,18 @@ def _filas_costeo(pl, longitudes, cables_m, res, kw) -> list[dict]:
 
 
 def _por_clave(filas, *claves) -> list[dict]:
+    """Filas de la lista cuya clave coincide con alguna de las claves dadas."""
     return [f for f in filas if f.get("clave") in claves]
 
 
 def _costo(f: dict | None) -> dict:
+    """Campos de costo (USD, CLP, fuente y origen) de una fila del costeo; sin fila devuelve costos None y la fuente «Sin referencia en costeo.py»."""
     if not f:
         return dict(costo_usd=None, costo_clp=None, fuente_costo="Sin referencia en costeo.py", origen_costo="")
     return dict(costo_usd=f["costo_usd"], costo_clp=f["costo_clp"], fuente_costo=f"{f.get('fuente', '')} ({f.get('categoria', '')})",
                 origen_costo=f.get("origen", ""))
 
 
-# ---------------------------------------------------------------- bombas
 def bombas(pl, filas_costeo: list[dict] | None = None) -> dict:
     """Bombas de las líneas de líquido: id, línea, caudal, altura, diámetro, velocidad, potencia y costo del costeo."""
     out = dict(filas=[], total_kw=0.0, energia_mwh=None, horas=None, avisos=[])
@@ -125,7 +121,6 @@ def bombas(pl, filas_costeo: list[dict] | None = None) -> dict:
     return out
 
 
-# ---------------------------------------------------------------- válvulas
 def valvulas(pl, filas_costeo: list[dict] | None = None, n_bombas: int | None = None) -> dict:
     """Válvulas de control de los lazos (Cv) y cantidad de válvulas de bloqueo y retención de las bombas."""
     out = dict(control=[], n_bloqueo=0, n_retencion=0, avisos=[])
@@ -137,11 +132,10 @@ def valvulas(pl, filas_costeo: list[dict] | None = None, n_bombas: int | None = 
     nb = int(n_bombas if n_bombas is not None else len(bombas(pl)["filas"]))
     out["n_bloqueo"] = int(round(nb * SUPUESTOS["bloqueo_por_bomba"].valor)); out["n_retencion"] = nb
     if not out["control"]:
-        out["avisos"].append("La planta no tiene lazos de control con válvula como elemento final (se agregan en Lazos de control).")   # PAT 142
+        out["avisos"].append("La planta no tiene lazos de control con válvula como elemento final (se agregan en Lazos de control).")
     return out
 
 
-# ---------------------------------------------------------------- cañerías
 def canerias(pl, longitudes: dict | None = None, filas_costeo: list[dict] | None = None) -> dict:
     """Cañerías por línea (diámetro nominal y largo del layout o Supuesto) y por diámetro nominal con su costo del costeo."""
     out = dict(lineas=[], por_dn=[], total_m=0.0, avisos=[])
@@ -168,7 +162,6 @@ def canerias(pl, longitudes: dict | None = None, filas_costeo: list[dict] | None
     return out
 
 
-# ---------------------------------------------------------------- estanques pulmón
 def precio_estanque(volumen_m3: float, cepci_hoy: float = CO.CEPCI_HOY) -> dict:
     """Costo de un estanque (Supuesto): precio de referencia a 10 m³ escalado con Williams y actualizado con el CEPCI de 2023."""
     S0 = SUPUESTOS["volumen_ref"].valor; C0 = SUPUESTOS["precio_estanque"].valor
@@ -193,14 +186,16 @@ def dimensionar_estanque(masa_t: float, rho_kg_m3: float, llenado: float | None 
 
 
 def _mttr_h(eq) -> tuple[float, str]:
+    """Tiempo medio de reparación (MTTR) del equipo en horas y su fuente: la selección de equipos aplicada o el supuesto por categoría de motor/linea_fluida.py."""
     eqv = SEL.fallas_equivalentes(eq)
     if eqv is not None:
         return float(eqv[1]), "Selección de equipos aplicada"
     cat = LF.categoria(eq.tipo)
-    return float(LF.FALLAS_TIPO[cat][1]), f"Supuesto PAT 134 de motor/linea_fluida.py ({cat})"
+    return float(LF.FALLAS_TIPO[cat][1]), f"Supuestoe motor/linea_fluida.py ({cat})"
 
 
 def _densidad(pl, a: str, b: str) -> tuple[float, str]:
+    """Densidad del fluido entre los equipos a y b y su fuente: la de la corriente líquida de la conexión si tiene propiedades; si no, el supuesto de densidad de sólido."""
     for c in pl.conexiones:
         if c.origen == a and c.destino == b and not pl.es_servicio(c):
             cor = pl.salidas.get((c.origen, c.puerto_origen))
@@ -253,7 +248,6 @@ def estanques(pl, metodo: str = "residencia", minutos: float | None = None, cobe
     return out
 
 
-# ---------------------------------------------------------------- servicios
 def servicios(pl, filas_costeo: list[dict] | None = None, precio_kwh: float = SEL.PRECIO_KWH, horas: float | None = None,
               bombas_kw: float = 0.0) -> dict:
     """Vapor, calor, agua, aire y electricidad: demanda total, unidad, equipo que lo genera y costo (inversión del costeo y, en
@@ -268,18 +262,18 @@ def servicios(pl, filas_costeo: list[dict] | None = None, precio_kwh: float = SE
     usd_gen = sum(f["costo_usd"] for f in gen)
     vapor_kW = pl.servicio_total("vapor_kW")
     calor_kW, aire_kgh, elec_kW = pl.servicio_total("calor_kW"), pl.servicio_total("aire_kgh"), pl.servicio_total("electricidad_kW")
-    vapor_kgh = vapor_kW * 3600.0 / CO.DH_VAPOR        # toda la demanda de vapor con el mismo calor de costeo.py (Supuesto)
+    vapor_kgh = vapor_kW * 3600.0 / CO.DH_VAPOR
     gen_txt = ", ".join(f"{f['equipo']} ({f['nombre']})" for f in gen) or "sin caldera ni generador en la planta"
     fuente_gen = (gen[0].get("fuente", "") + f" ({gen[0].get('categoria', '')})") if gen else ""
 
     def fila(servicio, demanda, unidad, genera, usd, fuente, nota=""):
+        """Agrega a la salida una fila de servicio con su demanda, unidad, indicador de generación, costo en USD y en CLP (None si no hay costo), fuente y nota."""
         out["filas"].append(dict(servicio=servicio, demanda=float(demanda), unidad=unidad, genera=genera, costo_usd=usd,
                                  costo_clp=None if usd is None else usd * costos.DOLAR, fuente=fuente, nota=nota))
     fila("Vapor", vapor_kW, "kW", gen_txt, usd_gen if vapor_kW else None, fuente_gen if vapor_kW else "Sin demanda de vapor",
          f"{vapor_kgh:,.0f} kg/h con {CO.DH_VAPOR:g} kJ/kg (Supuesto de costeo.py)".replace(",", ".") if vapor_kW else "")
     fila("Calor (aire caliente)", calor_kW, "kW", gen_txt, usd_gen if (calor_kW and not vapor_kW) else (0.0 if calor_kW else None),
          fuente_gen if calor_kW else "Sin demanda de calor", "Generador a biomasa de la planta" if calor_kW else "")
-    # agua: la que se evapora en la caldera (un kg de agua por kg de vapor) y el condensado que la planta puede recuperar
     rec_kgh = 0.0; nota_agua = ""
     try:
         from . import agua as AG
@@ -294,7 +288,6 @@ def servicios(pl, filas_costeo: list[dict] | None = None, precio_kwh: float = SE
          else "La planta no genera vapor")
     fila("Aire", aire_kgh, "kg/h", "Ventiladores del equipo que lo pide", None,
          "Incluido en el costo del equipo (costeo.py no trae ventilador aparte)", "Aire de secado u otro flujo de aire de los equipos")
-    # PAT 143 b: agua de proceso y reactivos de los equipos que los piden como servicio (agar: lavados, baño alcalino y extracción)
     agua_kgh, reac_kgh = pl.servicio_total("agua_kgh"), pl.servicio_total("reactivo_kgh")
     if agua_kgh > 0:
         fila("Agua de proceso", agua_kgh / AG_RHO, "m³/h", "Captación y tratamiento (sin referencia de costo en costeo.py)", None,
@@ -318,12 +311,11 @@ def servicios(pl, filas_costeo: list[dict] | None = None, precio_kwh: float = SE
     return out
 
 
-# ---------------------------------------------------------------- todo junto
 def auxiliares(pl, longitudes: dict | None = None, cables_m: dict | None = None, metodo: str = "residencia", minutos: float | None = None,
                cobertura: float | None = None, precio_kwh: float = SEL.PRECIO_KWH, costeo_res: dict | None = None,
                f_inst: float = costos.F_INSTALACION, **kw_costeo) -> dict:
     """Bombas, válvulas, estanques pulmón, cañerías y servicios de la planta, con la inversión de cada rubro (comprada y con el
-    factor de instalación f_inst). kw_costeo pasa a costeo.costear (cepci_hoy, dolar, euro, ...). Con la planta vacía o sin
+    factor de instalación f_inst). kw_costeo pasa a costeo.costear (cepci_hoy, dolar, euro,...). Con la planta vacía o sin
     resolver, todo viene vacío con un aviso."""
     av = _aviso_vacio(pl)
     vacio = dict(bombas=dict(filas=[], total_kw=0.0, energia_mwh=None, horas=None, avisos=[]), valvulas=dict(control=[], n_bloqueo=0, n_retencion=0, avisos=[]),

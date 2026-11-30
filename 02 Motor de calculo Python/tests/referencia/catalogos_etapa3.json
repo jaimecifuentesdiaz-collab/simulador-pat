@@ -1,0 +1,2821 @@
+{
+"agar": {
+"alga": {
+"alcali_fuerte": 4.948904021537629,
+"alcali_suave": 4.948904021537629,
+"alga_gracilis": 5.698578707428264,
+"base": 4.948904021537629,
+"eficiente": 5.164259919024404,
+"extraccion_100": 4.948904021537629,
+"extracto_concentrado": 5.164259919024404,
+"extracto_diluido": 4.867708287519608,
+"intensivo": 4.867708287519608,
+"prensado_intenso": 4.948904021537629
+},
+"citas": "2911cb3ed9ea8ab30d0c5c10d9b544333efb0f84b1dc8b0d2b5a7ff423b6794b",
+"combinaciones": [
+"base|chica",
+"base|mediana",
+"base|grande",
+"alcali_suave|chica",
+"alcali_suave|mediana",
+"alcali_suave|grande",
+"alcali_fuerte|chica",
+"alcali_fuerte|mediana",
+"alcali_fuerte|grande",
+"extraccion_100|chica",
+"extraccion_100|mediana",
+"extraccion_100|grande",
+"extracto_diluido|chica",
+"extracto_diluido|mediana",
+"extracto_diluido|grande",
+"extracto_concentrado|chica",
+"extracto_concentrado|mediana",
+"extracto_concentrado|grande",
+"prensado_intenso|chica",
+"prensado_intenso|mediana",
+"prensado_intenso|grande",
+"alga_gracilis|chica",
+"alga_gracilis|mediana",
+"alga_gracilis|grande",
+"intensivo|chica",
+"intensivo|mediana",
+"intensivo|grande",
+"eficiente|chica",
+"eficiente|mediana",
+"eficiente|grande"
+],
+"escenarios": {
+"alcali_fuerte|chica": "ae0b181febe61782caa7ebe6f1050e192256b1128b1436c46115f3957b99c3c4",
+"base|mediana": "4c1d6ff32644f66aaa76c8f9918acfdf038d1ed5380a389a4c34f5adc8bacf07",
+"intensivo|grande": "3a5b28bee045b23be69a8a5059137a8af6d86fb8dca896675a9ef65207d813ed"
+},
+"ids": [
+[
+"base",
+"alcali_suave",
+"alcali_fuerte",
+"extraccion_100",
+"extracto_diluido",
+"extracto_concentrado",
+"prensado_intenso",
+"alga_gracilis",
+"intensivo",
+"eficiente"
+],
+[
+"chica",
+"mediana",
+"grande"
+]
+],
+"tablas": "49bc221e673fe45090b9ce1d37bb2e9ebd610bd1c7ec967516b64b300ac40a1f",
+"variantes": {
+"alcali_fuerte": "c4e54fa3efc995ac628e156df0d20808ac0d67e237d9a7aad2926fe9cf005e93",
+"alcali_fuerte|chica": "89a073b208aa5d92ba22603e0fa8032a0fb973d22f56e64fd3642b1238d78b1a",
+"alcali_fuerte|grande": "66443aba1ccf0d332666ca6dfdd1100d626cc2101e40b37576bf3a69e0960940",
+"alcali_fuerte|mediana": "c4e54fa3efc995ac628e156df0d20808ac0d67e237d9a7aad2926fe9cf005e93",
+"alcali_suave": "e8a78380320ff8d0e717a0e2881e650d5ef8027b3317f10aaecda1f0b133e3a6",
+"alcali_suave|chica": "c1d24521cf67c5b7e8af1842e8f830758e0d76827fcff4a9f849f9e5e9ddb2fb",
+"alcali_suave|grande": "af9dd7fc597e638bdea24749291f3434e8d68dfd7ad8f2e98f6e34f8b5d4cf64",
+"alcali_suave|mediana": "e8a78380320ff8d0e717a0e2881e650d5ef8027b3317f10aaecda1f0b133e3a6",
+"alga_gracilis": "d9050b47afa89f521588637dd51b44bf35136f2345830eb5f9371d7f0ea6af40",
+"alga_gracilis|chica": "4325fa2ef2136cc4bd09143e2a97e60f0cdc6708dc808d6f6f41aad2633fc6cc",
+"alga_gracilis|grande": "8c915b1fe13f6682b8582c2bcd7da9d2a2d9360251b473156d00a8dc12212f7d",
+"alga_gracilis|mediana": "d9050b47afa89f521588637dd51b44bf35136f2345830eb5f9371d7f0ea6af40",
+"base": "0022aa5621546cd81b881abbfaf476ba9edc810302b24df643c07dec12c1f065",
+"base|chica": "de8b8c49b8cd4c5de930974a109086463814d58a91b343f600f2b5373366529b",
+"base|grande": "f31984f59a08bdbdc19fc44bd8e1850285c7e7d8ed2d10c4da635b5df8bb5432",
+"base|mediana": "0022aa5621546cd81b881abbfaf476ba9edc810302b24df643c07dec12c1f065",
+"eficiente": "9b4e13d886a16992312be4ad8cb03b4a24419432f4a2c43879344ac0bae55b29",
+"eficiente|chica": "84161f387b56ef3b973a48b02349092050c541bc186ef5487d6dbcbc391aefc8",
+"eficiente|grande": "3bbb96cc6ad3a15e01764f95fe80a301ecde5f3b7dc80f375e8613f397e61a06",
+"eficiente|mediana": "9b4e13d886a16992312be4ad8cb03b4a24419432f4a2c43879344ac0bae55b29",
+"extraccion_100": "937f0b9ecff8dbe5ea57b04dbc72e5968d347cdc1a5590679e8be76e0ad2b5b4",
+"extraccion_100|chica": "dcf8231e6670ae63e8a02a06661054ee2d46e49bfe9ca968ee395787c9059219",
+"extraccion_100|grande": "a464edcdc8ca2b23539262afc5ec980d29afb87a171364460d1aa352b73082b8",
+"extraccion_100|mediana": "937f0b9ecff8dbe5ea57b04dbc72e5968d347cdc1a5590679e8be76e0ad2b5b4",
+"extracto_concentrado": "508112172a8d8d7acb913552ebdd7c53b316219ebc7a684ee35126f18629c751",
+"extracto_concentrado|chica": "3d44bbb194a93ab028681c6a425549c2d63538af4cbc0900fde8cbf2d7765d8d",
+"extracto_concentrado|grande": "a54f96d9dc9b5b98fb7536dee6ce443f9cf547a421379bc6b5f4ea81b5448602",
+"extracto_concentrado|mediana": "508112172a8d8d7acb913552ebdd7c53b316219ebc7a684ee35126f18629c751",
+"extracto_diluido": "d3d179de643863fd6e3e1e742553fe5a2a48e5b44d5f8efb69534f3a6c0ed1db",
+"extracto_diluido|chica": "695701a8f860f1ef8ec43ecfe74839849b34afa3cf5f32f5aa00d72cc1ec86c7",
+"extracto_diluido|grande": "26766a1cf829439fa60f233922636639c7b4ef0d9a921c71e7e881e8f57812f4",
+"extracto_diluido|mediana": "d3d179de643863fd6e3e1e742553fe5a2a48e5b44d5f8efb69534f3a6c0ed1db",
+"intensivo": "5aff1f7757af9ca5d66afa7a5bd1ac386733368f51fafd7882c1f0a48b6154b3",
+"intensivo|chica": "da60b04703ac4f17837d20deeb4f26f6b684ee2576e9e01effed7332016143c5",
+"intensivo|grande": "33832b7f6f1d462a6b30ff0d70399bdaa43cd971adc9c725b595b6baa06a0e90",
+"intensivo|mediana": "5aff1f7757af9ca5d66afa7a5bd1ac386733368f51fafd7882c1f0a48b6154b3",
+"prensado_intenso": "5cb4e8584d0d1d010ae87f80729f112db24a46af089b8f1fb82dbad16f835f46",
+"prensado_intenso|chica": "bfc6fc3a5958d67026575889dd728b54697f79707045edce6d2e4a92597d2bae",
+"prensado_intenso|grande": "bcb923f174ff74168ee864580e82afc0a45454da418687e494a0fbf96910784b",
+"prensado_intenso|mediana": "5cb4e8584d0d1d010ae87f80729f112db24a46af089b8f1fb82dbad16f835f46"
+}
+},
+"asignaciones": {
+"agar": "21b382ae79b6f2fe73a6f776873d22100ffc38b325067e9f3e30a28a8c57534a",
+"avisos_agar": [
+[],
+300,
+0
+],
+"avisos_generica": [
+[],
+70,
+0
+],
+"avisos_tomate": [
+[],
+300,
+0
+],
+"azar_agar": "7c6aa3212e30120bab5102fd265cc209b6537d802edde9a0985eead4a4543a04",
+"azar_generica": "afcce88486c875ed64dadd26d751269f1e39f2884b8376635009a270c18ed4ca",
+"azar_tomate": "479d21f6f026414ec5bb4cf61dcae6912631321c84c9b5cf2ec8af7c2e9376a4",
+"combos": {
+"agar": "1a7b19ae0409cd4066d33867d99717c14ae6004faf6d07539a58591a38b83714",
+"generica": "d085395a29754962df5037fc1209a57d409bbee47b0d6209b8e11750402901b2",
+"tomate": "1567545d89d8b75189e50bf8d1949e2ab3448dab7f2077959efca5c337bfca7b"
+},
+"compat": "53b3d4a1867c6843ae7ff5d5875b3c6258089a72a34f4cbf8d4468c36deee516",
+"contar": {
+"asignaciones": 0,
+"compatibilidad": 100,
+"compatibilidad_modelo_tomate": 300,
+"compatibilidad_tomate": 100,
+"cursos": 1,
+"distribuciones_llegada": 10,
+"equipos": 104,
+"modelos_comerciales": 99,
+"modelos_tomate": 10,
+"operaciones_tipo": 78,
+"precios": 99,
+"tamanos_tomate": 3,
+"tipos_demanda": 10,
+"tipos_planta": 10,
+"usuarios": 12,
+"variantes_tomate": 10
+},
+"detalle": "7c9fc4b2e011fd74806674f12ac64a9c372b26737a9060d04a68672103f50a45",
+"manual": "a1d0ef64a2eb92f803b08e02e05eadcb523efaa75d584f4af5108eab77923f82",
+"tomate": "4ecf9c314e84dacf64ad944c31b6a271b8922c1928a037a4346c51067948b5f3"
+},
+"calidad": {
+"agar": {
+"acciones": "2e284307d309cb8f6fad0481f54bdece5e7d76b5fb17a51a3f4e9bd9afd56e46",
+"espec": [
+"máximo 18,00 %"
+],
+"variables": [
+{
+"categoria": "Literatura",
+"consigna": null,
+"decimales": 2,
+"equipo_control": "T1",
+"fuente_espec": "Armisen y Galatas (1987), FAO Fisheries Technical Paper 288, cap. 1, «Specifications»: humedad bajo 18 %",
+"fuente_media": "Balance de la planta: humedad que deja el secador (consigna del lazo MIC-402); la desviación estándar es la de la humedad del producto de biomasa (Supuesto)",
+"hi": 18.0,
+"id": "humedad",
+"lo": null,
+"media": 15.000000000000002,
+"nombre": "Humedad del agar en polvo (base húmeda)",
+"sd": 0.22,
+"unidad": "%"
+}
+]
+},
+"agrozzi": {
+"acciones": "94627f41d9141f29d696ab4b1f72de3fdd4d8598595d8de4e6dd06dd89ad5d11",
+"espec": [
+"29,00 a 31,00 °Brix",
+"103,0 a 110,0 °C",
+"máximo 4,50",
+"3,00 a 7,00 cm en 30 s",
+"máximo 50,0 % de campos positivos"
+],
+"variables": [
+{
+"categoria": "Supuesto",
+"consigna": null,
+"decimales": 2,
+"equipo_control": "W4",
+"fuente_espec": "Supuesto: ±1 °Brix en torno a la pasta de 30 °Brix de la planta basada en Agrozzi; la pasta hot break se vende por rangos de 2 °Brix (por ejemplo 28/30 y 30/32)",
+"fuente_media": "Balance de la planta: °Brix de la corriente al llenado aséptico (lazo DIC-302 del último evaporador)",
+"hi": 31.0,
+"id": "brix",
+"lo": 29.0,
+"media": 30.00000000043695,
+"nombre": "Sólidos solubles de la pasta",
+"sd": 0.25,
+"unidad": "°Brix"
+},
+{
+"categoria": "Agrozzi",
+"consigna": 103.0,
+"decimales": 1,
+"equipo_control": "W5",
+"fuente_espec": "Mínimo: la DIA exige esterilizar sobre 103 °C (DIA_Agrozzi_rev0.pdf, p. 48); máximo 110 °C: Supuesto, sobre esa temperatura se oscurece la pasta y se daña el sabor",
+"fuente_media": "Consigna del lazo TIC-401 del esterilizador (parámetro de la planta) Banda de guarda (Supuesto): el lazo opera a 3 desviaciones estándar dentro del límite (Cpk 1,0), porque el balance deja la consigna en el límite de especificación.",
+"hi": 110.0,
+"id": "t_est",
+"lo": 103.0,
+"media": 104.8,
+"nombre": "Temperatura de esterilización",
+"sd": 0.6,
+"unidad": "°C"
+},
+{
+"categoria": "Oficial",
+"consigna": null,
+"decimales": 2,
+"equipo_control": null,
+"fuente_espec": "Reglamento (CEE) n.º 1764/86 de la Comisión (1986), requisitos mínimos del concentrado de tomate: pH no mayor que 4,5",
+"fuente_media": "Supuesto: pH típico de la pasta de tomate entre 4,2 y 4,4; el tratamiento sobre 103 °C sirve solo para un alimento ácido",
+"hi": 4.5,
+"id": "ph",
+"lo": null,
+"media": 4.3,
+"nombre": "pH de la pasta",
+"sd": 0.04,
+"unidad": ""
+},
+{
+"categoria": "Supuesto",
+"consigna": null,
+"decimales": 2,
+"equipo_control": "W1",
+"fuente_espec": "Supuesto: rango de consistencia de una pasta hot break; menos centímetros es una pasta más espesa",
+"fuente_media": "Supuesto: 5,0 cm con el hot break a 90 °C y 0,1 cm menos por cada °C más, porque el hot break más caliente inactiva antes las enzimas que rompen la pectina",
+"hi": 7.0,
+"id": "bostwick",
+"lo": 3.0,
+"media": 5.0,
+"nombre": "Consistencia Bostwick (dilución a 12 °Brix)",
+"sd": 0.3,
+"unidad": "cm en 30 s"
+},
+{
+"categoria": "Oficial",
+"consigna": null,
+"decimales": 1,
+"equipo_control": "F1",
+"fuente_espec": "Codex Alimentarius (1981), CODEX STAN 57-1981, concentrados de tomate elaborados, sec. 3.2.4: no más de 50 % de campos positivos (producto diluido a cerca de 8 % de sólidos solubles)",
+"fuente_media": "Supuesto: 25 % con el descarte de 10 % en la selección (Agrozzi) y 1,5 puntos más por cada punto menos de descarte, porque entra más fruta dañada",
+"hi": 50.0,
+"id": "howard",
+"lo": null,
+"media": 25.0,
+"nombre": "Recuento de mohos Howard",
+"sd": 4.0,
+"unidad": "% de campos positivos"
+}
+]
+},
+"chip": {
+"acciones": "0679f02c8f600c9cf998edd4d45e6f7590ba332736471de7a2fc5e51b7888d64",
+"espec": [
+"máximo 25,00 %",
+"sin especificación"
+],
+"variables": [
+{
+"categoria": "Oficial",
+"consigna": 25.0,
+"decimales": 2,
+"equipo_control": "T1",
+"fuente_espec": "ISO 17225-4 (astilla, clase M25): Alakangas et al. (2015): ISO 17225-4, astilla de madera, clase M25 (humedad hasta 25 % en base húmeda)",
+"fuente_media": "Balance de la planta: humedad que deja el secador (consigna del lazo de humedad) Banda de guarda (Supuesto): el lazo opera a 3 desviaciones estándar dentro del límite (Cpk 1,0), porque el balance deja la consigna en el límite de especificación.",
+"hi": 25.0,
+"id": "humedad",
+"lo": null,
+"media": 24.34,
+"nombre": "Humedad del producto (base húmeda)",
+"sd": 0.22,
+"unidad": "%"
+},
+{
+"categoria": "Oficial",
+"consigna": null,
+"decimales": 2,
+"equipo_control": "T1",
+"fuente_espec": "La norma no fija un mínimo",
+"fuente_media": "Balance de la planta: poder calorífico del producto despachado (ISO 18125)",
+"hi": null,
+"id": "pci",
+"lo": null,
+"media": 13.78925,
+"nombre": "Poder calorífico inferior (base húmeda)",
+"sd": 0.12,
+"unidad": "MJ/kg"
+}
+]
+},
+"lena": {
+"acciones": "6110424751d2af35c9469da99cab4eba708e78931991b19b187b5cb7655a4b2d",
+"espec": [
+"máximo 25,00 %",
+"sin especificación"
+],
+"variables": [
+{
+"categoria": "Oficial",
+"consigna": null,
+"decimales": 2,
+"equipo_control": "T1",
+"fuente_espec": "Leña seca, NCh2907 (menos de 25 % en base seca): Superintendencia del Medio Ambiente (2018): NCh2907, Tabla 1, leña seca con humedad menor que 25 % en base seca",
+"fuente_media": "Balance de la planta: humedad que deja el secador (consigna del lazo de humedad)",
+"hi": 25.0,
+"id": "humedad",
+"lo": null,
+"media": 21.951219512195113,
+"nombre": "Humedad del producto (base seca)",
+"sd": 0.22,
+"unidad": "%"
+},
+{
+"categoria": "Oficial",
+"consigna": null,
+"decimales": 2,
+"equipo_control": "T1",
+"fuente_espec": "La norma no fija un mínimo",
+"fuente_media": "Balance de la planta: poder calorífico del producto despachado (ISO 18125)",
+"hi": null,
+"id": "pci",
+"lo": null,
+"media": 15.30426,
+"nombre": "Poder calorífico inferior (base húmeda)",
+"sd": 0.12,
+"unidad": "MJ/kg"
+}
+]
+},
+"pellet": {
+"acciones": "beec292e7af856c78a6ea0bd80740087b4b64652a222c64f7eb9f42de6a9265d",
+"espec": [
+"máximo 10,00 %",
+"mínimo 16,50 MJ/kg",
+"máximo 0,700 %",
+"mínimo 98,00 %",
+"máximo 1,00 %",
+"600 a 750 kg/m³"
+],
+"variables": [
+{
+"categoria": "Oficial",
+"consigna": null,
+"decimales": 2,
+"equipo_control": "T1",
+"fuente_espec": "ENplus A1 (ISO 17225-2): European Pellet Council (2022), ENplus ST 1001:2022, anexo A.1, Tabla 4, p. 36",
+"fuente_media": "Balance de la planta: humedad que deja el secador (consigna del lazo de humedad)",
+"hi": 10.0,
+"id": "humedad",
+"lo": null,
+"media": 10.00000000000002,
+"nombre": "Humedad del producto (base húmeda)",
+"sd": 0.22,
+"unidad": "%"
+},
+{
+"categoria": "Oficial",
+"consigna": null,
+"decimales": 2,
+"equipo_control": "T1",
+"fuente_espec": "ENplus A1 (ISO 17225-2): European Pellet Council (2022), ENplus ST 1001:2022, anexo A.1, Tabla 4, p. 36",
+"fuente_media": "Balance de la planta: poder calorífico del producto despachado (ISO 18125)",
+"hi": null,
+"id": "pci",
+"lo": 16.5,
+"media": 17.035699999999995,
+"nombre": "Poder calorífico inferior (base húmeda)",
+"sd": 0.12,
+"unidad": "MJ/kg"
+},
+{
+"categoria": "Oficial",
+"consigna": null,
+"decimales": 3,
+"equipo_control": null,
+"fuente_espec": "ENplus A1: European Pellet Council (2022), ENplus ST 1001:2022, anexo A.1, Tabla 4, p. 36",
+"fuente_media": "Supuesto: aserrín de pino radiata con poca corteza",
+"hi": 0.7,
+"id": "cenizas",
+"lo": null,
+"media": 0.45,
+"nombre": "Cenizas",
+"sd": 0.026,
+"unidad": "%"
+},
+{
+"categoria": "Oficial",
+"consigna": null,
+"decimales": 2,
+"equipo_control": "T1",
+"fuente_espec": "ENplus A1: European Pellet Council (2022), ENplus ST 1001:2022, anexo A.1, Tabla 4, p. 36",
+"fuente_media": "Fórmula de qualityMean del simulador didáctico de referencia con la humedad de la planta (Simulador didáctico de referencia (SCORM de pellet, constante QC))",
+"hi": null,
+"id": "durabilidad",
+"lo": 98.0,
+"media": 99.07374999999999,
+"nombre": "Durabilidad mecánica",
+"sd": 0.19,
+"unidad": "%"
+},
+{
+"categoria": "Oficial",
+"consigna": 0.700000000000006,
+"decimales": 2,
+"equipo_control": null,
+"fuente_espec": "ENplus A1: European Pellet Council (2022), ENplus ST 1001:2022, anexo A.1, Tabla 4, p. 36",
+"fuente_media": "Fórmula de qualityMean del simulador didáctico de referencia (Simulador didáctico de referencia (SCORM de pellet, constante QC)) Banda de guarda (Supuesto): el lazo opera a 3 desviaciones estándar dentro del límite (Cpk 1,0), porque el balance deja la consigna en el límite de especificación.",
+"hi": 1.0,
+"id": "finos",
+"lo": null,
+"media": 0.64,
+"nombre": "Finos",
+"sd": 0.12,
+"unidad": "%"
+},
+{
+"categoria": "Oficial",
+"consigna": null,
+"decimales": 0,
+"equipo_control": null,
+"fuente_espec": "ENplus A1: European Pellet Council (2022), ENplus ST 1001:2022, anexo A.1, Tabla 4, p. 36",
+"fuente_media": "Fórmula de qualityMean del simulador didáctico de referencia (Simulador didáctico de referencia (SCORM de pellet, constante QC))",
+"hi": 750.0,
+"id": "densidad",
+"lo": 600.0,
+"media": 651.4999999999999,
+"nombre": "Densidad a granel",
+"sd": 9.0,
+"unidad": "kg/m³"
+}
+]
+}
+},
+"curso": {
+"criterios": [
+[
+"diseno",
+"Diseño y balances",
+15
+],
+[
+"restricciones",
+"Teoría de restricciones",
+20
+],
+[
+"economia",
+"Dimensionamiento y economía",
+15
+],
+[
+"calidad",
+"Control estadístico y calidad",
+20
+],
+[
+"operacion",
+"Operación y perturbaciones",
+15
+],
+[
+"recuperacion",
+"Recuperación de calor (aporte de esta aplicación)",
+15
+]
+],
+"pellet": {
+"lab": "dc18c0d6bc77a353ba1b43a278d6bb1ef0d50f81ccf3a61a89f600fe0adb647c",
+"puntaje": "bee26a03d30d116ae4159bfd65887320d8139c994cb8b8b483746eb2ee82aaf2",
+"turnos": "270c2fde954d5ac000bfde2722101130bc22cf6bc695c078cd2d1bf20d691395"
+},
+"rangos": {
+"agar": [
+[
+"produccion",
+"Agar en polvo producido (t/h)",
+0.068,
+0.084,
+0.001,
+"planta",
+"Supuesto didáctico: variación de ±10 % en torno al escenario base para que cada estudiante tenga cifras propias sin salir del rango de operación del escenario"
+],
+[
+"rend",
+"Agar extraído por kg de materia seca del alga",
+0.2203,
+0.2326,
+0.0001,
+"planta",
+"Correa Rivas (2020), ficha del repositorio: 22,03 % con extracción previa de proteínas y 23,26 % sin ella (Agarophyton chilense)"
+],
+[
+"dias",
+"Días de operación al año",
+300,
+350,
+1,
+"planta",
+"Supuesto didáctico: variación de ±10 % en torno al escenario base para que cada estudiante tenga cifras propias sin salir del rango de operación del escenario"
+],
+[
+"f_precio_gas",
+"Factor sobre el precio del gas natural",
+0.85,
+1.15,
+0.01,
+"economia",
+"Supuesto didáctico: ±15 % sobre el Henry Hub de la sesión, del orden de la variación mensual del indicador; el valor base se mantiene con su fuente (CNE, 2026c, p. 12)"
+]
+],
+"chip": [
+[
+"produccion",
+"Chip seco producido (t/h)",
+9.0,
+11.0,
+0.1,
+"planta",
+"Supuesto didáctico: variación de ±10 % en torno al escenario base para que cada estudiante tenga cifras propias sin salir del rango de operación del escenario"
+],
+[
+"M0",
+"Humedad de los rollizos verdes (base húmeda)",
+0.532,
+0.577,
+0.001,
+"planta",
+"Visser et al. (2014): rollizos de pino radiata recién cortados, 53,2 % en verano y 57,7 % en invierno (la fuente de escenarios/chip.py)"
+],
+[
+"dias",
+"Días de operación al año",
+280,
+320,
+1,
+"planta",
+"Supuesto didáctico: variación de ±10 % en torno al escenario base para que cada estudiante tenga cifras propias sin salir del rango de operación del escenario"
+],
+[
+"f_precio_biomasa",
+"Factor sobre el precio de la biomasa",
+0.89,
+1.11,
+0.01,
+"economia",
+"INFOR (Pardo, 2025), Boletín de precios forestales N.° 193, pp. 12-13: astilla con corteza entre 6.000 y 7.500 $/m³ estéreo (factor sobre 6.750)"
+]
+],
+"lena": [
+[
+"produccion",
+"Leña seca producida (t/h)",
+1.8,
+2.2,
+0.1,
+"planta",
+"Supuesto didáctico: variación de ±10 % en torno al escenario base para que cada estudiante tenga cifras propias sin salir del rango de operación del escenario"
+],
+[
+"M0",
+"Humedad de la leña verde (base húmeda)",
+0.5,
+0.56,
+0.005,
+"planta",
+"Supuesto didáctico: variación de ±10 % en torno al escenario base para que cada estudiante tenga cifras propias sin salir del rango de operación del escenario"
+],
+[
+"dias",
+"Días de operación al año",
+280,
+320,
+1,
+"planta",
+"Supuesto didáctico: variación de ±10 % en torno al escenario base para que cada estudiante tenga cifras propias sin salir del rango de operación del escenario"
+],
+[
+"f_precio_biomasa",
+"Factor sobre el precio de la biomasa",
+0.89,
+1.11,
+0.01,
+"economia",
+"INFOR (Pardo, 2025), Boletín de precios forestales N.° 193, pp. 12-13: astilla con corteza entre 6.000 y 7.500 $/m³ estéreo (factor sobre 6.750)"
+]
+],
+"pellet": [
+[
+"produccion",
+"Pellet producido (t/h)",
+4.5,
+5.5,
+0.1,
+"planta",
+"Supuesto didáctico: variación de ±10 % en torno al escenario base para que cada estudiante tenga cifras propias sin salir del rango de operación del escenario"
+],
+[
+"M0",
+"Humedad del aserrín verde (base húmeda)",
+0.5,
+0.6,
+0.005,
+"planta",
+"Supuesto didáctico: variación de ±10 % en torno al escenario base para que cada estudiante tenga cifras propias sin salir del rango de operación del escenario"
+],
+[
+"dias",
+"Días de operación al año",
+300,
+350,
+1,
+"planta",
+"Supuesto didáctico: variación de ±10 % en torno al escenario base para que cada estudiante tenga cifras propias sin salir del rango de operación del escenario"
+],
+[
+"f_precio_biomasa",
+"Factor sobre el precio de la biomasa",
+0.89,
+1.11,
+0.01,
+"economia",
+"INFOR (Pardo, 2025), Boletín de precios forestales N.° 193, pp. 12-13: astilla con corteza entre 6.000 y 7.500 $/m³ estéreo (factor sobre 6.750)"
+]
+],
+"tomate": [
+[
+"season",
+"Tomate procesado por temporada (t)",
+405000.0,
+495000.0,
+1000.0,
+"planta",
+"Supuesto didáctico: variación de ±10 % en torno al escenario base para que cada estudiante tenga cifras propias sin salir del rango de operación del escenario"
+],
+[
+"days",
+"Días de operación de la temporada",
+68,
+84,
+1,
+"planta",
+"Supuesto didáctico: variación de ±10 % en torno al escenario base para que cada estudiante tenga cifras propias sin salir del rango de operación del escenario"
+],
+[
+"Thb",
+"Temperatura de salida del hot break (°C)",
+85.0,
+95.0,
+0.5,
+"planta",
+"Supuesto didáctico: el escenario base usa 90 °C; se varía ±5 °C sin superar el máximo de 96 °C de la pestaña Escenario"
+],
+[
+"Tin",
+"Temperatura del tomate que llega (°C)",
+20.0,
+30.0,
+0.5,
+"planta",
+"Supuesto didáctico: ±5 °C en torno a 25 °C, según la hora de cosecha"
+],
+[
+"f_precio_gas",
+"Factor sobre el precio del gas natural",
+0.85,
+1.15,
+0.01,
+"economia",
+"Supuesto didáctico: ±15 % sobre el Henry Hub de la sesión, del orden de la variación mensual del indicador; el valor base se mantiene con su fuente (CNE, 2026c, p. 12)"
+]
+]
+},
+"rubros": [
+"tomate",
+"pellet",
+"chip",
+"lena",
+"agar"
+],
+"tomate": {
+"lab": "3d57213495391067c33fd98a26572d255e135e4fe948dba265ba9ccfceb5d844",
+"puntaje": "bee26a03d30d116ae4159bfd65887320d8139c994cb8b8b483746eb2ee82aaf2",
+"turnos": "889e8aa22f5b2c7946acc38e34f9775ce1848c1b911b5d6cfd85185862b195d2"
+},
+"variantes": "82e4fcf135830a184b6c71575538e520f8241abe3ae212dc0c233dcbb62e10e2"
+},
+"demanda": {
+"agar": {
+"beta": "9c7bed32b464b1a8df1ce62d45575fd90b8867459888eb82b0c85f83ccfa9f97",
+"bimodal": "9a5eff70bdf256fafdcae54a632ed934344567d66e6bf7f0716fedef4180fc59",
+"gamma": "16196f07ccd3461a79d08467f8d5477e4805bbd4cbf85b79f21d767b1cc3a719",
+"lognormal": "da73b0768dbce11ac21ff74fea917c58fc786fa39233c63fa8c3ff17394dd75a",
+"media_normal": "61eb14f7d68b224275c5fa9418946fb522a924081fa24b590784b5ae8ae75b03",
+"normal": "cb232d2a9d063b3defe404a9b82e26cdc3a5fed91020fa0ffec40a7afeef433a",
+"normal_truncada": "c5a3856d6b82a98aac9c6f60f67985569dc1020bd7a6767f7789c476d10265b5",
+"triangular": "a35ad6a626f0d7f6bd359e488527cde77fcae8fc18edec75c5e7cf7746a8d017",
+"uniforme": "dff271c580f4643d72870f26341e534de158bf9dbdc25f09fa8c7b783f8f7c7a",
+"weibull": "744a21ee308675823b5f6c14890b316b62045f21bacc1d6ccc74fa731c706707"
+},
+"agar_chica": "aefb39cac39fcbd230efd9ae498efe832c33af6159a05f81cf8bb13874b9bc20",
+"defecto": {
+"agricola_fruta": {
+"ancho": 0.25,
+"capacidad_t_h": 35.0,
+"cv": 0.1,
+"dias": 90,
+"dias_semana": 6,
+"fraccion_temprana": 0.4,
+"horas_dia": 20.0,
+"perecibilidad_h": 96.0,
+"periodo": "semana",
+"pico_tardia": 0.7,
+"pico_temprana": 0.3,
+"rendimiento_t_ha": 35.0,
+"superficie_ha": 1200.0,
+"tasa_perdida_h": 0.002,
+"umbral_h": 24.0
+},
+"agricola_tomate": {
+"ancho": 0.25,
+"capacidad_t_h": 416.7,
+"curva": "normal",
+"cv": 0.1,
+"dias": 76,
+"dias_semana": 6,
+"factor_producto": 1.0,
+"horas_dia": 24.0,
+"perecibilidad_h": 48.0,
+"periodo": "día",
+"pico": 0.5,
+"rendimiento_t_ha": 90.0,
+"superficie_ha": 5000.0,
+"tasa_perdida_h": 0.00625,
+"umbral_h": 6.0
+},
+"contrato_industrial": {
+"aumento_renovacion": 0.1,
+"base": 800.0,
+"cv": 0.05,
+"meses_contrato": 12,
+"minimo_take_or_pay": 0.9,
+"n_periodos": 36,
+"tope_sobre_contrato": 1.1
+},
+"exportacion_ventana": {
+"cv": 0.1,
+"embarque_cada": 2,
+"n_periodos": 156,
+"semana_fin": 30,
+"semana_inicio": 10,
+"toneladas_embarque": 250.0
+},
+"mercado_agar": {
+"cv": 0.05,
+"demanda_anual_t": 602.0,
+"n_periodos": 36,
+"tendencia_anual": 0.04
+},
+"mercado_constante": {
+"base": 2000.0,
+"cv": 0.05,
+"n_periodos": 36
+},
+"mercado_estacional_invierno": {
+"amplitud": 0.6,
+"base": 1000.0,
+"cv": 0.08,
+"mes_pico": 7,
+"n_periodos": 36,
+"tendencia_anual": 0.0
+},
+"mercado_impulsos": {
+"cv_tamano": 0.5,
+"n_periodos": 104,
+"probabilidad": 0.3,
+"tamano_medio": 60.0
+},
+"mercado_tendencia_creciente": {
+"amplitud": 0.1,
+"base": 500.0,
+"cv": 0.05,
+"mes_pico": 12,
+"n_periodos": 36,
+"tendencia_anual": 0.12
+},
+"mixta_oferta_mercado": {
+"amplitud_mercado": 0.15,
+"cv": 0.05,
+"demanda_anual_t": 6000.0,
+"factor_producto": 0.85,
+"mes_inicio_cosecha": 1,
+"mes_pico_mercado": 12,
+"meses_cosecha": 4,
+"rendimiento_t_ha": 30.0,
+"superficie_ha": 300.0
+}
+},
+"distribuciones": {
+"beta": "3de017ed9501162d624a9aefc621fe0d64c630c51a1f996aafc057c79d13891e",
+"bimodal": "27524a54ffbe63a10893eca8733ab07dc069c1e34d78452c5ce882b27a7a0e47",
+"gamma": "4614a786ba91318e7de813a312799364b4f840373bd8bcddfcd87fe5a7f671d7",
+"lognormal": "66b81722016ee15b8b2b0c60c19dd7214e743b8f9e54b05362fa288067f0a7e1",
+"media_normal": "b69e260bbe0f907e6b25919d91a62c6861a4460ea1d31af4b6a75ff10be3b369",
+"normal": "27e15027339f6d243c3c75e4cb8d77ecde85d634745e89809024b1354df56689",
+"normal_truncada": "047b4ebdeca0164a60b0258953580445367d374a6b465c67f8b20b982d89f7cb",
+"triangular": "44e23374365c83ffdcb3a869cbc8adbd4920209f801ff138cbb80dae31a2cd0e",
+"uniforme": "b86538b1d58d3f9a2a2d8f846137c704cceb8cc8688aff7f0d980052f1bbfa31",
+"weibull": "636ae3213e7937f80fb34558ee5fc8a33874d23b6f51574803b3c96f6201a86d"
+},
+"ids": [
+"normal",
+"lognormal",
+"beta",
+"media_normal",
+"uniforme",
+"normal_truncada",
+"triangular",
+"weibull",
+"gamma",
+"bimodal"
+],
+"listar": "8ba2784601df817237fa52efd38f9cb173923963e5afd34580d719a0de5ec4de",
+"perfiles": {
+"agricola_fruta": "c1a04a2a2928d4a19c2503878cf10bcb8506d0c2eeaaea3daa211b13b1e58a68",
+"agricola_tomate": "d22e3189e76cf78dd252628fb6eefb7a92f555e042db35a9def141ddea11bb69",
+"contrato_industrial": "118cb07e828e395cf8d80138f3f35205c13670ae2dd9aa50631578aed60c875d",
+"exportacion_ventana": "07da3d57f7d4a13cbf5e54d7c38ecfd50f2500276b178f73355fedad22e3cdcf",
+"mercado_agar": "1d40f51bf23570dad0e569ab6b389f5ad2997f51e9b0b8af0b352a624a3fe4b7",
+"mercado_constante": "0b2f2caae7e9d91bc3e033f1d000e5d6f7444ddfb0c289a6b9c3324c2647a6d0",
+"mercado_estacional_invierno": "bc4954a4f2cd39f6a0eada8a8f7309c5d1b009276848819c6cf1127950c82ead",
+"mercado_impulsos": "f7f7cf6a3a87943ca2ab302bc0e9fd09c60d0147017d73486fc917f5f335486a",
+"mercado_tendencia_creciente": "03aa2036657533e94dd73b7cba295d0dd257bb0009d80cb8483c58c3b9637459",
+"mixta_oferta_mercado": "213581028982311c035679af0a207fe71fb920199d01dc247f3eb200c56c22bb"
+},
+"tomate": {
+"beta": "ee39069899e4498794d917e2b442cdeac87e5f64a35783504bd12f7e30bbd5ad",
+"bimodal": "109f133aba2e6511c6638c205629552cf4a6cc50213b27d75caf32c5833cf902",
+"gamma": "50c6592946fd1c90ff34c72c8bd6b1a1e9a49581cfa7f6dc6042b5c563c61b8e",
+"lognormal": "cf2869ac08c8ca014e0f21447494e1dc04af1a5f8046783f917e0954d46dfc26",
+"media_normal": "a884872cdb86bdde2d2340207ec6515cef4fd2523492e852e153a1f625d36f70",
+"normal": "bc39b8583b5679dc5c40c11eb0e09879263b009e461c46d618e32c30a94da736",
+"normal_truncada": "bac421e2c74e056f1245f330ed81ed4fc5b1215cce323f6849f4360df25bf963",
+"triangular": "86b053d4b5faf67318f9bac05c05e5456cc4e15891fcc3feb1feb5d2ac5058e0",
+"uniforme": "f304cef06d7c36d82e497961ac4bc2fed5ad76e98a74b58195d8b84c25fe3b91",
+"weibull": "d166b61d576503558ed9a6b6d175324b49b0ef049acd4cb2b684db3f55b03338"
+},
+"tomate_chica": "913a6c82ad3b4b133f7d21a59d0a3aa61c0ca3cf5060083e7c3e206b94bd6403"
+},
+"desafios": {
+"agar": "8debb02d9fae292a57a53759597b9c8d22831b23708365acdf65cdc2b83eb7ea",
+"agar_mensual": "0ac46f28b094ad2a89ce8130fff1afb0f611b7939806498e8645e8881a1beb0b",
+"filas": "485f6a9d2631955cc47528da0b6c8d4ce2f0de32a1f88dd10d0c2e1da2b288e1",
+"obtenido": "6bbfc2c37745df09f69400d8a5a8b9c1f79dfdda25cab99c230d7115e4ab3875",
+"sembrado": {
+"catalogo_comercial": 99,
+"catalogo_equipos": 103,
+"desafios": 2,
+"estados_material": 25,
+"parametros": 14,
+"precedencia": 32,
+"simbolos": 196
+},
+"semilla": "485f6a9d2631955cc47528da0b6c8d4ce2f0de32a1f88dd10d0c2e1da2b288e1",
+"tomate": "48458769c976238ce661915938caa4d1c332e7e3df8d4d33bf0ef9662fab9504"
+},
+"plantas": {
+"cobertura": "e1ae510b7e2b012122f1b5840de899bd5afdea626bc9358a6dc9dd9cbc4ea981",
+"combinaciones": {
+"0": [
+[
+"tomate",
+"agricola_tomate"
+],
+[
+"tomate",
+"agricola_fruta"
+],
+[
+"tomate",
+"mercado_agar"
+],
+[
+"tomate",
+"mercado_estacional_invierno"
+],
+[
+"tomate",
+"mercado_constante"
+],
+[
+"tomate",
+"mercado_tendencia_creciente"
+],
+[
+"tomate",
+"contrato_industrial"
+],
+[
+"tomate",
+"exportacion_ventana"
+],
+[
+"tomate",
+"mercado_impulsos"
+],
+[
+"tomate",
+"mixta_oferta_mercado"
+],
+[
+"pellet",
+"agricola_tomate"
+],
+[
+"pellet",
+"agricola_fruta"
+],
+[
+"pellet",
+"mercado_agar"
+],
+[
+"pellet",
+"mercado_estacional_invierno"
+],
+[
+"pellet",
+"mercado_constante"
+],
+[
+"pellet",
+"mercado_tendencia_creciente"
+],
+[
+"pellet",
+"contrato_industrial"
+],
+[
+"pellet",
+"exportacion_ventana"
+],
+[
+"pellet",
+"mercado_impulsos"
+],
+[
+"pellet",
+"mixta_oferta_mercado"
+],
+[
+"chip",
+"agricola_tomate"
+],
+[
+"chip",
+"agricola_fruta"
+],
+[
+"chip",
+"mercado_agar"
+],
+[
+"chip",
+"mercado_estacional_invierno"
+],
+[
+"chip",
+"mercado_constante"
+],
+[
+"chip",
+"mercado_tendencia_creciente"
+],
+[
+"chip",
+"contrato_industrial"
+],
+[
+"chip",
+"exportacion_ventana"
+],
+[
+"chip",
+"mercado_impulsos"
+],
+[
+"chip",
+"mixta_oferta_mercado"
+],
+[
+"lena",
+"agricola_tomate"
+],
+[
+"lena",
+"agricola_fruta"
+],
+[
+"lena",
+"mercado_agar"
+],
+[
+"lena",
+"mercado_estacional_invierno"
+],
+[
+"lena",
+"mercado_constante"
+],
+[
+"lena",
+"mercado_tendencia_creciente"
+],
+[
+"lena",
+"contrato_industrial"
+],
+[
+"lena",
+"exportacion_ventana"
+],
+[
+"lena",
+"mercado_impulsos"
+],
+[
+"lena",
+"mixta_oferta_mercado"
+],
+[
+"agar",
+"agricola_tomate"
+],
+[
+"agar",
+"agricola_fruta"
+],
+[
+"agar",
+"mercado_agar"
+],
+[
+"agar",
+"mercado_estacional_invierno"
+],
+[
+"agar",
+"mercado_constante"
+],
+[
+"agar",
+"mercado_tendencia_creciente"
+],
+[
+"agar",
+"contrato_industrial"
+],
+[
+"agar",
+"exportacion_ventana"
+],
+[
+"agar",
+"mercado_impulsos"
+],
+[
+"agar",
+"mixta_oferta_mercado"
+],
+[
+"jugo_manzana",
+"agricola_tomate"
+],
+[
+"jugo_manzana",
+"agricola_fruta"
+],
+[
+"jugo_manzana",
+"mercado_agar"
+],
+[
+"jugo_manzana",
+"mercado_estacional_invierno"
+],
+[
+"jugo_manzana",
+"mercado_constante"
+],
+[
+"jugo_manzana",
+"mercado_tendencia_creciente"
+],
+[
+"jugo_manzana",
+"contrato_industrial"
+],
+[
+"jugo_manzana",
+"exportacion_ventana"
+],
+[
+"jugo_manzana",
+"mercado_impulsos"
+],
+[
+"jugo_manzana",
+"mixta_oferta_mercado"
+],
+[
+"leche_polvo",
+"agricola_tomate"
+],
+[
+"leche_polvo",
+"agricola_fruta"
+],
+[
+"leche_polvo",
+"mercado_agar"
+],
+[
+"leche_polvo",
+"mercado_estacional_invierno"
+],
+[
+"leche_polvo",
+"mercado_constante"
+],
+[
+"leche_polvo",
+"mercado_tendencia_creciente"
+],
+[
+"leche_polvo",
+"contrato_industrial"
+],
+[
+"leche_polvo",
+"exportacion_ventana"
+],
+[
+"leche_polvo",
+"mercado_impulsos"
+],
+[
+"leche_polvo",
+"mixta_oferta_mercado"
+],
+[
+"harina_pescado",
+"agricola_tomate"
+],
+[
+"harina_pescado",
+"agricola_fruta"
+],
+[
+"harina_pescado",
+"mercado_agar"
+],
+[
+"harina_pescado",
+"mercado_estacional_invierno"
+],
+[
+"harina_pescado",
+"mercado_constante"
+],
+[
+"harina_pescado",
+"mercado_tendencia_creciente"
+],
+[
+"harina_pescado",
+"contrato_industrial"
+],
+[
+"harina_pescado",
+"exportacion_ventana"
+],
+[
+"harina_pescado",
+"mercado_impulsos"
+],
+[
+"harina_pescado",
+"mixta_oferta_mercado"
+],
+[
+"ciruela_deshidratada",
+"agricola_tomate"
+],
+[
+"ciruela_deshidratada",
+"agricola_fruta"
+],
+[
+"ciruela_deshidratada",
+"mercado_agar"
+],
+[
+"ciruela_deshidratada",
+"mercado_estacional_invierno"
+],
+[
+"ciruela_deshidratada",
+"mercado_constante"
+],
+[
+"ciruela_deshidratada",
+"mercado_tendencia_creciente"
+],
+[
+"ciruela_deshidratada",
+"contrato_industrial"
+],
+[
+"ciruela_deshidratada",
+"exportacion_ventana"
+],
+[
+"ciruela_deshidratada",
+"mercado_impulsos"
+],
+[
+"ciruela_deshidratada",
+"mixta_oferta_mercado"
+],
+[
+"vino_granel",
+"agricola_tomate"
+],
+[
+"vino_granel",
+"agricola_fruta"
+],
+[
+"vino_granel",
+"mercado_agar"
+],
+[
+"vino_granel",
+"mercado_estacional_invierno"
+],
+[
+"vino_granel",
+"mercado_constante"
+],
+[
+"vino_granel",
+"mercado_tendencia_creciente"
+],
+[
+"vino_granel",
+"contrato_industrial"
+],
+[
+"vino_granel",
+"exportacion_ventana"
+],
+[
+"vino_granel",
+"mercado_impulsos"
+],
+[
+"vino_granel",
+"mixta_oferta_mercado"
+]
+],
+"1": [
+[
+"tomate",
+"agricola_tomate"
+],
+[
+"tomate",
+"agricola_fruta"
+],
+[
+"tomate",
+"mercado_constante"
+],
+[
+"tomate",
+"mercado_tendencia_creciente"
+],
+[
+"tomate",
+"contrato_industrial"
+],
+[
+"tomate",
+"exportacion_ventana"
+],
+[
+"tomate",
+"mercado_impulsos"
+],
+[
+"tomate",
+"mixta_oferta_mercado"
+],
+[
+"pellet",
+"mercado_estacional_invierno"
+],
+[
+"pellet",
+"mercado_constante"
+],
+[
+"pellet",
+"mercado_tendencia_creciente"
+],
+[
+"pellet",
+"contrato_industrial"
+],
+[
+"pellet",
+"mercado_impulsos"
+],
+[
+"pellet",
+"mixta_oferta_mercado"
+],
+[
+"chip",
+"mercado_estacional_invierno"
+],
+[
+"chip",
+"mercado_constante"
+],
+[
+"chip",
+"mercado_tendencia_creciente"
+],
+[
+"chip",
+"contrato_industrial"
+],
+[
+"chip",
+"exportacion_ventana"
+],
+[
+"chip",
+"mercado_impulsos"
+],
+[
+"chip",
+"mixta_oferta_mercado"
+],
+[
+"lena",
+"mercado_estacional_invierno"
+],
+[
+"lena",
+"mercado_constante"
+],
+[
+"lena",
+"mercado_tendencia_creciente"
+],
+[
+"lena",
+"mixta_oferta_mercado"
+],
+[
+"agar",
+"agricola_fruta"
+],
+[
+"agar",
+"mercado_agar"
+],
+[
+"agar",
+"mercado_estacional_invierno"
+],
+[
+"agar",
+"mercado_constante"
+],
+[
+"agar",
+"mercado_tendencia_creciente"
+],
+[
+"agar",
+"contrato_industrial"
+],
+[
+"agar",
+"exportacion_ventana"
+],
+[
+"agar",
+"mercado_impulsos"
+],
+[
+"agar",
+"mixta_oferta_mercado"
+],
+[
+"jugo_manzana",
+"agricola_fruta"
+],
+[
+"jugo_manzana",
+"mercado_agar"
+],
+[
+"jugo_manzana",
+"mercado_constante"
+],
+[
+"jugo_manzana",
+"mercado_tendencia_creciente"
+],
+[
+"jugo_manzana",
+"contrato_industrial"
+],
+[
+"jugo_manzana",
+"exportacion_ventana"
+],
+[
+"jugo_manzana",
+"mercado_impulsos"
+],
+[
+"jugo_manzana",
+"mixta_oferta_mercado"
+],
+[
+"leche_polvo",
+"mercado_agar"
+],
+[
+"leche_polvo",
+"mercado_constante"
+],
+[
+"leche_polvo",
+"mercado_tendencia_creciente"
+],
+[
+"leche_polvo",
+"contrato_industrial"
+],
+[
+"leche_polvo",
+"exportacion_ventana"
+],
+[
+"leche_polvo",
+"mercado_impulsos"
+],
+[
+"leche_polvo",
+"mixta_oferta_mercado"
+],
+[
+"harina_pescado",
+"mercado_agar"
+],
+[
+"harina_pescado",
+"mercado_constante"
+],
+[
+"harina_pescado",
+"mercado_tendencia_creciente"
+],
+[
+"harina_pescado",
+"contrato_industrial"
+],
+[
+"harina_pescado",
+"exportacion_ventana"
+],
+[
+"harina_pescado",
+"mercado_impulsos"
+],
+[
+"harina_pescado",
+"mixta_oferta_mercado"
+],
+[
+"ciruela_deshidratada",
+"agricola_fruta"
+],
+[
+"ciruela_deshidratada",
+"mercado_constante"
+],
+[
+"ciruela_deshidratada",
+"mercado_tendencia_creciente"
+],
+[
+"ciruela_deshidratada",
+"contrato_industrial"
+],
+[
+"ciruela_deshidratada",
+"exportacion_ventana"
+],
+[
+"ciruela_deshidratada",
+"mercado_impulsos"
+],
+[
+"ciruela_deshidratada",
+"mixta_oferta_mercado"
+],
+[
+"vino_granel",
+"agricola_fruta"
+],
+[
+"vino_granel",
+"mercado_constante"
+],
+[
+"vino_granel",
+"mercado_tendencia_creciente"
+],
+[
+"vino_granel",
+"contrato_industrial"
+],
+[
+"vino_granel",
+"exportacion_ventana"
+],
+[
+"vino_granel",
+"mercado_impulsos"
+],
+[
+"vino_granel",
+"mixta_oferta_mercado"
+]
+],
+"2": [
+[
+"tomate",
+"agricola_tomate"
+],
+[
+"pellet",
+"mercado_estacional_invierno"
+],
+[
+"pellet",
+"mercado_tendencia_creciente"
+],
+[
+"chip",
+"mercado_constante"
+],
+[
+"lena",
+"mercado_estacional_invierno"
+],
+[
+"agar",
+"mercado_agar"
+],
+[
+"agar",
+"mercado_impulsos"
+],
+[
+"jugo_manzana",
+"agricola_fruta"
+],
+[
+"leche_polvo",
+"mixta_oferta_mercado"
+],
+[
+"harina_pescado",
+"contrato_industrial"
+],
+[
+"ciruela_deshidratada",
+"agricola_fruta"
+],
+[
+"ciruela_deshidratada",
+"exportacion_ventana"
+],
+[
+"vino_granel",
+"agricola_fruta"
+],
+[
+"vino_granel",
+"mixta_oferta_mercado"
+]
+]
+},
+"compatibilidad": {
+"agar|agricola_fruta": [
+1,
+"La cosecha de Gracilaria en praderas también es estacional y se modela como oferta"
+],
+"agar|agricola_tomate": [
+0,
+"La curva de cosecha del tomate industrial no corresponde a la materia prima de esta planta (Supuesto de ingeniería)"
+],
+"agar|contrato_industrial": [
+1,
+"Contrato con un cliente industrial de alimentos"
+],
+"agar|exportacion_ventana": [
+1,
+"El agar chileno se exporta"
+],
+"agar|mercado_agar": [
+2,
+"Es la demanda del rubro: el agar se vende a la industria de alimentos y se pronostica con series de tiempo"
+],
+"agar|mercado_constante": [
+1,
+"Caso base: el producto es estable y se guarda, así que una demanda de mercado se cubre con inventario"
+],
+"agar|mercado_estacional_invierno": [
+1,
+"El desafío de ejemplo del mantenedor usa una demanda de agar con peak en invierno"
+],
+"agar|mercado_impulsos": [
+2,
+"Pocos clientes industriales con pedidos grandes y espaciados"
+],
+"agar|mercado_tendencia_creciente": [
+1,
+"Sirve para decidir la estrategia de capacidad; el producto es estable y se guarda, así que una demanda de mercado se cubre con inventario"
+],
+"agar|mixta_oferta_mercado": [
+1,
+"La cosecha de algas es estacional y el mercado pide con otro calendario"
+],
+"chip|agricola_fruta": [
+0,
+"La materia prima de esta planta no es fruta cosechada en temporada (Supuesto de ingeniería)"
+],
+"chip|agricola_tomate": [
+0,
+"La curva de cosecha del tomate industrial no corresponde a la materia prima de esta planta (Supuesto de ingeniería)"
+],
+"chip|contrato_industrial": [
+1,
+"Contrato de suministro con una caldera industrial o una planta de celulosa"
+],
+"chip|exportacion_ventana": [
+1,
+"Existe exportación de astilla por puerto"
+],
+"chip|mercado_agar": [
+0,
+"La serie del mercado del agar no representa el mercado de este producto (Supuesto de ingeniería)"
+],
+"chip|mercado_constante": [
+2,
+"Abastece calderas industriales que operan todo el año"
+],
+"chip|mercado_estacional_invierno": [
+1,
+"Parte del chip va a calderas de calefacción; peak de invierno menos marcado que el del pellet"
+],
+"chip|mercado_impulsos": [
+1,
+"Pedidos grandes y espaciados de clientes industriales; el producto es estable y se guarda, así que una demanda de mercado se cubre con inventario"
+],
+"chip|mercado_tendencia_creciente": [
+1,
+"Sirve para decidir la estrategia de capacidad; el producto es estable y se guarda, así que una demanda de mercado se cubre con inventario"
+],
+"chip|mixta_oferta_mercado": [
+1,
+"Los rollizos llegan según la cosecha forestal y el chip se vende a las calderas"
+],
+"ciruela_deshidratada|agricola_fruta": [
+2,
+"La ciruela se cosecha en pocas semanas y debe secarse fresca"
+],
+"ciruela_deshidratada|agricola_tomate": [
+0,
+"La curva de cosecha del tomate industrial no corresponde a la materia prima de esta planta (Supuesto de ingeniería)"
+],
+"ciruela_deshidratada|contrato_industrial": [
+1,
+"Contrato con un importador"
+],
+"ciruela_deshidratada|exportacion_ventana": [
+2,
+"Producto de exportación con embarques por temporada comercial del destino"
+],
+"ciruela_deshidratada|mercado_agar": [
+0,
+"La serie del mercado del agar no representa el mercado de este producto (Supuesto de ingeniería)"
+],
+"ciruela_deshidratada|mercado_constante": [
+1,
+"Caso base: el producto es estable y se guarda, así que una demanda de mercado se cubre con inventario"
+],
+"ciruela_deshidratada|mercado_estacional_invierno": [
+0,
+"El producto no se usa para calefacción: su venta no tiene peak en invierno (Supuesto de ingeniería)"
+],
+"ciruela_deshidratada|mercado_impulsos": [
+1,
+"Pedidos grandes y espaciados de clientes industriales; el producto es estable y se guarda, así que una demanda de mercado se cubre con inventario"
+],
+"ciruela_deshidratada|mercado_tendencia_creciente": [
+1,
+"Sirve para decidir la estrategia de capacidad; el producto es estable y se guarda, así que una demanda de mercado se cubre con inventario"
+],
+"ciruela_deshidratada|mixta_oferta_mercado": [
+1,
+"La fruta llega en temporada y la ciruela seca se vende todo el año"
+],
+"harina_pescado|agricola_fruta": [
+0,
+"La materia prima de esta planta no es fruta cosechada en temporada (Supuesto de ingeniería)"
+],
+"harina_pescado|agricola_tomate": [
+0,
+"La curva de cosecha del tomate industrial no corresponde a la materia prima de esta planta (Supuesto de ingeniería)"
+],
+"harina_pescado|contrato_industrial": [
+2,
+"La harina se vende con contratos a fabricantes de alimento para la salmonicultura"
+],
+"harina_pescado|exportacion_ventana": [
+1,
+"Parte de la harina se exporta"
+],
+"harina_pescado|mercado_agar": [
+1,
+"Ingrediente industrial que se guarda y se vende por pronóstico, igual que el agar"
+],
+"harina_pescado|mercado_constante": [
+1,
+"Caso base: el producto es estable y se guarda, así que una demanda de mercado se cubre con inventario"
+],
+"harina_pescado|mercado_estacional_invierno": [
+0,
+"El producto no se usa para calefacción: su venta no tiene peak en invierno (Supuesto de ingeniería)"
+],
+"harina_pescado|mercado_impulsos": [
+1,
+"Pedidos grandes y espaciados de clientes industriales; el producto es estable y se guarda, así que una demanda de mercado se cubre con inventario"
+],
+"harina_pescado|mercado_tendencia_creciente": [
+1,
+"Sirve para decidir la estrategia de capacidad; el producto es estable y se guarda, así que una demanda de mercado se cubre con inventario"
+],
+"harina_pescado|mixta_oferta_mercado": [
+1,
+"Los desembarques dependen de cuotas y vedas; el mercado pide con otro calendario"
+],
+"jugo_manzana|agricola_fruta": [
+2,
+"La manzana industrial llega con la cosecha y es perecible: la planta sigue la oferta"
+],
+"jugo_manzana|agricola_tomate": [
+0,
+"La curva de cosecha del tomate industrial no corresponde a la materia prima de esta planta (Supuesto de ingeniería)"
+],
+"jugo_manzana|contrato_industrial": [
+1,
+"Contrato con embotelladoras de jugos y bebidas"
+],
+"jugo_manzana|exportacion_ventana": [
+1,
+"El concentrado se exporta casi entero"
+],
+"jugo_manzana|mercado_agar": [
+1,
+"El concentrado es un ingrediente que se guarda y se vende por pronóstico"
+],
+"jugo_manzana|mercado_constante": [
+1,
+"Caso base: el producto es estable y se guarda, así que una demanda de mercado se cubre con inventario"
+],
+"jugo_manzana|mercado_estacional_invierno": [
+0,
+"El producto no se usa para calefacción: su venta no tiene peak en invierno (Supuesto de ingeniería)"
+],
+"jugo_manzana|mercado_impulsos": [
+1,
+"Pedidos grandes y espaciados de clientes industriales; el producto es estable y se guarda, así que una demanda de mercado se cubre con inventario"
+],
+"jugo_manzana|mercado_tendencia_creciente": [
+1,
+"Sirve para decidir la estrategia de capacidad; el producto es estable y se guarda, así que una demanda de mercado se cubre con inventario"
+],
+"jugo_manzana|mixta_oferta_mercado": [
+1,
+"La fruta llega en temporada y el concentrado se vende todo el año"
+],
+"leche_polvo|agricola_fruta": [
+0,
+"La materia prima de esta planta no es fruta cosechada en temporada (Supuesto de ingeniería)"
+],
+"leche_polvo|agricola_tomate": [
+0,
+"La curva de cosecha del tomate industrial no corresponde a la materia prima de esta planta (Supuesto de ingeniería)"
+],
+"leche_polvo|contrato_industrial": [
+1,
+"Contrato con la industria de alimentos"
+],
+"leche_polvo|exportacion_ventana": [
+1,
+"Parte de la leche en polvo se exporta"
+],
+"leche_polvo|mercado_agar": [
+1,
+"Ingrediente industrial que se guarda y se vende por pronóstico, igual que el agar"
+],
+"leche_polvo|mercado_constante": [
+1,
+"Caso base: el producto es estable y se guarda, así que una demanda de mercado se cubre con inventario"
+],
+"leche_polvo|mercado_estacional_invierno": [
+0,
+"El producto no se usa para calefacción: su venta no tiene peak en invierno (Supuesto de ingeniería)"
+],
+"leche_polvo|mercado_impulsos": [
+1,
+"Pedidos grandes y espaciados de clientes industriales; el producto es estable y se guarda, así que una demanda de mercado se cubre con inventario"
+],
+"leche_polvo|mercado_tendencia_creciente": [
+1,
+"Sirve para decidir la estrategia de capacidad; el producto es estable y se guarda, así que una demanda de mercado se cubre con inventario"
+],
+"leche_polvo|mixta_oferta_mercado": [
+2,
+"La recepción de leche es estacional (peak en primavera) y el mercado pide parejo: se calza con inventario de polvo"
+],
+"lena|agricola_fruta": [
+0,
+"La materia prima de esta planta no es fruta cosechada en temporada (Supuesto de ingeniería)"
+],
+"lena|agricola_tomate": [
+0,
+"La curva de cosecha del tomate industrial no corresponde a la materia prima de esta planta (Supuesto de ingeniería)"
+],
+"lena|contrato_industrial": [
+0,
+"El producto se vende al detalle a hogares, sin contratos industriales (Supuesto de ingeniería)"
+],
+"lena|exportacion_ventana": [
+0,
+"El producto se vende en el mercado interno; no hay ventana de exportación (Supuesto de ingeniería)"
+],
+"lena|mercado_agar": [
+0,
+"La serie del mercado del agar no representa el mercado de este producto (Supuesto de ingeniería)"
+],
+"lena|mercado_constante": [
+1,
+"Caso base de comparación; en la realidad la venta de leña es estacional"
+],
+"lena|mercado_estacional_invierno": [
+2,
+"Combustible de calefacción: la venta se concentra en invierno"
+],
+"lena|mercado_impulsos": [
+0,
+"El producto se vende al detalle en muchas compras chicas, no en pedidos grandes (Supuesto de ingeniería)"
+],
+"lena|mercado_tendencia_creciente": [
+1,
+"Sirve para decidir la estrategia de capacidad; el producto es estable y se guarda, así que una demanda de mercado se cubre con inventario"
+],
+"lena|mixta_oferta_mercado": [
+1,
+"La leña verde se corta en verano y se vende en invierno"
+],
+"pellet|agricola_fruta": [
+0,
+"La materia prima de esta planta no es fruta cosechada en temporada (Supuesto de ingeniería)"
+],
+"pellet|agricola_tomate": [
+0,
+"La curva de cosecha del tomate industrial no corresponde a la materia prima de esta planta (Supuesto de ingeniería)"
+],
+"pellet|contrato_industrial": [
+1,
+"Contrato con calderas de edificios o industrias"
+],
+"pellet|exportacion_ventana": [
+0,
+"El producto se vende en el mercado interno; no hay ventana de exportación (Supuesto de ingeniería)"
+],
+"pellet|mercado_agar": [
+0,
+"La serie del mercado del agar no representa el mercado de este producto (Supuesto de ingeniería)"
+],
+"pellet|mercado_constante": [
+1,
+"Caso base: el producto es estable y se guarda, así que una demanda de mercado se cubre con inventario"
+],
+"pellet|mercado_estacional_invierno": [
+2,
+"Combustible de calefacción: la venta se concentra en invierno"
+],
+"pellet|mercado_impulsos": [
+1,
+"Pedidos grandes y espaciados de clientes industriales; el producto es estable y se guarda, así que una demanda de mercado se cubre con inventario"
+],
+"pellet|mercado_tendencia_creciente": [
+2,
+"Mercado en crecimiento por el reemplazo de la leña húmeda en calefacción"
+],
+"pellet|mixta_oferta_mercado": [
+1,
+"El aserrín llega con la producción de los aserraderos y el pellet se vende en invierno"
+],
+"tomate|agricola_fruta": [
+1,
+"El tomate también es un fruto de temporada; cambia la curva de cosecha respecto de la del tomate industrial"
+],
+"tomate|agricola_tomate": [
+2,
+"Es la demanda del rubro: la planta basada en Agrozzi procesa la cosecha de tomate industrial de la temporada"
+],
+"tomate|contrato_industrial": [
+1,
+"La pasta se vende a la industria de salsas con entregas comprometidas"
+],
+"tomate|exportacion_ventana": [
+1,
+"Parte de la pasta se exporta"
+],
+"tomate|mercado_agar": [
+0,
+"La serie del mercado del agar no representa el mercado de este producto (Supuesto de ingeniería)"
+],
+"tomate|mercado_constante": [
+1,
+"Caso base: el producto es estable y se guarda, así que una demanda de mercado se cubre con inventario"
+],
+"tomate|mercado_estacional_invierno": [
+0,
+"El producto no se usa para calefacción: su venta no tiene peak en invierno (Supuesto de ingeniería)"
+],
+"tomate|mercado_impulsos": [
+1,
+"Pedidos grandes y espaciados de clientes industriales; el producto es estable y se guarda, así que una demanda de mercado se cubre con inventario"
+],
+"tomate|mercado_tendencia_creciente": [
+1,
+"Sirve para decidir la estrategia de capacidad; el producto es estable y se guarda, así que una demanda de mercado se cubre con inventario"
+],
+"tomate|mixta_oferta_mercado": [
+1,
+"La cosecha llega en temporada y la pasta se vende todo el año"
+],
+"vino_granel|agricola_fruta": [
+2,
+"La vendimia fija el calendario de la bodega"
+],
+"vino_granel|agricola_tomate": [
+0,
+"La curva de cosecha del tomate industrial no corresponde a la materia prima de esta planta (Supuesto de ingeniería)"
+],
+"vino_granel|contrato_industrial": [
+1,
+"Contrato con un embotellador en el destino"
+],
+"vino_granel|exportacion_ventana": [
+1,
+"El vino a granel se exporta en embarques"
+],
+"vino_granel|mercado_agar": [
+0,
+"La serie del mercado del agar no representa el mercado de este producto (Supuesto de ingeniería)"
+],
+"vino_granel|mercado_constante": [
+1,
+"Caso base: el producto es estable y se guarda, así que una demanda de mercado se cubre con inventario"
+],
+"vino_granel|mercado_estacional_invierno": [
+0,
+"El producto no se usa para calefacción: su venta no tiene peak en invierno (Supuesto de ingeniería)"
+],
+"vino_granel|mercado_impulsos": [
+1,
+"Las compras de vino a granel son puntuales y grandes"
+],
+"vino_granel|mercado_tendencia_creciente": [
+1,
+"Sirve para decidir la estrategia de capacidad; el producto es estable y se guarda, así que una demanda de mercado se cubre con inventario"
+],
+"vino_granel|mixta_oferta_mercado": [
+2,
+"La vendimia llega en otoño y el vino se vende durante el año"
+]
+},
+"demandas": {
+"agricola_fruta": "2ebf3186b0bdb62b2c76979bd64d93a90e8fd6fad829993ba6a7658ddd269f8f",
+"agricola_tomate": "90e970e9ec6a3b0e5fb8fae25996ea98419666601888c9b7781270895cff798c",
+"contrato_industrial": "a83a8a5272c677b049751826b9b7113ea73577c01b4643c7bb44e04e0b4bd707",
+"exportacion_ventana": "b32095e0e925c89efbc911cb29ae622821afc0da1dd1ee62c9d109fbffaf6594",
+"mercado_agar": "d787b009e931c1b3aa2d2215092552b6780ebf44dd0f7b40aac41e396f2db910",
+"mercado_constante": "7e20eeb4fb42881dbcb2e399981396ecfd68a6495447e894bf72856d4e8fb0dc",
+"mercado_estacional_invierno": "2a920f99baba8f9a4d1e75c1ac521a92eb2b27e0fb77cd641e4dfc8e6be47803",
+"mercado_impulsos": "8ce142d2160469300d5fd314334228690de6881f9a0f03de0ee9a0007284539b",
+"mercado_tendencia_creciente": "4223bfa8df42c073ce6c0a33d0b603da05f71ecc0fdc81592d10fc406f614f92",
+"mixta_oferta_mercado": "693ae82a5bf6b092695c459929efa57e64bc050bb413855aa3468f3058e6511f"
+},
+"estados": {
+"agar": "b9b4def01076113a3a9755551605bf60c759bd303332d5204b3fabdfea9c0124",
+"chip": "68aff6b584db34bac9f61fcaf75c9ca025ffd4f5e86b21a0bb3216c09fd7cd03",
+"ciruela_deshidratada": "6612428911c6272bdbcb6bbbc56b360abac8d1a339d5779fe381d4009bf2542e",
+"harina_pescado": "b1338c357600a8f871d9c4c94545ac1c45d20af6f3f06989a12f750a22fab2d0",
+"jugo_manzana": "413a6a85c785d61a8c27bd6e01536c7515d91e311ef1aebaa6e04d57d33e0921",
+"leche_polvo": "54761188e74fe315578e4f82ec0795dd87b025f03cf27b0b8ba260122e55dc78",
+"lena": "8b61a7467dbed5ce31cadf2241bdfbe24a811c8407f0b9841824040bb6168e6a",
+"pellet": "d5373e0eead4e5d2b6c4eff66c5ce3ee9170ca51033fed26bbee51ade3a84f3b",
+"tomate": "a117d88aa15f7e99509d396c3f3d05af889781f832f2167d636ccce1bf938d0f",
+"vino_granel": "bee1461c01c2f4c20bca9203e5cff6afe7bd5e0dd2085cc3564a3a86a1abb7a1"
+},
+"ids": [
+[
+"tomate",
+"pellet",
+"chip",
+"lena",
+"agar",
+"jugo_manzana",
+"leche_polvo",
+"harina_pescado",
+"ciruela_deshidratada",
+"vino_granel"
+],
+[
+"agricola_tomate",
+"agricola_fruta",
+"mercado_agar",
+"mercado_estacional_invierno",
+"mercado_constante",
+"mercado_tendencia_creciente",
+"contrato_industrial",
+"exportacion_ventana",
+"mercado_impulsos",
+"mixta_oferta_mercado"
+],
+[
+"tomate",
+"pellet",
+"chip",
+"lena",
+"agar"
+]
+],
+"matriz": "b3aadee03f9e51d69a447a6a84f7531c05579eb01f2cb8bf3b193e05f6ae95cf",
+"plantas": {
+"agar": "b5791a36057b952757b3bb99701bec494405703b1e7011022960958d892699b1",
+"chip": "3398acc7b8d4a282210973fe150670515c1f5928d419aab267b8ebae378f7a85",
+"ciruela_deshidratada": "fce958476406fa2f3aac96d662e93aae0dda6412dbcffba1dc5ec72504c67d99",
+"harina_pescado": "648fe40347c8ef641cf9e1ab9cce207491e888f808554f9c83b0c4a0835762b6",
+"jugo_manzana": "1ffecb10b8ad24eeec96daafeca6baf40ead49beb0950ecde57a51cfc1eec808",
+"leche_polvo": "2ef4b5d8e32da77e3b77e8e3daeef37645b0b928884a537cc1f34a94d33b921d",
+"lena": "82ab51fe51b7f5c816a64d962545d9434188c58a482cba2866433711602ef9a7",
+"pellet": "748897f985972b37cb11519433592df23f7ea746fdb3763152aedee96300bb0b",
+"tomate": "baa45be91c1d84cc0df9204270709e0b49309332525e50fa8fa633f0a277b53d",
+"vino_granel": "b24035b70a64e8df231fa5f75a4ccf85177e0f3b2efcaa31808097b379f99728"
+},
+"precedencia": {
+"agar": "34e1fcd2618cf3efa3a442b6b6ea52c4805644437effe2cbb5cfe2bbf1612227",
+"chip": "004dac35bb53b776adccb67e23f87f3eeb22f438b55156c76a9b63676481e5e3",
+"ciruela_deshidratada": "8a6999f0f7eba0727041ba30814f76e36f4a4727e955b06b19a46a5f7da7009b",
+"harina_pescado": "6580812923eb0cc515d2e0c6f06bf5b3f8ee6210a8ca7880feaf27926f61f230",
+"jugo_manzana": "8935c994b0b09f8c1079a6a1fd2de9061e3f68d6084786ae0c1ad2730f3dedc2",
+"leche_polvo": "a0fd42121119a6c3e9e0b169ed3cb5446a8207c041a933feca13ecf495186645",
+"lena": "e9453f6d01138620aa7df865fee3ca9f7c23095ac7b3b2a75d7da8c61156d738",
+"pellet": "ea40c3f2523a6d821fc7990b9d54d16b7e3a02adc12a3db0c5b576c2714cc6d9",
+"tomate": "bd634bed2871b982fd7913b520139e71d2a3c75256a99641a1bbd3e8221e29cf",
+"vino_granel": "2262b8849f235e65ffa064f51f7688c0e052aaaf1645f8a292b00bb8db9e6fe4"
+},
+"referencias": "7e52486462bf22a12ad067974efda5936d4f47feab430fe6d62bd00a06749f2d",
+"simbolos": {
+"alimentacion_biomasa": [
+"tolva",
+[
+1,
+"Recipientes y depósitos",
+"B"
+]
+],
+"alimentacion_tomate": [
+"tolva",
+[
+1,
+"Recipientes y depósitos",
+"B"
+]
+],
+"astilladora": [
+"astilladora",
+[
+10,
+"Trituradoras, amoladoras",
+"Z"
+]
+],
+"criba_biomasa": [
+"criba",
+[
+6,
+"Cribas, tamices",
+"F"
+]
+],
+"despacho_biomasa": [
+"maquina_acabado",
+[
+13,
+"Máquinas de proceso de transformación y de acabado",
+"A"
+]
+],
+"enfriador_pellet": [
+"enfriador_contracorriente",
+[
+9,
+"Secadores",
+"T"
+]
+],
+"enfriamiento_flash": [
+"recipiente",
+[
+1,
+"Recipientes y depósitos",
+"B"
+]
+],
+"esterilizador": [
+"intercambiador_tubular",
+[
+4,
+"Intercambiadores de calor, generadores de vapor, hornos",
+"W"
+]
+],
+"evaporador_multiefecto": [
+"evaporador_multiefecto",
+[
+4,
+"Intercambiadores de calor, generadores de vapor, hornos",
+"W"
+]
+],
+"evaporador_mvr": [
+"evaporador_mvr",
+[
+4,
+"Intercambiadores de calor, generadores de vapor, hornos",
+"W"
+]
+],
+"hot_break": [
+"intercambiador_tubular",
+[
+4,
+"Intercambiadores de calor, generadores de vapor, hornos",
+"W"
+]
+],
+"iso_bascula": [
+"bascula",
+[
+17,
+"Básculas",
+"A"
+]
+],
+"iso_bomba_desplazamiento": [
+"bomba_desplazamiento",
+[
+14,
+"Bombas de líquido",
+"P"
+]
+],
+"iso_camisa": [
+"camisa",
+[
+3,
+"Calefacción y refrigeración",
+"W"
+]
+],
+"iso_centrifuga": [
+"centrifuga",
+[
+8,
+"Centrifugadoras",
+"S"
+]
+],
+"iso_ciclon": [
+"ciclon",
+[
+7,
+"Separadores",
+"F"
+]
+],
+"iso_decantador": [
+"decantador",
+[
+7,
+"Separadores",
+"F"
+]
+],
+"iso_deposito": [
+"deposito",
+[
+1,
+"Recipientes y depósitos",
+"B"
+]
+],
+"iso_dosificador_rotativo": [
+"dosificador_rotativo",
+[
+18,
+"Dosificadores, alimentadores, distribución",
+"X"
+]
+],
+"iso_filtro": [
+"filtro",
+[
+5,
+"Filtros",
+"F"
+]
+],
+"iso_filtro_prensa": [
+"filtro_prensa",
+[
+5,
+"Filtros",
+"F"
+]
+],
+"iso_intercambiador_general": [
+"intercambiador_general",
+[
+4,
+"Intercambiadores de calor, generadores de vapor, hornos",
+"W"
+]
+],
+"iso_intercambiador_placas": [
+"intercambiador_placas",
+[
+4,
+"Intercambiadores de calor, generadores de vapor, hornos",
+"W"
+]
+],
+"iso_mezclador": [
+"mezclador",
+[
+12,
+"Mezcladores, amasadoras",
+"R"
+]
+],
+"iso_molino_bolas": [
+"molino_bolas",
+[
+10,
+"Trituradoras, amoladoras",
+"Z"
+]
+],
+"iso_reactor": [
+"reactor",
+[
+2,
+"Recipientes y columnas con equipamiento interior",
+"C"
+]
+],
+"iso_recipiente_agitado": [
+"recipiente_agitado",
+[
+11,
+"Agitadores",
+"R"
+]
+],
+"iso_secador_pulverizacion": [
+"secador_pulverizacion",
+[
+9,
+"Secadores",
+"T"
+]
+],
+"iso_transportador_cinta": [
+"transportador_cinta",
+[
+16,
+"Elevadores, transportadores",
+"H"
+]
+],
+"llenadora_aseptica": [
+"maquina_acabado",
+[
+13,
+"Máquinas de proceso de transformación y de acabado",
+"A"
+]
+],
+"molino_martillos": [
+"molino_martillos",
+[
+10,
+"Trituradoras, amoladoras",
+"Z"
+]
+],
+"pelletizadora": [
+"pelletizadora",
+[
+13,
+"Máquinas de proceso de transformación y de acabado",
+"A"
+]
+],
+"recepcion_seleccion": [
+"criba",
+[
+6,
+"Cribas, tamices",
+"F"
+]
+],
+"refinadora": [
+"tamiz",
+[
+6,
+"Cribas, tamices",
+"F"
+]
+],
+"secador_banda": [
+"secador_banda",
+[
+9,
+"Secadores",
+"T"
+]
+],
+"secador_biomasa": [
+"secador_tambor",
+[
+9,
+"Secadores",
+"T"
+]
+],
+"secador_lena": [
+"secador",
+[
+9,
+"Secadores",
+"T"
+]
+],
+"sierra_lena": [
+"sierra",
+[
+13,
+"Máquinas de proceso de transformación y de acabado",
+"A"
+]
+],
+"trituradora": [
+"trituradora",
+[
+10,
+"Trituradoras, amoladoras",
+"Z"
+]
+]
+},
+"tabla": {
+"agar": "3e44157e1475ff638a1bd4fae4fd1163096421bebe75b6bbda8f477761e6ef14",
+"chip": "4e8299c2c905bc10f5bf45d7e263a34609faaf931b44a7bf9bf682df26a29d56",
+"ciruela_deshidratada": "484189dab4c06466637a10b374ab70af6b50878108c86d3936b138570dd49396",
+"harina_pescado": "6bb2b56ad033c628ffd4e116c909dd90e35df297fdc587ebf1e09c5c437ae830",
+"jugo_manzana": "d13c76ba77ec8e605fac472c211c430da37a05f9c0d77417c1ad3cf6ef8eeada",
+"leche_polvo": "153e2bec1db67a676b88e5fd0571f0c3ff093dda27af6a960e5e8601e4ede15f",
+"lena": "7553efb46472580b1c546546baff7cd79141e7903909ca6c05b2ac8e7a573227",
+"pellet": "9233e9f887dad38d8348cb05e0a706c6f5e7f3bd99cf9ca95c49b2967a18fd71",
+"tomate": "008f2005d1939fe702dcfa10b01626f72e225d36d9c96839d015a76f0aa5fe5a",
+"vino_granel": "69165c85c3f23b91d9780f989ae10e64fa4e56bfc4872f0b45a593e26b34dba4"
+},
+"tabla_plantas": "b73ffda29a17af5982938fa10a56789c2b9726e4e8da58d2a48f1e3a9ae5af6c"
+},
+"sintesis": {
+"jugo_manzana": {
+"cierres": "b257301d6d5bb56d3e343f6798a45c1f24dc3603a2df3e44df5aa02b40d9b68d",
+"equipos": "21191469b94bce22f5e8fab89051a863147f61c39c690c74f0e098f3bb73a1bf",
+"informe": "18601ca2af03826a317b896e38bc894cd135249822bf77f857e62c6018fcfc48",
+"producto": 4.866666666666667
+},
+"pellet": {
+"cierres": "90a82a78e01ed091981fa12f9c98817b04b78969cc71dc76cddecb37585a9b8e",
+"equipos": "829ff45dc82556b4aa523f46256f7ef5adc85003fc7b34508353f7849dd3aa1c",
+"informe": "0a17b2591afd3752dd911def2e07131eb57250d43efb84328cf9b2b94c3a569c",
+"producto": 1.5236828198129546
+}
+},
+"tomate": {
+"citas": "51b1a05f8d460f0c22aebfd53144ea47c62df59fe1c23de842954fcc3cc374f4",
+"combinaciones": [
+"hot28_me3|chica",
+"hot28_me3|mediana",
+"hot28_me3|grande",
+"hot28_tvr3|chica",
+"hot28_tvr3|mediana",
+"hot28_tvr3|grande",
+"hot30_me3|chica",
+"hot30_me3|mediana",
+"hot30_me3|grande",
+"agrozzi|chica",
+"agrozzi|mediana",
+"agrozzi|grande",
+"hot30_tvr4|chica",
+"hot30_tvr4|mediana",
+"hot30_tvr4|grande",
+"cold36_me3|chica",
+"cold36_me3|mediana",
+"cold36_me3|grande",
+"cold36_tvr3|chica",
+"cold36_tvr3|mediana",
+"cold36_tvr3|grande",
+"cold36_tvr4|chica",
+"cold36_tvr4|mediana",
+"cold36_tvr4|grande",
+"cold38_me3|chica",
+"cold38_me3|mediana",
+"cold38_me3|grande",
+"cold38_tvr3|chica",
+"cold38_tvr3|mediana",
+"cold38_tvr3|grande"
+],
+"escenarios": {
+"cold36_tvr4|grande": "6e7fa187ab7a1ba58905a1fb344fc235730a702d74f555a955de89d4cbffa2d0",
+"grande_36cb": "d786e8cd335eae882754a75e9948cae6a0008677ab010aff9dc7104dd2f5a1f7",
+"hot28_me3|chica": "bcdb3714576bdba7b9000c72f8583ebe109705ef2d648d74150f97057aba111b"
+},
+"id_compuesta": {
+"agrozzi|chica": "agrozzi|chica",
+"agrozzi|grande": "agrozzi|grande",
+"agrozzi|mediana": "agrozzi|mediana",
+"cold36_me3|chica": "cold36_me3|chica",
+"cold36_me3|grande": "cold36_me3|grande",
+"cold36_me3|mediana": "cold36_me3|mediana",
+"cold36_tvr3|chica": "cold36_tvr3|chica",
+"cold36_tvr3|grande": "cold36_tvr3|grande",
+"cold36_tvr3|mediana": "cold36_tvr3|mediana",
+"cold36_tvr4|chica": "cold36_tvr4|chica",
+"cold36_tvr4|grande": "cold36_tvr4|grande",
+"cold36_tvr4|mediana": "cold36_tvr4|mediana",
+"cold38_me3|chica": "cold38_me3|chica",
+"cold38_me3|grande": "cold38_me3|grande",
+"cold38_me3|mediana": "cold38_me3|mediana",
+"cold38_tvr3|chica": "cold38_tvr3|chica",
+"cold38_tvr3|grande": "cold38_tvr3|grande",
+"cold38_tvr3|mediana": "cold38_tvr3|mediana",
+"hot28_me3|chica": "hot28_me3|chica",
+"hot28_me3|grande": "hot28_me3|grande",
+"hot28_me3|mediana": "hot28_me3|mediana",
+"hot28_tvr3|chica": "hot28_tvr3|chica",
+"hot28_tvr3|grande": "hot28_tvr3|grande",
+"hot28_tvr3|mediana": "hot28_tvr3|mediana",
+"hot30_me3|chica": "hot30_me3|chica",
+"hot30_me3|grande": "hot30_me3|grande",
+"hot30_me3|mediana": "hot30_me3|mediana",
+"hot30_tvr4|chica": "hot30_tvr4|chica",
+"hot30_tvr4|grande": "hot30_tvr4|grande",
+"hot30_tvr4|mediana": "hot30_tvr4|mediana"
+},
+"ids": [
+[
+"pequena_28",
+"pequena_36cb",
+"mediana_28",
+"mediana_30",
+"mediana_36cb",
+"agrozzi",
+"grande_28",
+"grande_36cb",
+"muy_grande_30",
+"muy_grande_36cb"
+],
+[
+"hot28_me3",
+"hot28_tvr3",
+"hot30_me3",
+"agrozzi",
+"hot30_tvr4",
+"cold36_me3",
+"cold36_tvr3",
+"cold36_tvr4",
+"cold38_me3",
+"cold38_tvr3"
+],
+[
+"chica",
+"mediana",
+"grande"
+]
+],
+"pertenece": {
+"agrozzi": true,
+"agrozzi|chica": true,
+"no_existe": false,
+"pequena_28": true
+},
+"tablas": "8f18638a9c7092761029480d8415c05b65322d73c1f95235f217dfd497049c49",
+"variantes": {
+"agrozzi": "6b118c05b2d4a28340a42337c36e9811eb1c81037735a29ccddb13fa6b0a5778",
+"agrozzi|chica": "c89c77001d7d62dbfc911ce10b6147f9e31bda822eda46ea26ad339dc40cc386",
+"agrozzi|grande": "a9837b34db869e02df1d0c6c1f17edd7b84d30a36fda385c1a2b164c3eb9d5f2",
+"agrozzi|mediana": "2aeebcd0a0bbff9033c73e9498261eb8a36c6335d8dd7b1e1be640c997de3330",
+"cold36_me3": "e2898da0cd1acbd8ac1085dd35e93e19fdcb781eb0cc6e1d0bd5f3a23b925ba2",
+"cold36_me3|chica": "802c142108e60556fa393ab68fd6ffb7ceabc75fd7d7d98e25f30eeec657b6d8",
+"cold36_me3|grande": "592463bea8e0e9f5d18968c2874d207082c4835b3e3f3e8bd68944218b31d37e",
+"cold36_me3|mediana": "e2898da0cd1acbd8ac1085dd35e93e19fdcb781eb0cc6e1d0bd5f3a23b925ba2",
+"cold36_tvr3": "7722f9112398b2cfd85d5bb10e34e1ff0b9d765582bee3e660a848c897f10c0d",
+"cold36_tvr3|chica": "3bef89213a6700baa5e51153453095729b4c6e32cb160e1f7b2dcdb2a361c07f",
+"cold36_tvr3|grande": "000dc4d8514d6188b5d6b57661114b43d848546e60dec542d481a13f537b371c",
+"cold36_tvr3|mediana": "7722f9112398b2cfd85d5bb10e34e1ff0b9d765582bee3e660a848c897f10c0d",
+"cold36_tvr4": "93d09098f6f02431a8abbdc8108d094f6e3721278d4934b354bd8c58a86ba085",
+"cold36_tvr4|chica": "9287d3fe4b43b1e33a18cf9a85d4e120b1dda83c34891cc628f3822a240d91a4",
+"cold36_tvr4|grande": "09786c341230bf65311e8e95a89261482901ef8638735230535aa8eab5fdfffd",
+"cold36_tvr4|mediana": "93d09098f6f02431a8abbdc8108d094f6e3721278d4934b354bd8c58a86ba085",
+"cold38_me3": "391290e14dc26ca78ba440f8f12e1b166ea1105651c01a7b53a9ee4f0131f159",
+"cold38_me3|chica": "b337235f43c48db3a101737b54b1468743cf4aa31f0afc9a9e1545077972f94b",
+"cold38_me3|grande": "381576fbfe1b8e8e342b08490fae4ea50374a4a518fca70ff7d8632370667714",
+"cold38_me3|mediana": "391290e14dc26ca78ba440f8f12e1b166ea1105651c01a7b53a9ee4f0131f159",
+"cold38_tvr3": "baff548b7b514edd9f4c81d4165405ed0572a9a9f87d2e2c0ca1d0e5ad456541",
+"cold38_tvr3|chica": "49c0869012d08ae2f3e24df594ccc8e863195f414d50aa11d1bfe60874bddfb7",
+"cold38_tvr3|grande": "570a42791453c4f92dd262c9da967c242a7e248c821fc97ae21b5a622823b6cc",
+"cold38_tvr3|mediana": "baff548b7b514edd9f4c81d4165405ed0572a9a9f87d2e2c0ca1d0e5ad456541",
+"grande_28": "921172d247e28eb0fb042211ae44c6874dc75048f1c73c3e841687d6bdd1dd42",
+"grande_36cb": "2a65024331f7240b0e4bcba3b8b6fe93ede2df7fa01ad19fba1f59a2fecd7d31",
+"hot28_me3": "1713ad1ce94960060bab994ec250d8bd8d089fe3615942f920efbc79a260c1f6",
+"hot28_me3|chica": "d129682cbe400c616a98232a75be4e9d83dc008e50b0c7880e081e439156113b",
+"hot28_me3|grande": "69b28a108e2289c0685b53d87972834bf12f8ce91e7fb0eabee1e36ff63dc75d",
+"hot28_me3|mediana": "1713ad1ce94960060bab994ec250d8bd8d089fe3615942f920efbc79a260c1f6",
+"hot28_tvr3": "7bb59004fe91c3c2f8b774bde517f2754d69e2ced96003e4e02248dccb010641",
+"hot28_tvr3|chica": "17807a4d5004c122ec1720db31c7da079d14741bdf2ce24ff25e70eb013d6926",
+"hot28_tvr3|grande": "c1cb6859ea7485fed2e8870d5adb526a5c7a57fa1f27b67dd534f8bdbff09f21",
+"hot28_tvr3|mediana": "7bb59004fe91c3c2f8b774bde517f2754d69e2ced96003e4e02248dccb010641",
+"hot30_me3": "7b92dec72a92237ff2e6d26d97e34d84f082d65479abf8a101abe488b4685f96",
+"hot30_me3|chica": "bfe402541df4e5f1b5425359521744c80f64d11a211627b4c16c73507a22c5c9",
+"hot30_me3|grande": "d9176ba159936af6fbdb5f2c8c8bf342a87a460f69b5429fc86ac53d20bed3ca",
+"hot30_me3|mediana": "7b92dec72a92237ff2e6d26d97e34d84f082d65479abf8a101abe488b4685f96",
+"hot30_tvr4": "673f22c5c1990128bf65fb328cea5df63db36d790da06f34c7424ccb33a4d27f",
+"hot30_tvr4|chica": "f439c47693f3116644c72e868da1a0a9ab760bd93984946dde3b0ccd3084e674",
+"hot30_tvr4|grande": "2e9f2ca13bbd22a61e3698f8bc2775a67c673850d3d47cf5e2c3bf72e2e88202",
+"hot30_tvr4|mediana": "673f22c5c1990128bf65fb328cea5df63db36d790da06f34c7424ccb33a4d27f",
+"mediana_28": "d1f5cdfaee010e56b3303cf4484acb801d26d89b955282a771630af872647371",
+"mediana_30": "8a75934b7a58939447dcc7bf028f8c6ca8202f04c71dfa0c1f3e143ae2ade819",
+"mediana_36cb": "0a9649ba17db79f9a6ed73a88c9fd9226d44d44dc342f9a4703edac924c2b515",
+"muy_grande_30": "159f7a2f73ceb62de6c345da9fdc4397383055be81bd8ab49ec82870f4fce25c",
+"muy_grande_36cb": "06349ac225feb67dff2e6043bd5df84b6dfe512e71147ee1aadc6e8783dc6c3f",
+"pequena_28": "5784e9f8fc8c88ef604589f4bf98114a8b6e33844ba5e5fdfbec9c271672baf1",
+"pequena_36cb": "68015a676187bdb7cacc5b19aa07c606f3aec0499f7c8ae9d6616a040e8d24be"
+},
+"viejas": {
+"agrozzi": [
+true,
+false
+],
+"agrozzi|chica": [
+false,
+false
+],
+"agrozzi|grande": [
+false,
+false
+],
+"agrozzi|mediana": [
+false,
+false
+],
+"cold36_me3": [
+false,
+false
+],
+"cold36_me3|chica": [
+false,
+false
+],
+"cold36_me3|grande": [
+false,
+false
+],
+"cold36_me3|mediana": [
+false,
+false
+],
+"cold36_tvr3": [
+false,
+false
+],
+"cold36_tvr3|chica": [
+false,
+false
+],
+"cold36_tvr3|grande": [
+false,
+false
+],
+"cold36_tvr3|mediana": [
+false,
+false
+],
+"cold36_tvr4": [
+false,
+false
+],
+"cold36_tvr4|chica": [
+false,
+false
+],
+"cold36_tvr4|grande": [
+false,
+false
+],
+"cold36_tvr4|mediana": [
+false,
+false
+],
+"cold38_me3": [
+false,
+false
+],
+"cold38_me3|chica": [
+false,
+false
+],
+"cold38_me3|grande": [
+false,
+false
+],
+"cold38_me3|mediana": [
+false,
+false
+],
+"cold38_tvr3": [
+false,
+false
+],
+"cold38_tvr3|chica": [
+false,
+false
+],
+"cold38_tvr3|grande": [
+false,
+false
+],
+"cold38_tvr3|mediana": [
+false,
+false
+],
+"grande_28": [
+true,
+true
+],
+"grande_36cb": [
+true,
+true
+],
+"hot28_me3": [
+false,
+false
+],
+"hot28_me3|chica": [
+false,
+false
+],
+"hot28_me3|grande": [
+false,
+false
+],
+"hot28_me3|mediana": [
+false,
+false
+],
+"hot28_tvr3": [
+false,
+false
+],
+"hot28_tvr3|chica": [
+false,
+false
+],
+"hot28_tvr3|grande": [
+false,
+false
+],
+"hot28_tvr3|mediana": [
+false,
+false
+],
+"hot30_me3": [
+false,
+false
+],
+"hot30_me3|chica": [
+false,
+false
+],
+"hot30_me3|grande": [
+false,
+false
+],
+"hot30_me3|mediana": [
+false,
+false
+],
+"hot30_tvr4": [
+false,
+false
+],
+"hot30_tvr4|chica": [
+false,
+false
+],
+"hot30_tvr4|grande": [
+false,
+false
+],
+"hot30_tvr4|mediana": [
+false,
+false
+],
+"mediana_28": [
+true,
+true
+],
+"mediana_30": [
+true,
+true
+],
+"mediana_36cb": [
+true,
+true
+],
+"muy_grande_30": [
+true,
+true
+],
+"muy_grande_36cb": [
+true,
+true
+],
+"pequena_28": [
+true,
+true
+],
+"pequena_36cb": [
+true,
+true
+]
+}
+}
+}

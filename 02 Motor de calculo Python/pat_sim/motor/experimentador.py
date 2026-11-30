@@ -1,4 +1,5 @@
-"""Experimentos con réplicas y optimizador simple, como el Experimenter de FlexSim (PAT 134, segunda ronda, 02-11-2026).
+# Título: Experimentos con réplicas y optimizador simple, como el Experimenter de FlexSim
+"""Experimentos con réplicas y optimizador simple, como el Experimenter de FlexSim.
 
 Lo que hace (en palabras propias, según el manual público de FlexSim): se eligen variables del modelo, se arman escenarios
 con un valor para cada variable, se definen medidas de desempeño y se corre cada escenario varias veces (réplicas); los
@@ -38,7 +39,6 @@ NOTA_CALENTAMIENTO = ("En este modelo el estado inicial es real (inicio de la te
 LIMITE_GRILLA = 500
 
 
-# ----------------------------------------------------------------------------------------------- distribución t de Student
 def _betacf(a: float, b: float, x: float) -> float:
     """Fracción continua de la beta incompleta (algoritmo de Lentz modificado)."""
     tiny = 1e-300; qab = a + b; qap = a + 1.0; qam = a - 1.0
@@ -119,12 +119,13 @@ def estadisticos(valores: list, confianza: float = 0.95) -> dict:
     return dict(n=n, media=m, desviacion=s, ic_inf=m - h, ic_sup=m + h, semiancho=h, minimo=min(x), maximo=max(x), t=t)
 
 
-# ----------------------------------------------------------------------------------------------- modelos
 def _var(clave, nombre, unidad, defecto, minimo, maximo, entero=False, ayuda=""):
+    """Describe una variable de un modelo de experimento: clave, nombre, unidad, valor por defecto, límites, si es entera y su ayuda."""
     return dict(clave=clave, nombre=nombre, unidad=unidad, defecto=defecto, minimo=minimo, maximo=maximo, entero=entero, ayuda=ayuda)
 
 
 def _med(clave, nombre, unidad, sentido, decimales=2):
+    """Describe una medida de resultado de un modelo de experimento: clave, nombre, unidad, sentido de la mejora y decimales."""
     return dict(clave=clave, nombre=nombre, unidad=unidad, sentido=sentido, decimales=decimales)
 
 
@@ -135,6 +136,7 @@ def _cap_recepcion(pl) -> float:
 
 
 def _modelo_temporada(pl, p: dict, semilla: int) -> dict:
+    """Modelo de temporada para el experimentador: arma el programa de paradas y simula las llegadas de camiones con la semilla dada; devuelve espera media y máxima, cola final, producción degradada, utilización media (%), producción del programa y disponibilidad (%)."""
     pr = TM.programa_temporada(pl, arranque_h=p["arranque_h"], cip_cada_h=p["cip_cada_h"], cip_duracion_h=p["cip_duracion_h"],
                                parada_cada_d=p["parada_cada_d"], resumen={})
     ll = TM.llegadas_temporada(pl, semilla=int(semilla), camion_t=p["camion_t"], cv_servicio=p["cv_servicio"],
@@ -145,7 +147,8 @@ def _modelo_temporada(pl, p: dict, semilla: int) -> dict:
 
 
 def _modelo_operacion(pl, p: dict, semilla: int) -> dict:
-    c = copy.deepcopy(pl)                      # correr_turno desgasta los equipos: cada réplica parte de la misma planta
+    """Modelo de operación para el experimentador: simula n turnos de la línea sobre una copia de la planta, con mantención preventiva cada cierto número de turnos; devuelve producción conforme, faltante, conformidad media, OEE y nivel de servicio (%) y producido. Levanta ValueError si la planta no tiene producción."""
+    c = copy.deepcopy(pl)
     op = OP.Operacion(rubro=c.rubro, semilla=int(semilla))
     ln = OP.linea(c)
     if ln is None:
@@ -164,6 +167,7 @@ _SONDA: dict = {}
 
 
 def _pct(v):
+    """Convierte v en porcentaje: si es un diccionario toma su oee o su valor, y si es una fracción (hasta 1) la multiplica por 100; devuelve None si no hay valor."""
     if isinstance(v, dict):
         v = v.get("oee", v.get("valor"))
     if v is None:
@@ -173,26 +177,22 @@ def _pct(v):
 
 
 def _modelo_linea(pl, p: dict, semilla: int, calentamiento: float = 0.0, simular=None) -> dict:
-    """Corre motor/linea_fluida.simular_linea (contrato del diseño PAT 134) con fallas exponenciales comunes y tanques en minutos."""
+    """Corre motor/linea_fluida.simular_linea con fallas exponenciales comunes y tanques en minutos."""
     if simular is None:
         from .linea_fluida import simular_linea as simular
     horas = float(p["horas"]); fallas = tanques = None
     if (p["mtbf_h"] > 0 and p["mttr_h"] > 0) or p["tanque_min"] > 0:
         clave = (id(pl), getattr(pl, "rubro", ""), tuple(sorted(getattr(pl, "equipos", {}))))
-        if clave not in _SONDA:                  # ids de equipos y tanques de la línea, con una corrida corta
+        if clave not in _SONDA:
             s = simular(pl, horas=1.0, semilla=0)
             _SONDA[clave] = (copy.deepcopy(s["equipos"]), copy.deepcopy(s["tanques"]))
         equipos, tq = _SONDA[clave]
         if p["mtbf_h"] > 0 and p["mttr_h"] > 0:
             from . import ajuste as AJ
-            # PAT 134: los equipos sin capacidad declarada (acopio, despacho) no fallan, como el Supuesto «sin_capacidad» de la línea
             fallas = {e["id"]: dict(mtbf=AJ.crear("exponencial", nota="Experimentos: MTBF común", escala=p["mtbf_h"]),
                                     mttr=AJ.crear("exponencial", nota="Experimentos: MTTR común", escala=p["mttr_h"]), base="operando")
                       for e in equipos if e.get("capacidad_t_h") is not None}
         if p["tanque_min"] > 0:
-            # PAT 134: simular_linea recibe los tanques como dict {id del tanque: dict(capacidad_t, nivel_inicial_t)}; una lista
-            # se ignoraba y quedaban los tanques por defecto. La capacidad va en minutos de la carga del equipo siguiente, la
-            # misma base del Supuesto «tanque_min» de la línea: el tanque guarda lo que entra a ese equipo.
             carga = {e["id"]: float(e.get("carga_t_h") or 0.0) for e in equipos}
             tanques = {}
             for t in tq:
@@ -303,6 +303,7 @@ def disponibles() -> dict:
 
 
 def _modelo(modelo):
+    """Entrega el modelo de experimento: el mismo diccionario si ya lo es, o el de disponibles() con ese nombre; levanta ValueError si no existe."""
     if isinstance(modelo, dict):
         return modelo
     m = disponibles().get(modelo)
@@ -312,6 +313,7 @@ def _modelo(modelo):
 
 
 def _resolver(v, pl):
+    """Evalúa v sobre la planta pl si es invocable; si no, devuelve v."""
     return v(pl) if callable(v) else v
 
 
@@ -325,6 +327,7 @@ def variables(pl, modelo) -> list[dict]:
 
 
 def medidas(modelo) -> list[dict]:
+    """Copia de las medidas de resultado del modelo indicado."""
     return [dict(m) for m in _modelo(modelo)["medidas"]]
 
 
@@ -362,7 +365,6 @@ def completar(pl, modelo, params: dict) -> tuple[dict, list]:
     return out, avisos
 
 
-# ----------------------------------------------------------------------------------------------- experimento
 def correr(pl, modelo, escenarios: list, replicas: int = 5, semilla_base: int = 1, calentamiento: float = 0.0) -> dict:
     """Corre cada escenario con las mismas réplicas (números aleatorios comunes: la réplica r usa la semilla semilla_base + r en
     todos los escenarios, Law, 2015, cap. 10) y resume cada medida con media, desviación, IC t al 95 %, mínimo y máximo."""
@@ -411,6 +413,7 @@ def correr(pl, modelo, escenarios: list, replicas: int = 5, semilla_base: int = 
 
 
 def fila(resultado: dict, escenario: str, medida: str) -> dict:
+    """Fila del resumen del resultado que corresponde al escenario y a la medida dados."""
     return next(f for f in resultado["resumen"] if f["escenario"] == escenario and f["medida"] == medida)
 
 
@@ -436,15 +439,15 @@ def comparar(resultado: dict, a: str, b: str, medida: str, confianza: float = 0.
     return dict(a=a, b=b, medida=medida, diferencias=d, significativa=sig, mejor=mejor, texto=txt, **st)
 
 
-# ----------------------------------------------------------------------------------------------- optimizador
 def _valores(lo: float, hi: float, paso: float, entero: bool = False) -> list:
+    """Lista de valores desde lo hasta hi con el paso dado, incluyendo hi; sin paso positivo entrega solo los extremos y, si entero es verdadero, valores enteros sin repetir y ordenados."""
     lo, hi = float(min(lo, hi)), float(max(lo, hi))
     if paso is None or paso <= 0:
         vals = [lo] if hi - lo < 1e-12 else [lo, hi]
     else:
         n = int(math.floor((hi - lo) / paso + 1e-9))
         vals = [round(lo + i * paso, 10) for i in range(n + 1)]
-        if hi - vals[-1] > 1e-9 * max(1.0, abs(hi)):     # el máximo siempre se evalúa aunque el paso no calce justo
+        if hi - vals[-1] > 1e-9 * max(1.0, abs(hi)):
             vals.append(hi)
     if entero:
         vals = sorted(set(int(round(v)) for v in vals))
@@ -498,7 +501,7 @@ def optimizar(pl, modelo, variables: dict, objetivo: tuple, restricciones: list 
         raise ValueError("El método debe ser «grilla» o «aleatorio».")
     claves = [k for k, _v in ejes]
     esc = [dict(nombre="C" + str(i + 1), params=dict(zip(claves, c))) for i, c in enumerate(combos)]
-    if isinstance(modelo, dict):                 # modelo personalizado (pruebas): sin valores por defecto que completar
+    if isinstance(modelo, dict):
         base = {v["clave"]: _resolver(v["defecto"], pl) for v in M.get("variables", [])}
         esc = [dict(nombre=e["nombre"], params=dict(base, **e["params"])) for e in esc]
     res = correr(pl, modelo, esc, replicas=replicas, semilla_base=semilla_base)
@@ -528,13 +531,13 @@ def optimizar(pl, modelo, variables: dict, objetivo: tuple, restricciones: list 
 
 
 def variables_modelo(pl, modelo) -> list[dict]:
+    """Variables del modelo; si el modelo es un diccionario, resuelve sobre la planta pl su valor por defecto y sus límites, y si no, usa variables(pl, modelo)."""
     if isinstance(modelo, dict):
         return [dict(v, defecto=_resolver(v["defecto"], pl), minimo=_resolver(v.get("minimo", -math.inf), pl),
                      maximo=_resolver(v.get("maximo", math.inf), pl)) for v in modelo.get("variables", [])]
     return variables(pl, modelo)
 
 
-# ----------------------------------------------------------------------------------------------- salidas
 def a_filas(resultado: dict) -> list[dict]:
     """Filas planas para CSV o Excel: experimento, una fila por escenario y medida con las réplicas; optimización, una por candidato."""
     if resultado.get("tipo") == "optimizacion":
@@ -563,6 +566,7 @@ def a_csv(resultado: dict) -> str:
         cols += [k for k in f if k not in cols]
 
     def celda(v):
+        """Formatea un valor como celda de CSV: vacía si es None, «sí» o «no» para booleanos, coma decimal en los float y entre comillas si contiene punto y coma, comillas o salto de línea."""
         if v is None:
             return ""
         if isinstance(v, bool):
@@ -613,6 +617,7 @@ def grafico_replicas_svg(resultado: dict, medida: str, ancho: int = 720) -> str:
 
 
 def _tabla_html(cab: list, filas: list, alin: list) -> str:
+    """Tabla HTML con la cabecera cab, las filas y la alineación de cada columna, con el texto escapado."""
     h = ['<div class="desliz"><table><thead><tr>'] + [f'<th style="text-align:{a}">{_h.escape(c)}</th>' for c, a in zip(cab, alin)] + ["</tr></thead><tbody>"]
     for f in filas:
         h.append("<tr>" + "".join(f'<td style="text-align:{a}">{_h.escape(str(v))}</td>' for v, a in zip(f, alin)) + "</tr>")
@@ -620,6 +625,7 @@ def _tabla_html(cab: list, filas: list, alin: list) -> str:
 
 
 def _n(v, d=2):
+    """Formatea v con d decimales en notación chilena; devuelve una raya si v es None."""
     return "—" if v is None else _cl(v, d)
 
 
@@ -640,7 +646,7 @@ def exportar_html(resultado: dict) -> str:
            "td{border-bottom:1px solid var(--borde);padding:3px 6px;font-variant-numeric:tabular-nums}.desliz{overflow-x:auto}")
     p = ['<!doctype html><html lang="es-CL"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">',
          f"<title>{_h.escape(titulo)}</title><style>{css}</style></head><body><main><h1>{_h.escape(titulo)}</h1>",
-         f'<p class="nota">Exportado desde la pestaña Experimentos de pat_sim (PAT 134). Rubro: {_h.escape(str(res["rubro"]))}. '
+         f'<p class="nota">Exportado desde la pestaña Experimentos de pat_sim. Rubro: {_h.escape(str(res["rubro"]))}. '
          f'{res["replicas"]} réplicas por escenario, semillas {_h.escape(", ".join(map(str, res["semillas"])))}. {_h.escape(res["metodo"])} '
          f'{_h.escape(res["nota_calentamiento"])} Método: {_h.escape(res["fuente"])}. Modelo: {_h.escape(res["nota_modelo"])}.</p>']
     p += [f'<p class="aviso">{_h.escape(a)}</p>' for a in (resultado.get("avisos") or [])]

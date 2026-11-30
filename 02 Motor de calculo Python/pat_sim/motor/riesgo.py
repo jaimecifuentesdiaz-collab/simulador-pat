@@ -1,9 +1,10 @@
-"""Análisis de riesgo de la cascada (mejora 5, PAT 133, 02-11-2026): tornado y Monte Carlo sobre el VAN.
+# Título: Análisis de riesgo de la cascada (mejora 5, 02-11-2026)
+"""Análisis de riesgo de la cascada (mejora 5, 02-11-2026): tornado y Monte Carlo sobre el VAN.
 
 El VAN se arma con economia.evaluacion a partir del combustible que desplaza la cascada en serie del resumen
 (gas natural en el tomate, en MMBtu; biomasa en pellet, chip y leña, en m³ estéreo) y de los supuestos económicos.
 
-Rangos de partida (PAT 133):
+Rangos de partida:
 - Precio del gas: de 2,77 US$/MMBtu, Henry Hub de agosto de 2026 (CNE, 2026c, p. 12), a 12 US$/MMBtu
   (Supuesto: techo del rango de sensibilidad del precio del gas del Capítulo 4, sección 4.7.7).
 - Precio de la biomasa: de 6.000 a 7.500 $/m³ estéreo, astilla de pino con corteza puesta en planta, sin IVA
@@ -21,18 +22,17 @@ import math
 import random
 from . import economia as eco
 
-GAS_MIN, GAS_MAX = 2.77, 12.0             # US$/MMBtu: CNE (2026c, p. 12) y Supuesto (techo del Capítulo 4)
-BIOMASA_MIN, BIOMASA_MAX = 6000.0, 7500.0  # $/m³ estéreo: INFOR (Pardo, 2025, pp. 12-13)
-TASA_MIN, TASA_MAX = 0.06, 0.14            # Capítulo 4, sección 4.7.7
-INVERSION_BANDA = 0.30                     # Capítulo 4, sección 4.7.7
-FRACCION_MIN, FRACCION_MAX = 0.8, 1.0      # Supuesto
-DOLAR_BANDA = 0.10                         # Supuesto
+GAS_MIN, GAS_MAX = 2.77, 12.0
+BIOMASA_MIN, BIOMASA_MAX = 6000.0, 7500.0
+TASA_MIN, TASA_MAX = 0.06, 0.14
+INVERSION_BANDA = 0.30
+FRACCION_MIN, FRACCION_MAX = 0.8, 1.0
+DOLAR_BANDA = 0.10
 
 NOMBRES = dict(precio="Precio del combustible", dolar="Dólar observado", inversion="Inversión", tasa="Tasa de descuento",
                fraccion="Fracción de recuperación", costo_anual="Costo anual", anios="Horizonte")
 
 
-# ---------------------------------------------------------------- VAN de la cascada
 def ahorro_anual(params: dict, desplazado: float, combustible: str = "gas") -> float:
     """Ahorro por temporada en millones de pesos. desplazado: MMBtu de gas o m³ estéreo de biomasa por temporada."""
     q = desplazado * float(params.get("fraccion", 1.0))
@@ -42,7 +42,7 @@ def ahorro_anual(params: dict, desplazado: float, combustible: str = "gas") -> f
 
 
 def evaluacion_cascada(params: dict, desplazado: float, combustible: str = "gas") -> dict:
-    """economia.evaluacion con el ahorro de la cascada (VAN, TIR, flujos y recuperación)."""
+    """Economia.evaluacion con el ahorro de la cascada (VAN, TIR, flujos y recuperación)."""
     return eco.evaluacion(float(params["inversion"]), ahorro_anual(params, desplazado, combustible), float(params.get("costo_anual", 0.0)),
                           int(params["anios"]), float(params["tasa"]))
 
@@ -53,10 +53,12 @@ def van_cascada(params: dict, desplazado: float, combustible: str = "gas") -> fl
 
 
 def factor_anualidad(tasa: float, anios: int) -> float:
+    """Factor de anualidad: suma de 1/(1+tasa)^i para los años i de 1 a anios."""
     return sum(1 / (1 + tasa) ** i for i in range(1, int(anios) + 1))
 
 
 def _banda(base: float, lo: float, hi: float) -> tuple:
+    """Intervalo (mínimo, máximo) entre lo y hi que siempre contiene al valor base."""
     return (min(lo, base), max(hi, base))
 
 
@@ -96,7 +98,6 @@ def supuestos(r: dict, E: dict) -> dict | None:
                 van_base=fn(base), avisos=avisos)
 
 
-# ---------------------------------------------------------------- tornado
 def tornado(base: dict, rangos: dict, fn) -> list:
     """Varía cada supuesto entre su mínimo y su máximo con los demás en el valor base. Devuelve una fila por supuesto,
     ordenadas de mayor a menor amplitud: clave, nombre, valor bajo y alto, VAN bajo y alto, amplitud y VAN base."""
@@ -109,7 +110,6 @@ def tornado(base: dict, rangos: dict, fn) -> list:
     return sorted(filas, key=lambda f: -f["amplitud"])
 
 
-# ---------------------------------------------------------------- Monte Carlo
 def percentil(ordenados: list, q: float) -> float:
     """Percentil q (0 a 100) por interpolación lineal sobre una lista ordenada (mismo criterio que numpy por defecto)."""
     if not ordenados:

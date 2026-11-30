@@ -1,4 +1,5 @@
-"""Taxonomía del catálogo de equipos (PAT 136, tarea T22, punto 7 de los comentarios del profesor Torres del 13-11-2026).
+# Título: Taxonomía del catálogo de equipos
+"""Taxonomía del catálogo de equipos.
 
 «Catálogo con taxonomía para buscar rápido y ver todos los equipos»: cada tipo de equipo del registro (catalogos/registro.TIPOS)
 queda en un árbol por función de proceso y, dentro de ella, por familia de la ISO 10628 (categoría de la Tabla C.1 con su letra
@@ -11,13 +12,17 @@ De dónde sale la función de cada equipo:
    en una planta y enfría en otra).
 2. Si no aparece, se deduce de su familia de la ISO 10628 y de su símbolo (FUNCION_FAMILIA y FUNCION_SIMBOLO): es una
    clasificación del equipo T22 (Supuesto), no de la norma, que solo agrupa símbolos por su forma constructiva.
+
+Las constantes de este módulo son el respaldo del programa. Las funciones grupos, nombres, funcion_simbolo, funcion_familia y fuente
+entregan las mismas estructuras desde los catálogos cat_grupo_funcion, cat_funcion_proceso, cat_simbolo y cat_iso_categoria (Supabase
+o la copia local) cuando están leídos y, si no, las constantes.
 """
 from __future__ import annotations
 import unicodedata
 
+from ..datos import catalogos as _CAT, catalogos_adaptadores_etapa1 as _AD
 from ..simbolos import iso10628 as ISO
 
-# Funciones del árbol (el orden de la línea de proceso) y las funciones de plantas_genericas.FUNCIONES que agrupa cada una
 GRUPOS = [
     ("recepcion", "Recepción, pesaje y almacenamiento", ("recepcion",)),
     ("lavado", "Lavado y selección", ("lavado",)),
@@ -38,7 +43,6 @@ GRUPOS = [
 NOMBRES = {k: n for k, n, _ in GRUPOS}
 _DE_FUNCION = {f: k for k, _n, fs in GRUPOS for f in fs}
 
-# Supuesto del equipo T22: función de un símbolo o de una familia de la Tabla C.1 cuando el tipo no aparece en ninguna planta
 FUNCION_SIMBOLO = {
     "caldera": "servicios", "horno": "servicios", "quemador": "servicios", "chimenea": "servicios", "turbina": "servicios",
     "evaporador_pelicula": "concentracion", "evaporador_mvr": "concentracion", "evaporador_multiefecto": "concentracion",
@@ -53,7 +57,35 @@ FUNCION_FAMILIA = {1: "recepcion", 2: "reaccion", 3: "tratamiento_termico", 4: "
                    14: "transporte", 15: "servicios", 16: "transporte", 17: "recepcion", 18: "transporte", 19: "servicios",
                    20: "otros", 21: "transporte", 22: "transporte", 23: "transporte", 24: "transporte"}
 FUENTE = ("Funciones: cadenas de operaciones de catalogos/plantas_genericas.py; familias y letras: UNE-EN ISO 10628:2001, Tabla C.1 y "
-          "Anexo D (simbolos/iso10628.py); función de los equipos que no están en ninguna planta: Supuesto del equipo T22 (PAT 136)")
+          "Anexo D (simbolos/iso10628.py); función de los equipos que no están en ninguna planta: Supuesto de ingeniería")
+
+
+def grupos() -> list[tuple[str, str, tuple[str, ...]]]:
+    """Grupos de función (id, nombre, funciones de proceso del grupo) en el orden de la lista, desde cat_grupo_funcion y
+    cat_funcion_proceso; sin catálogo, GRUPOS del código."""
+    base = _CAT.catalogo("cat_grupo_funcion", _AD.grupos_funcion, lambda: [(k, n) for k, n, _f in GRUPOS])
+    funciones = _CAT.catalogo("cat_funcion_proceso", _AD.funciones_por_grupo, lambda: {k: f for k, _n, f in GRUPOS if f})
+    return [(k, n, funciones.get(k, ())) for k, n in base]
+
+
+def nombres() -> dict[str, str]:
+    """Nombre de cada grupo de función, desde cat_grupo_funcion; sin catálogo, NOMBRES del código."""
+    return {k: n for k, n, _f in grupos()}
+
+
+def funcion_simbolo() -> dict[str, str]:
+    """Función de proceso de los símbolos ISO 10628 que no están en ninguna planta, desde cat_simbolo; sin catálogo, FUNCION_SIMBOLO."""
+    return _CAT.catalogo("cat_simbolo", _AD.funcion_de_simbolo, lambda: FUNCION_SIMBOLO)
+
+
+def funcion_familia() -> dict[int, str]:
+    """Función de proceso deducida de cada familia de la ISO 10628, desde cat_iso_categoria; sin catálogo, FUNCION_FAMILIA del código."""
+    return _CAT.catalogo("cat_iso_categoria", _AD.funcion_de_familia, lambda: FUNCION_FAMILIA)
+
+
+def fuente() -> str:
+    """Texto de la fuente de la taxonomía, desde cat_grupo_funcion; sin catálogo, FUENTE del código."""
+    return _CAT.catalogo("cat_grupo_funcion", _AD.fuente_taxonomia, lambda: FUENTE)
 
 
 def normalizar(t) -> str:
@@ -63,15 +95,16 @@ def normalizar(t) -> str:
 
 
 def _uso_en_plantas() -> dict:
-    """tipo → {funciones: [...], plantas: [...]} según las cadenas de los 10 tipos de planta (con alternativas y versiones simples)."""
+    """Tipo → {funciones: [...], plantas: [...]} según las cadenas de los 10 tipos de planta (con alternativas y versiones simples)."""
     from . import plantas_genericas as PG
     uso: dict = {}
+    de_funcion = {f: k for k, _n, fs in grupos() for f in fs}
     for pid, p in PG.PLANTAS.items():
         for o in p["operaciones"]:
             for t in (o["tipo_equipo"],) + tuple(o.get("alternativas") or ()):
                 for tt in (t, "simple_" + t):
                     u = uso.setdefault(tt, dict(funciones=[], plantas=[]))
-                    f = _DE_FUNCION.get(o["funcion"], "otros")
+                    f = de_funcion.get(o["funcion"], "otros")
                     if f not in u["funciones"]:
                         u["funciones"].append(f)
                     if pid not in u["plantas"]:
@@ -89,6 +122,8 @@ def ficha(cls, uso: dict | None = None) -> dict:
     """Ficha de taxonomía de una clase de equipo del registro."""
     from . import plantas_genericas as PG
     uso = _uso_en_plantas() if uso is None else uso
+    nombres_ = nombres()
+    categorias = ISO.categorias()
     u = uso.get(cls.tipo) or {}
     funciones = list(u.get("funciones") or [])
     origen = "plantas"
@@ -97,12 +132,12 @@ def ficha(cls, uso: dict | None = None) -> dict:
         if cls.tipo.startswith("alimentacion"):
             funciones = ["recepcion"]
         else:
-            funciones = [FUNCION_SIMBOLO.get(cls.simbolo) or FUNCION_FAMILIA.get(int(cls.iso_categoria), "otros")]
+            funciones = [funcion_simbolo().get(cls.simbolo) or funcion_familia().get(int(cls.iso_categoria), "otros")]
     cat = int(cls.iso_categoria)
     plantas = list(u.get("plantas") or [])
-    return dict(tipo=cls.tipo, nombre=cls.nombre_tipo, funciones=funciones, funcion_nombres=[NOMBRES[f] for f in funciones],
-                origen_funcion=origen, familia=cat, familia_nombre=ISO.CATEGORIAS.get(cat, ""), letra=cls.iso_letra, simbolo=cls.simbolo,
-                simbolo_nombre=ISO.SIMBOLOS.get(cls.simbolo, ("",))[0], plantas=plantas,
+    return dict(tipo=cls.tipo, nombre=cls.nombre_tipo, funciones=funciones, funcion_nombres=[nombres_[f] for f in funciones],
+                origen_funcion=origen, familia=cat, familia_nombre=categorias.get(cat, ""), letra=cls.iso_letra, simbolo=cls.simbolo,
+                simbolo_nombre=ISO.simbolos().get(cls.simbolo, ("",))[0], plantas=plantas,
                 plantas_nombres=[PG.PLANTAS[p]["nombre"] for p in plantas], rubro=getattr(cls, "rubro", "general"),
                 simplificado=cls.tipo.startswith("simple_"), descripcion=getattr(cls, "descripcion", "") or "")
 
@@ -112,7 +147,7 @@ def fichas(tipos: dict | None = None) -> list[dict]:
     if tipos is None:
         from .registro import TIPOS as tipos
     uso = _uso_en_plantas()
-    orden = {k: i for i, (k, _n, _f) in enumerate(GRUPOS)}
+    orden = {k: i for i, (k, _n, _f) in enumerate(grupos())}
     out = [ficha(c, uso) for c in tipos.values()]
     return sorted(out, key=lambda f: (orden[f["funciones"][0]], f["familia"], normalizar(f["nombre"])))
 
@@ -145,15 +180,16 @@ def buscar(texto: str = "", funcion: str | None = None, familia: int | None = No
 def arbol(fs: list[dict] | None = None) -> list[dict]:
     """Árbol función → familia ISO 10628 → equipos. Un equipo con varias funciones aparece en cada una."""
     fs = fichas() if fs is None else fs
+    categorias = ISO.categorias()
     out = []
-    for k, nombre, _f in GRUPOS:
+    for k, nombre, _f in grupos():
         fam: dict = {}
         for f in fs:
             if k in f["funciones"]:
                 fam.setdefault(f["familia"], []).append(f)
         if fam:
             out.append(dict(funcion=k, nombre=nombre, n=sum(len(v) for v in fam.values()),
-                            familias=[dict(familia=c, nombre=ISO.CATEGORIAS.get(c, ""), letras=sorted({e["letra"] for e in v}), equipos=v)
+                            familias=[dict(familia=c, nombre=categorias.get(c, ""), letras=sorted({e["letra"] for e in v}), equipos=v)
                                       for c, v in sorted(fam.items())]))
     return out
 

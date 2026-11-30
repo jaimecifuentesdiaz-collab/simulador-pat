@@ -1,7 +1,7 @@
+# Título: Operación por turnos de 8 h, laboratorio con resultado diferido, control estadístico (SPC) y evaluación automática
 """Operación por turnos de 8 h, laboratorio con resultado diferido, control estadístico (SPC) y evaluación automática.
 
-Adaptación al PAT de las funciones runShift, sampleLab, deliverLab, drawSPC y grade del simulador del profesor
-(Scorm_pellet_profesor.html), sobre la planta del simulador (cualquier rubro):
+Adaptación al PAT de las funciones runShift, sampleLab, deliverLab, drawSPC y grade del simulador del profesor, sobre la planta del simulador (cualquier rubro):
 - la capacidad del turno es la producción real de la planta limitada por la restricción (teoría de restricciones de
   la pestaña Diseño), así que el desgaste del «estado» de cada equipo y el mantenimiento cambian lo que se produce;
 - la calidad sale de la planta resuelta (catalogos/calidad.py) y el desgaste del equipo de control aumenta su variabilidad;
@@ -13,8 +13,10 @@ from __future__ import annotations
 import math
 import random
 from dataclasses import dataclass, field, asdict
+from .formato import cifra as _cl
 from . import lienzo as LZ
 from ..catalogos import calidad as Q
+from ..datos import catalogos as _CAT, catalogos_adaptadores_etapa3 as _AD3
 
 
 @dataclass(frozen=True)
@@ -63,13 +65,8 @@ SUPUESTOS = {s.clave: s for s in [
              "PAT: segunda regla de las reglas de Western Electric (Montgomery, 2020); el simulador didáctico de referencia revisa solo los puntos fuera de 3σ"),
 ]}
 S = {k: s.valor for k, s in SUPUESTOS.items()}
-D2 = 1.128   # constante d2 para rangos móviles de 2 observaciones (Montgomery, 2020, tabla de constantes de cartas de control)
+D2 = 1.128
 MANTENIMIENTOS = {"ninguno": "Ninguno", "preventivo": "Preventivo en el equipo crítico", "correctivo": "Correctivo"}
-
-
-def _cl(v: float, d: int = 1) -> str:
-    """Número con formato chileno (miles con punto y decimales con coma)."""
-    return f"{v:,.{d}f}".replace(",", "X").replace(".", ",").replace("X", ".")
 
 
 def semilla_texto(texto: str) -> int:
@@ -81,7 +78,7 @@ def semilla_texto(texto: str) -> int:
 
 
 def azar(semilla: int, i: float) -> float:
-    """Número uniforme reproducible en [0, 1) para la semilla y el índice i (rnd del profesor)."""
+    """Número uniforme reproducible en [0, 1) para la semilla y el índice i."""
     return random.Random(f"{semilla}:{i:.4f}").random()
 
 
@@ -96,29 +93,31 @@ class Operacion:
     semilla: int = 0
     estudiante: str = ""
     turno: int = 0
-    stock: float | None = None          # materia prima en el patio (t)
-    terminado: float = 0.0              # producto conforme en bodega (t)
+    stock: float | None = None
+    terminado: float = 0.0
     turnos: list = field(default_factory=list)
     lab: list = field(default_factory=list)
     pendientes: list = field(default_factory=list)
     eventos: list = field(default_factory=list)
     mantenimientos: int = 0
-    acciones: int = 0                   # acciones correctivas de calidad aplicadas
+    acciones: int = 0
     finalizada: bool = False
     puntaje: dict | None = None
     justificaciones: dict = field(default_factory=dict)
 
     def a_dict(self) -> dict:
+        """Diccionario con todos los campos de la operación."""
         return asdict(self)
 
     @classmethod
     def desde_dict(cls, d: dict) -> "Operacion":
+        """Crea una Operacion desde el diccionario d, ignorando las claves que no son campos."""
         campos = set(cls.__dataclass_fields__)
         return cls(**{k: v for k, v in d.items() if k in campos})
 
 
-# ----------------------------------------------------------------------------------------------- planta
 def _estados(pl) -> dict:
+    """Valor del parámetro estado de cada equipo que lo tiene, sin contar alimentación, caldera ni generador; 1,0 si no está definido."""
     out = {}
     for k, e in pl.equipos.items():
         if "estado" in e.params and not e.tipo.startswith(("alimentacion", "caldera", "generador")):
@@ -150,8 +149,8 @@ def linea(pl, sol=None) -> dict | None:
                 mp_por_t=alim / plan if plan else 0.0, estados=est, util=tr["equipos"])
 
 
-# ----------------------------------------------------------------------------------------------- calidad
 def factor_variabilidad(pl, var: Q.Variable) -> float:
+    """Factor que aumenta la variabilidad de la variable var según el estado del equipo que la controla: 1 si no hay equipo o estado; si no, 1 más k_var_estado por (1 menos el estado)."""
     eq = pl.equipos.get(var.equipo_control) if var.equipo_control else None
     if eq is None or "estado" not in eq.params or eq.params["estado"].valor is None:
         return 1.0
@@ -159,10 +158,12 @@ def factor_variabilidad(pl, var: Q.Variable) -> float:
 
 
 def _fi(z: float) -> float:
+    """Función de distribución acumulada de la normal estándar en z, calculada con la función de error."""
     return 0.5 * (1 + math.erf(z / math.sqrt(2)))
 
 
 def prob_conforme(media: float, sd: float, lo, hi) -> float:
+    """Probabilidad de que una variable normal de media y desviación sd quede entre los límites lo y hi (un límite None no se aplica); con sd nula, 1 o 0 según la media esté dentro de los límites."""
     p = 1.0
     if hi is not None:
         p = _fi((hi - media) / sd) if sd > 0 else float(media <= hi)
@@ -183,7 +184,6 @@ def conformidad(pl, desplazamiento: float = 0.0) -> float:
     return max(0.0, min(S["conf_max"], p))
 
 
-# ----------------------------------------------------------------------------------------------- turnos
 def demanda(op: Operacion, t: int, plan_turno: float) -> float:
     """Demanda del turno t (t de producto), como demandAt del profesor escalada a la planta."""
     f = S["dem_media"] + S["dem_amp"] * math.sin(t * 0.77 + op.semilla % 13) + S["dem_ruido"] * normal(op.semilla, t * 20 + 51)
@@ -191,14 +191,15 @@ def demanda(op: Operacion, t: int, plan_turno: float) -> float:
 
 
 def compra_sugerida(ln: dict, meta: float = 0.90) -> float:
+    """Compra sugerida de materia prima para un turno: producción real de la línea por las horas del turno, por la meta de utilización y por la materia prima por unidad de producto (mp_por_t)."""
     return ln["real"] * S["horas_turno"] * meta * ln["mp_por_t"]
 
 
 def correr_turno(op: Operacion, pl, meta: float = 0.90, compra: float | None = None, mantenimiento: str = "ninguno",
                  resumen: dict | None = None, dist_falla_h: dict | None = None) -> dict:
-    """Ejecuta un turno de 8 h (runShift del profesor). meta: utilización objetivo (0 a 1); compra: t de materia prima.
-    PAT 134: con dist_falla_h (dict de motor/ajuste.py, duración de una detención correctiva en h), un turno con falla conserva
-    max(0, 1 − duración/8) de su capacidad, con la duración muestreada de random.Random(semilla y turno), como azar()."""
+    """Ejecuta un turno de 8 h. meta: utilización objetivo (0 a 1); compra: t de materia prima.
+    con dist_falla_h (dict de motor/ajuste.py, duración de una detención correctiva en h), un turno con falla conserva
+    max(0, 1 − duración/8) de su capacidad, con la duración muestreada de random.Random(semilla y turno), como azar."""
     if op.finalizada:
         raise ValueError("La evaluación ya fue finalizada: reinicie la práctica o importe un proyecto para seguir operando.")
     ln = linea(pl)
@@ -209,7 +210,7 @@ def correr_turno(op: Operacion, pl, meta: float = 0.90, compra: float | None = N
     eventos = []
     if op.stock is None:
         op.stock = S["stock_inicial"] * ln["alimentacion"] * h
-    if pl.rubro == "tomate" and op.stock > 0:                       # el tomate que esperó un turno se pierde en parte
+    if pl.rubro == "tomate" and op.stock > 0:
         perdida = op.stock * S["merma_patio"]; op.stock -= perdida
         eventos.append(f"Se descartaron {_cl(perdida)} t de tomate que esperó un turno en el patio.")
     recibido = compra * (1 - S["merma_recepcion"] * azar(sem, t * 13)); op.stock += recibido
@@ -224,7 +225,7 @@ def correr_turno(op: Operacion, pl, meta: float = 0.90, compra: float | None = N
     falla = azar(sem, t * 31 + 17) < S["p_falla"]; alerta = azar(sem, t * 27 + 12) < S["p_alerta"]
     causa = azar(sem, t * 43 + 17) < S["p_causa"]
     falla_h = None; disp_f = S["disp_falla"]
-    if falla and dist_falla_h is not None:          # PAT 134: duración de la falla ajustada a datos medidos
+    if falla and dist_falla_h is not None:
         from . import ajuste as AJ
         falla_h = max(0.0, AJ.muestrear(dist_falla_h, random.Random(f"{sem}:falla:{t}")))
         disp_f = max(0.0, 1.0 - falla_h / h)
@@ -259,7 +260,7 @@ def correr_turno(op: Operacion, pl, meta: float = 0.90, compra: float | None = N
         eventos.append("Sin evento especial observado: persiste la variabilidad común.")
     op.turno = t; op.turnos.append(reg); op.eventos += [dict(turno=t, texto=e) for e in eventos]
     entregar_muestras(op)
-    for n, (k, v) in enumerate(sorted(_estados(pl).items())):         # desgaste con el uso
+    for n, (k, v) in enumerate(sorted(_estados(pl).items())):
         p = pl.equipos[k].params["estado"]
         p.valor = max(S["estado_min"], min(1.0, v - S["desgaste_min"] - azar(sem, t + (n + 1) * 7) * S["desgaste_var"])) if v > S["estado_min"] else v
     return reg
@@ -278,9 +279,8 @@ def energia_turno(r: dict | None, fraccion: float) -> dict:
     return out
 
 
-# ----------------------------------------------------------------------------------------------- laboratorio
 def tomar_muestra(op: Operacion, pl) -> dict:
-    """Toma una muestra (sampleLab del profesor): el resultado llega uno o dos turnos después."""
+    """Toma una muestra: el resultado llega uno o dos turnos después."""
     if op.finalizada:
         raise ValueError("La evaluación ya fue finalizada.")
     t = op.turno; n = len(op.lab) + len(op.pendientes)
@@ -296,7 +296,7 @@ def tomar_muestra(op: Operacion, pl) -> dict:
 
 
 def entregar_muestras(op: Operacion):
-    """Entrega los resultados cuyo turno de entrega ya llegó (deliverLab del profesor)."""
+    """Entrega los resultados cuyo turno de entrega ya llegó."""
     quedan = []
     for tk in op.pendientes:
         if tk["entrega"] > op.turno:
@@ -306,7 +306,6 @@ def entregar_muestras(op: Operacion):
     op.pendientes = quedan
 
 
-# ----------------------------------------------------------------------------------------------- SPC
 def spc(valores: list[float], lo=None, hi=None) -> dict:
     """Carta de individuos con rango móvil (Montgomery, 2020): límites con MR/1,128; Cp, Cpk, Pp y Ppk.
 
@@ -337,6 +336,7 @@ def spc(valores: list[float], lo=None, hi=None) -> dict:
                estado="Sin señales" if estable else ("Puntos fuera de 3σ" if fuera else f"Racha de {int(S['racha'])} puntos a un lado"))
 
     def cap(sd):
+        """Índices de capacidad del proceso con la desviación sd: Cp = (hi - lo) / (6 sd) y Cpk como la menor distancia de la media a un límite sobre 3 sd; devuelve (None, None) si sd no es positiva y None en el índice al que le falte un límite."""
         if sd <= 0:
             return None, None
         cp = (hi - lo) / (6 * sd) if lo is not None and hi is not None else None
@@ -385,6 +385,7 @@ def grafico_control(valores: list[float], var: Q.Variable, r: dict, ancho: int =
 
 
 def grafico_demanda(valores: list[float], titulo: str, ancho: int = 520, alto: int = 190) -> str:
+    """Gráfico SVG de línea con los valores por turno, con ejes, puntos y título; el eje vertical llega a 1,15 veces el máximo."""
     p = 42; hi = max(valores) * 1.15 if valores else 1.0
     X = lambda i: p + i * (ancho - 2 * p) / max(1, len(valores) - 1)
     Y = lambda v: alto - p - v / hi * (alto - 2 * p)
@@ -397,15 +398,19 @@ def grafico_demanda(valores: list[float], titulo: str, ancho: int = 520, alto: i
               f'<text x="4" y="{alto - p}" font-size="10">0</text><text x="{ancho - p}" y="{alto - 10}" text-anchor="end" font-size="10">Turno</text></svg>')
 
 
-# ----------------------------------------------------------------------------------------------- evaluación
 CRITERIOS = [("diseno", "Diseño y balances", 15), ("restricciones", "Teoría de restricciones", 20), ("economia", "Dimensionamiento y economía", 15),
              ("calidad", "Control estadístico y calidad", 20), ("operacion", "Operación y perturbaciones", 15),
-             ("recuperacion", "Recuperación de calor (aporte del PAT)", 15)]
-MIN_JUSTIFICACION = 150     # caracteres; indicador de actividad, como el profesor no interpreta el texto
+             ("recuperacion", "Recuperación de calor (aporte de esta aplicación)", 15)]
+MIN_JUSTIFICACION = 150
+
+
+def criterios() -> list[tuple]:
+    """CRITERIOS desde cat_parametro_defecto (ámbito criterio_operacion); sin catálogo o sin criterios, la constante CRITERIOS."""
+    return _CAT.catalogo("cat_parametro_defecto", _AD3.criterios_de_operacion, lambda: CRITERIOS) or CRITERIOS
 
 
 def evaluar(op: Operacion, pl, inversion: float = 0.0, cascada_kW: float | None = None) -> dict:
-    """Puntaje automático por criterios (grade del profesor): sus 85 puntos más 15 de la recuperación de calor = 100.
+    """Puntaje automático por criterios: sus 85 puntos más 15 de la recuperación de calor = 100.
 
     Usa indicadores de actividad y logros; no interpreta el contenido de las justificaciones."""
     ln = linea(pl) if pl.resuelta else None
@@ -429,11 +434,12 @@ def evaluar(op: Operacion, pl, inversion: float = 0.0, cascada_kW: float | None 
         operacion=(10 if len(op.turnos) >= 5 else 5 if op.turnos else 0) + (5 if op.mantenimientos > 0 else 0),
         recuperacion=(10 if cascada_kW and cascada_kW > 0 else 0) + (5 if escrita("recuperacion") else 0),
     )
-    d["total"] = sum(d[k] for k, _n, _m in CRITERIOS)
+    d["total"] = sum(d[k] for k, _n, _m in criterios() if k in d)
     return d
 
 
 def finalizar(op: Operacion, pl, **kw) -> dict:
+    """Cierra la operación op: calcula su puntaje con evaluar, la marca como finalizada y lo devuelve; levanta ValueError si no se ha corrido ningún turno."""
     if not op.turnos:
         raise ValueError("Ejecute al menos un turno antes de finalizar.")
     op.puntaje = evaluar(op, pl, **kw); op.finalizada = True

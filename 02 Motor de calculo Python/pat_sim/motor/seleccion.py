@@ -1,14 +1,13 @@
-"""Selección de equipos comerciales después del diseño teórico (PAT 135, tarea T14, 05-11-2026).
+# Título: Selección de equipos comerciales después del diseño teórico
+"""Selección de equipos comerciales después del diseño teórico.
 
-Lo pide el profesor Torres en su correo del 04-11-2026 (01 Requisitos y diseno/Correo_profesor_Torres_04nov2026_proceso_iterativo.md):
-no existen equipos del tamaño justo, así que se eligen alternativas comerciales, eventualmente varias en paralelo que sumen al
+No existen equipos del tamaño justo, así que se eligen alternativas comerciales, eventualmente varias en paralelo que sumen al
 menos la capacidad; cada equipo trae su confiabilidad, que da la disponibilidad; con esa selección se vuelve al flujo para la
 teoría de restricciones y el costo de ineficiencia total, que dice si hacen falta redundancias.
 
-Método (PAT 135)
+Método
 - Capacidad requerida de cada equipo: la carga que resolvió el balance, en la magnitud con que motor/costeo.py costea su tipo
-  (t/h de carga, kg/h de agua evaporada o kW térmicos). El catálogo comercial está en la base (datos/mantenedor.py, tabla
-  catalogo_comercial, editable en el mantenedor con la clave del profesor).
+  (t/h de carga, kg/h de agua evaporada o kW térmicos). El catálogo comercial está en la base.
 - Alternativas por modelo del tipo: k = ⌈requerida / capacidad del modelo⌉ unidades iguales en paralelo (k = 1 es «un equipo más
   grande») y la misma con una unidad más (n = k + 1, redundancia).
 - Disponibilidad de una unidad A = MTBF/(MTBF + MTTR). Etapa con n en paralelo y k necesarias (k de n, binomial):
@@ -27,7 +26,7 @@ Método (PAT 135)
   total en «capacidad» (t/h de carga). El balance no cambia: la capacidad no limita el balance (motor/equipos.capacidad_param),
   así que las cifras de energía del Excel de Agrozzi (requisito R9) siguen iguales. La Línea (motor/linea_fluida.py) usa el
   MTBF y el MTTR del equipo y, con n unidades, los de una etapa equivalente con la misma capacidad esperada.
-PAT 139 (14-11-2026): el criterio de elección es el costo anual total del profesor Torres, C = C_inv + C_op + C_inef (motor/costo_total.py):
+el criterio de elección es el costo anual total del profesor Torres, C = C_inv + C_op + C_inef (motor/costo_total.py):
 C_inv es la anualidad de la inversión (anual_clp); C_op, la energía con la curva de eficiencia del equipo más el mantenimiento; C_inef,
 (1 − A_sist)·producción anual·margen, con A con el mantenimiento preventivo: A = 1 − ((1 − R) + t_MP). Las alternativas traen las
 claves nuevas C_inv, C_op, C_inef, C (US$/año), sus _clp, A, A_equipo y eta. Compatibilidad: ineficiencia_clp es ahora C_inef; total_clp
@@ -40,10 +39,11 @@ Supuestos con justificación en SUPUESTOS. Sin fuente segura, las cifras del cat
 from __future__ import annotations
 import math
 from datetime import date
+from .formato import numero_finito as _num
 from . import costeo as CO, costos
 from .operacion import Supuesto
 
-N_MAX = 10                       # unidades en paralelo como máximo por modelo
+N_MAX = 10
 _SD = "sin dato de la planta ni fuente segura"
 SUPUESTOS = {s.clave: s for s in [
     Supuesto("independencia", "Fallas de las unidades", 0.0, "—",
@@ -62,7 +62,6 @@ SUPUESTOS = {s.clave: s for s in [
 ]}
 
 
-# ---------------------------------------------------------------- confiabilidad
 def disponibilidad(mtbf: float, mttr: float) -> float:
     """A = MTBF/(MTBF + MTTR)."""
     mtbf, mttr = float(mtbf), float(mttr)
@@ -125,6 +124,7 @@ def crf(tasa: float, anios: float) -> float:
 
 
 def _pv(eq, clave):
+    """Valor float del parámetro clave del equipo; None si el parámetro no existe, no tiene valor, es booleano, no es numérico o no es finito."""
     p = eq.params.get(clave)
     if p is None or p.valor is None or isinstance(p.valor, bool):
         return None
@@ -164,16 +164,8 @@ def fallas_equivalentes(eq):
     return mr * frac / (1 - frac), mr, nota
 
 
-# ---------------------------------------------------------------- capacidad requerida
-def _num(x):
-    try:
-        x = float(x)
-    except (TypeError, ValueError):
-        return None
-    return x if math.isfinite(x) else None
-
-
 def _excluido(eq) -> bool:
+    """Indica si el equipo es de servicio (caldera, generador o alimentación) y queda fuera de la selección."""
     return eq.tipo.startswith(("caldera", "generador", "alimentacion"))
 
 
@@ -183,6 +175,7 @@ def requerimientos(pl) -> list[dict]:
     if not getattr(pl, "resuelta", False):
         return []
     out = []
+    lin = CO.linea()
     for k, eq in pl.equipos.items():
         if "capacidad" not in eq.params or eq.resultado is None or _excluido(eq):
             continue
@@ -190,8 +183,8 @@ def requerimientos(pl) -> list[dict]:
         if not carga or carga <= 0:
             continue
         tipo_cat, clave, magnitud, unidad, S = "generico", "generico", "Capacidad", "t/h", carga
-        if eq.tipo in CO._LINEA:
-            clave, _n, _q, magnitud, unidad, det, _s, _c = CO._LINEA[eq.tipo]
+        if eq.tipo in lin:
+            clave, _n, _q, magnitud, unidad, det, _s, _c = lin[eq.tipo]
             S = _num(eq.resultado.detalle.get(det)) if det != "carga_t_h" else carga
             tipo_cat = eq.tipo
             if not S or S <= 0:
@@ -212,7 +205,6 @@ def seleccion_actual(eq) -> dict | None:
                 capacidad_t_h=_pv(eq, "capacidad"))
 
 
-# ---------------------------------------------------------------- parámetros económicos
 def margen(rubro: str, economia: dict | None = None, desafio: dict | None = None) -> tuple[float, str]:
     """Margen de contribución ($/t de producto) y su fuente: economia["margen"] si existe; si no, el Supuesto de
     motor/mc_economico.py del rubro, acotado al precio de venta del desafío (el margen no puede superar el precio)."""
@@ -237,7 +229,7 @@ def margen(rubro: str, economia: dict | None = None, desafio: dict | None = None
 def parametros(pl, economia: dict | None = None, desafio: dict | None = None, f_inst: float = costos.F_INSTALACION,
                cepci_hoy: float = CO.CEPCI_HOY) -> dict:
     """Margen, horas, tasa, años, dólar, fracción de ociosidad, factor de instalación y producto por t de carga de cada equipo."""
-    from .resumen import _horas
+    from .planta import horas_temporada as _horas
     from . import lienzo as LZ
     economia = economia or {}
     if desafio is None:
@@ -264,7 +256,6 @@ def parametros(pl, economia: dict | None = None, desafio: dict | None = None, f_
                 mantencion_pct=float(economia["mantencion_pct"]) if _num(economia.get("mantencion_pct")) is not None else None)
 
 
-# ---------------------------------------------------------------- catálogo y alternativas
 def filas_catalogo(req: dict, catalogo: list[dict]) -> list[dict]:
     """Modelos del tipo del equipo en su unidad; si no hay, los genéricos en t/h de carga (y se marca)."""
     filas = [f for f in catalogo if f["tipo"] == req["tipo_catalogo"] and (f.get("unidad") or "") == req["unidad"]]
@@ -275,7 +266,7 @@ def filas_catalogo(req: dict, catalogo: list[dict]) -> list[dict]:
 
 def filas_equipo(req: dict, catalogo: list[dict], extra: list[dict] | None = None, solo: bool = False) -> list[dict]:
     """Modelos que se consideran para un equipo: los del catálogo (filas_catalogo) y las máquinas de fichas (extra); con solo y
-    extra, únicamente las de las fichas. PAT 136, T23."""
+    extra, únicamente las de las fichas. """
     extra = list(extra or [])
     filas = filas_catalogo(req, catalogo)
     if extra:
@@ -338,24 +329,23 @@ def evaluar(req: dict, fila: dict, n: int, k: int, P: dict, precio: dict | None 
     from . import linea_fluida as LF, costo_total as CT
     c = float(fila["capacidad"])
     if fila.get("_generico"):
-        c_tph = c                                  # el genérico está en t/h de carga
+        c_tph = c
     else:
         c_tph = c * req["tph_por_unidad"]
     mtbf, mttr = _num(fila.get("mtbf_h")), _num(fila.get("mttr_h"))
     f_conf = fila.get("fuente_confiabilidad") or ""
     if mtbf is None or mttr is None:
         cat = LF.categoria(req["tipo"]); mtbf, mttr = LF.FALLAS_TIPO[cat]
-        f_conf = f"Supuesto PAT 134 de motor/linea_fluida.py (FALLAS_TIPO, {cat}): el modelo no trae MTBF y MTTR"
+        f_conf = f"Supuestoe motor/linea_fluida.py (FALLAS_TIPO, {cat}): el modelo no trae MTBF y MTTR"
     A = disponibilidad(mtbf, mttr)
     D = req["carga_t_h"]
-    fp = (P["plan"] / D) if P.get("plan") else 1.0       # t de producto por t de carga de este equipo
+    fp = (P["plan"] / D) if P.get("plan") else 1.0
     util = capacidad_util(c_tph, n, A, D); ocio = capacidad_ociosa(c_tph, n, A, D, k)
     perdida_t = max(0.0, D - util) * fp * P["horas"]; ociosa_t = ocio * fp * P["horas"]
     c_perd = perdida_t * P["margen"]; c_ocio = ociosa_t * P["margen"] * P["frac_ocioso"]
     precio = precio or precio_unitario(fila, req["clave_costeo"], P["cepci_hoy"])
     inv = n * precio["precio_usd"] * P["f_inst"] * P["dolar"]
     anual = inv * crf(P["tasa"], P["anios"])
-    # costo anual total del profesor (PAT 139)
     S = D if fila.get("_generico") else req["requerida"]
     Pu, f_pot = _potencia_unidad(fila, req, ref)
     opc = dict(modelo=fila["modelo"], tipo=req["tipo"], n=n, k=k, capacidad=c, precio_usd=precio["precio_usd"], potencia_kw=Pu,
@@ -375,13 +365,12 @@ def evaluar(req: dict, fila: dict, n: int, k: int, P: dict, precio: dict | None 
                 fuente_precio=precio["fuente"], anio_precio=precio["anio"], inversion_clp=inv, anual_clp=anual,
                 total_clp=anual + c_mant + ct["C_inef_clp"], categoria=fila.get("categoria") or "Supuesto", generico=bool(fila.get("_generico")),
                 etiqueta=(f"{n} × {fila['modelo']}" + (f" ({k} de {n}, con redundancia)" if n > k else "")),
-                # PAT 139: criterio C = C_inv + C_op + C_inef (US$/año y en pesos)
                 C_inv=ct["C_inv"], C_op=ct["C_op"], C_inef=ct["C_inef"], C=ct["C"], C_inv_clp=ct["C_inv_clp"], C_op_clp=ct["C_op_clp"],
                 C_inef_clp=ct["C_inef_clp"], C_clp=ct["C_clp"], A=ct["A"], A_equipo=ct["A_equipo"], eta=ct["eta"], eta_relativa=ct["eta_relativa"],
                 factor_eta=dd["factor_eta"], q_unidad=ct["q_unidad"], mantenimiento_clp=c_mant, costo_energia_clp=c_en,
                 energia_kwh_anio=dd["energia_kwh_anio"] if Pu else None, potencia_unidad_kw=Pu, fuente_potencia=f_pot,
                 total_con_energia_clp=ct["C_clp"], fuentes_costo=ct["fuentes"], avisos_costo=ct["avisos"],
-                detalle_costo=dd)                  # PAT 140 c: base de cálculo de C para la ficha comparativa de 3 opciones
+                detalle_costo=dd)
 
 
 def alternativas(req: dict, filas: list[dict], P: dict, n_max: int = N_MAX, redundancia: bool = True, ref: dict | None = None) -> list[dict]:
@@ -414,9 +403,9 @@ def decidir_redundancia(base: dict, con: dict) -> dict:
 def seleccionar(pl, catalogo: list[dict] | None = None, economia: dict | None = None, desafio: dict | None = None,
                 n_max: int = N_MAX, bd=None, f_inst: float = costos.F_INSTALACION, cepci_hoy: float = CO.CEPCI_HOY,
                 fichas: dict | None = None, solo_fichas=()) -> dict:
-    """Alternativas de cada equipo, la recomendada (menor costo anual total C = C_inv + C_op + C_inef, del profesor Torres) y la
+    """Alternativas de cada equipo, la recomendada y la
     decisión de redundancia de su modelo. catalogo: filas de la tabla catalogo_comercial (por omisión, desde la base o la semilla).
-    PAT 136, T23 (retrocompatible): fichas = {equipo: [filas con el formato del catálogo]} suma máquinas reales (motor/fichas.py,
+    T23 (retrocompatible): fichas = {equipo: [filas con el formato del catálogo]} suma máquinas reales (motor/fichas.py,
     ficha_a_fila_catalogo) a las del catálogo; los equipos de solo_fichas usan únicamente esas (si tienen)."""
     if catalogo is None:
         from ..datos import mantenedor as M
@@ -445,7 +434,7 @@ def seleccionar(pl, catalogo: list[dict] | None = None, economia: dict | None = 
 
 def analizar_linea(elegidas: list[dict], plan: float | None = None) -> dict:
     """Teoría de restricciones con la capacidad efectiva esperada (referida al producto) y disponibilidad de la línea en serie.
-    elegidas: alternativas (una por etapa) de evaluar()."""
+    elegidas: alternativas (una por etapa) de evaluar."""
     if not elegidas:
         return dict(etapas=[], cuello=None, A_linea=None, capacidad_linea=None, plan=plan)
     filas = []
@@ -463,17 +452,16 @@ def analizar_linea(elegidas: list[dict], plan: float | None = None) -> dict:
                 ineficiencia_clp=sum(f["ineficiencia_clp"] for f in filas))
 
 
-# ---------------------------------------------------------------- aplicar a la planta
 def aplicar(pl, elecciones: dict) -> int:
     """Deja la selección en cada equipo: modelo, unidades (n y k), MTBF y MTTR de una unidad y capacidad instalada total
-    (t/h de carga). elecciones: {equipo: alternativa de evaluar()}. No resuelve de nuevo: el balance no cambia."""
+    (t/h de carga). elecciones: {equipo: alternativa de evaluar}. No resuelve de nuevo: el balance no cambia."""
     hoy = date.today().isoformat(); n_ok = 0
     for eid, a in elecciones.items():
         eq = pl.equipos.get(eid)
         if eq is None or a is None or "unidades" not in eq.params:
             continue
         cat = a.get("categoria") or "Supuesto"
-        f = f"Selección de equipos (PAT 135, {hoy}): {a['etiqueta']}; catálogo comercial ({cat})"
+        f = f"Selección de equipos ({hoy}): {a['etiqueta']}; catálogo comercial ({cat})"
         eq.set("modelo", a["modelo"], categoria=cat, fuente=f)
         eq.set("unidades", int(a["n"]), categoria=cat, fuente=f)
         eq.set("unidades_requeridas", int(a["k"]), categoria=cat, fuente=f)
@@ -503,7 +491,6 @@ def elegida_actual(etapa: dict) -> dict | None:
     return next((a for a in etapa["alternativas"] if a["modelo"] == act["modelo"] and a["n"] == act["n"]), None)
 
 
-# ---------------------------------------------------------------- gancho para traer más tamaños con Tavily
 def tamanos_web(tipo: str, clave: str | None, consulta: str | None = None, dolar: float = costos.DOLAR, euro: float = costos.EURO,
                 _abrir=None) -> list[dict]:
     """Candidatos a modelos comerciales desde internet (Tavily, datos/precios_web.py): capacidad y precio leídos de cada página,
@@ -512,10 +499,11 @@ def tamanos_web(tipo: str, clave: str | None, consulta: str | None = None, dolar
     from ..datos import precios_web as PW
     if not clave:
         return []
-    if tipo in CO._LINEA:
-        _k, nombre, q, magnitud, unidad, _d, _s, _c = CO._LINEA[tipo]
+    lin = CO.linea()
+    if tipo in lin:
+        _k, nombre, q, magnitud, unidad, _d, _s, _c = lin[tipo]
     else:
-        nombre, q, magnitud, unidad = "Equipo genérico", CO.REFERENCIAS["generico"]["consulta"], "Capacidad", "t/h"
+        nombre, q, magnitud, unidad = "Equipo genérico", CO.referencia("generico")["consulta"], "Capacidad", "t/h"
     consulta = consulta or q.format(s="").replace("  ", " ").strip() + " models capacity"
     try:
         resp = PW.buscar_tavily(consulta, clave, _abrir=_abrir)
@@ -537,10 +525,6 @@ def tamanos_web(tipo: str, clave: str | None, consulta: str | None = None, dolar
     return out
 
 
-# ================================================================== PAT 136, T23: planta real, combinaciones de máquinas
-# Punto 10 de los comentarios del profesor Torres (13-11-2026): para cada equipo de la planta se comparan combinaciones de máquinas
-# reales (una grande contra n chicas, con o sin unidad de reserva) en costo, disponibilidad (k de n), espacio (área de planta) y
-# energía (potencia). Las máquinas vienen de fichas (motor/fichas.py: Tavily o el catálogo Supuesto de 99 modelos).
 SUPUESTOS.update({s.clave: s for s in [
     Supuesto("area_escala", "Exponente de cada dimensión de un equipo con su capacidad", 1.0 / 3.0, "—",
              "Semejanza geométrica: largo, ancho y alto crecen con la capacidad elevada a 1/3, el mismo exponente de las familias de "
@@ -572,6 +556,7 @@ def referencias_equipo(pl, equipo: str) -> dict:
         out.update(largo=float(d["largo"]), ancho=float(d["ancho"]), area_m2=float(d["largo"]) * float(d["ancho"]),
                    fuente_dim=f"Layout: {d.get('categoria', 'Supuesto')}, {d.get('fuente', '')}"[:300])
     except Exception:
+        # Sin dimensiones de layout se usan solo los datos del catálogo.
         pass
     P, f = LY.potencia_electrica(eq)
     if P:
@@ -580,16 +565,17 @@ def referencias_equipo(pl, equipo: str) -> dict:
 
 
 def _fila_de(filas: list[dict], modelo: str) -> dict:
+    """Fila de las filas dadas cuyo modelo coincide con modelo; diccionario vacío si no hay."""
     return next((f for f in filas if f.get("modelo") == modelo), {})
 
 
 def enriquecer(a: dict, fila: dict, req: dict, P: dict, ref: dict | None = None, precio_kwh: float = PRECIO_KWH) -> dict:
-    """Agrega a una alternativa de evaluar() el espacio (área de planta de las n unidades con pasillo) y la energía (potencia de las
+    """Agrega a una alternativa de evaluar el espacio (área de planta de las n unidades con pasillo) y la energía (potencia de las
     k unidades en operación y su costo anual). La ficha manda; sin ficha, se escala la huella y la potencia del equipo de la planta."""
     ref = ref or {}
     s_esc = SUPUESTOS["area_escala"].valor; pas = SUPUESTOS["pasillo_unidad"].valor
     c = float(a["capacidad_modelo"]); base_req = req["carga_t_h"] if fila.get("_generico") else req["requerida"]
-    razon = c / base_req if base_req else 1.0       # tamaño de la unidad relativo al que pide el equipo de la planta
+    razon = c / base_req if base_req else 1.0
     L, W, f_dim = None, None, ""
     if _num(fila.get("largo_m")) and _num(fila.get("ancho_m")):
         L, W, f_dim = float(fila["largo_m"]), float(fila["ancho_m"]), "Ficha: " + str(fila.get("fuente_dimensiones") or "dimensiones de la ficha")
@@ -606,7 +592,6 @@ def enriquecer(a: dict, fila: dict, req: dict, P: dict, ref: dict | None = None,
     D = req["carga_t_h"]
     carga = min(1.0, D / (a["k"] * a["capacidad_modelo_t_h"])) if a["k"] * a["capacidad_modelo_t_h"] > 0 else 1.0
     kw = a["k"] * Pu * carga if Pu is not None else None
-    # PAT 139: la energía lleva el factor η_max/η(q) de la curva del equipo (costo_total); el costo de la energía ya es parte de C_op
     kwh = kw * P["horas"] * a.get("factor_eta", 1.0) if kw is not None else None
     c_en = kwh * precio_kwh if kwh is not None else 0.0
     a.update(area_unidad_m2=area_u, area_total_m2=(a["n"] * area_u) if area_u is not None else None, fuente_area=f_dim,
@@ -615,7 +600,6 @@ def enriquecer(a: dict, fila: dict, req: dict, P: dict, ref: dict | None = None,
              total_con_energia_clp=a["total_clp"] + c_en,
              garantia_meses=_num(fila.get("garantia_meses")), plazo_entrega_semanas=_num(fila.get("plazo_entrega_semanas")),
              peso_kg=_num(fila.get("peso_kg")), material=fila.get("material") or "", url=fila.get("url") or "")
-    # con el precio de la electricidad pedido, C_op y C = C_inv + C_op + C_inef se recalculan (la energía es parte de C_op)
     d = P["dolar"]
     a.update(C_op_clp=a["mantenimiento_clp"] + c_en, C_clp=a["anual_clp"] + a["mantenimiento_clp"] + c_en + a["ineficiencia_clp"])
     a.update(C_op=a["C_op_clp"] / d, C=a["C_clp"] / d)

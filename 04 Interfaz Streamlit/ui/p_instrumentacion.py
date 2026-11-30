@@ -1,9 +1,10 @@
+# Título: Pantalla Lazos de control (antes Instrumentación)
 """Pantalla Lazos de control (antes Instrumentación): lazos ISA-5.1 puestos directo en el lienzo y su diagrama de lazo ISA-5.4.
 
-PAT 134: muestra también los instrumentos y elementos ISA-5.4 agregados en el lienzo de Diseño, con su símbolo y sus líneas de
+Muestra también los instrumentos y elementos ISA-5.4 agregados en el lienzo de Diseño, con su símbolo y sus líneas de
 señal; el diagrama de lazo se elige por número de lazo (pat_sim.motor.instrumentacion.lazos) y toma la caja de conexiones unida
 en el lienzo.
-PAT 142 (pedido de Jaime del 19-11-2026): arriba, el mismo lienzo de la Planta ficticia en la vista «lazos» (clave lazos_lienzo):
+arriba, el mismo lienzo de la Planta ficticia en la vista «lazos» (clave lazos_lienzo):
 los equipos y las corrientes no se editan; los instrumentos sí, y los lazos típicos (temperatura, presión, nivel, caudal y
 concentración) se sueltan sobre un equipo. Una línea de señal entre instrumentos de lazos distintos es una relación entre lazos
 (cascada, razón, prealimentación o enclavamiento). Debajo, tres pestañas: Lazos de la planta (tabla, revisión de los lazos y el
@@ -15,15 +16,15 @@ from pat_sim.motor.planta import Instrumento
 from pat_sim.simbolos import isa51, isa54
 from pat_sim.motor import instrumentacion as IN, lienzo as LZ
 from . import comun as C
-from . import ayudas_tablas as AT   # PAT 134: «?» de cada tabla
-from . import lienzo as L           # PAT 142
-from . import validacion as VAL     # PAT 143: validador del diseño y botón «Pista»
+from . import ayudas_tablas as AT
+from . import lienzo as L
+from . import validacion as VAL
 
-CLAVE_LIENZO = "lazos_lienzo"       # PAT 142: componente del lienzo de esta pantalla
+CLAVE_LIENZO = "lazos_lienzo"
 
 
 def _procesar_eventos(pl) -> bool:
-    """PAT 142: aplica los eventos del lienzo de lazos que aún no se aplican, con el historial de la Planta ficticia. Los eventos de
+    """Aplica los eventos del lienzo de lazos que aún no se aplican, con el historial de la Planta ficticia. Los eventos de
     equipos y corrientes no se aceptan aquí (se arman en Planta ficticia)."""
     from . import p_diseno as PD
     ss = st.session_state
@@ -38,18 +39,18 @@ def _procesar_eventos(pl) -> bool:
         else:
             try:
                 r = LZ.aplicar_con_historial(pl, ev, hist, PD.TIPOS)
-            except Exception as e:               # un evento malo no bota la pantalla
+            except Exception as e:
                 r = dict(ok=False, mensaje=f"No se pudo aplicar «{ev.get('evento')}»: {e}")
         ss[CLAVE_LIENZO + "_seq"] = int(ev["seq"])
         if r.get("mensaje"):
             msgs.append(dict(seq=int(ev["seq"]), texto=r["mensaje"], tipo="ok" if r.get("ok") else "error", id=r.get("id"), sel=r.get("sel")))
     del msgs[:-6]
-    C.marcar_cambio()                           # la planta única cambió: las demás pantallas lo ven
+    C.marcar_cambio()
     return True
 
 
 def _lienzo(pl):
-    """PAT 142: lienzo en la vista «lazos» con el catálogo de lazos típicos e instrumentación."""
+    """Lienzo en la vista «lazos» con el catálogo de lazos típicos e instrumentación."""
     from . import p_diseno as PD
     ss = st.session_state
     if not pl.equipos:
@@ -62,11 +63,11 @@ def _lienzo(pl):
         else:
             sol, motivo = LZ.resolver_parcial(pl)
         prec = PD._precedencia()
-        res = VAL.revisar("lazos", motivo=motivo, precedencia=prec)       # PAT 143: reglas ISA y de las pantallas anteriores
+        res = VAL.revisar("lazos", motivo=motivo, precedencia=prec)
         datos = LZ.datos_lienzo(pl, sol, motivo, LZ.catalogo_lazos(), int(ss.get(CLAVE_LIENZO + "_seq", 0)),
                                 ss.get(CLAVE_LIENZO + "_mensajes", []), PD._kpis_recuperacion(pl), PD._historial(pl).resumen(),
                                 prec, vista="lazos", libre=True, validacion=res)
-    VAL.panel("lazos", res)              # PAT 143: advertencia que no deja avanzar y botón «Pista», sobre el lienzo
+    VAL.panel("lazos", res)
     L.lienzo(datos, key=CLAVE_LIENZO)
     C.ayuda("- Arrastre un lazo típico del catálogo de la izquierda y suéltelo sobre un equipo: quedan sus instrumentos con el "
             "número de lazo siguiente libre y sus líneas de señal (medición unida a proceso, transmisor, controlador, convertidor I/P y "
@@ -85,28 +86,31 @@ def _lienzo(pl):
 
 
 def mostrar():
+    """Dibuja la pestaña Lazos de control: lienzo y tres subpestañas (lazos de la planta, diagrama de lazo ISA-5.4 y referencia ISA-5.1)."""
     pl = C.planta()
-    C.ayuda("Identificación y símbolos según ISA-5.1 (tutorial de Carballo y Romero, 2011: Tablas 3, 4, 15 y 17); "   # PAT 134: ayuda «?»
+    C.ayuda("Identificación y símbolos según ISA-5.1 (tutorial de Carballo y Romero, 2011: Tablas 3, 4, 15 y 17); "
             "el diagrama de lazo sigue la estructura de ISA-5.4 y rotula su información mínima (diapositivas ISA del curso, p. 32). "
             "Ambas normas actuales son pagadas y no están en la carpeta del proyecto: el diagrama de lazo es una versión simplificada "
             "y así se declara.", "Lazos de control", 3)
-    res = _lienzo(pl)                                                 # PAT 142; PAT 143: con la revisión del validador
-    t1, t2, t3 = st.tabs(["Lazos de la planta", "Diagrama de lazo ISA-5.4", "Referencia ISA-5.1"])   # PAT 142: pestañas grandes
+    res = _lienzo(pl)
+    t1, t2, t3 = st.tabs(["Lazos de la planta", "Diagrama de lazo ISA-5.4", "Referencia ISA-5.1"])
     with t1:
         _tabla_lazos(pl, res)
     with t2:
         _diagrama(pl)
     with t3:
         _referencia()
-    VAL.redibujar_si_cambio("lazos")         # PAT 143: la franja del proceso se pone al día si cambió el bloqueo
+    VAL.redibujar_si_cambio("lazos")
 
 
 def _relaciones_de(rels, id_) -> str:
+    """Texto con las relaciones del instrumento id_ con otros lazos, separadas por punto y coma."""
     return "; ".join(f"{r['nombre']} con el lazo {r['lazo_destino'] if r['origen'] == id_ else r['lazo_origen']} ({r['origen']} → {r['destino']})"
                      for r in rels if id_ in (r["origen"], r["destino"]))
 
 
 def _tabla_lazos(pl, res=None):
+    """Tabla de los lazos de la planta (identificación, símbolo, equipo, señales y relaciones), con el control para quitar un instrumento y la revisión de avisos."""
     AT.tabla("ins_lazos", "Lazos de la planta", 4)
     if pl.instrumentos:
         rels = IN.relaciones(pl); filas = []
@@ -124,8 +128,7 @@ def _tabla_lazos(pl, res=None):
         q = st.selectbox("Quitar un instrumento", range(len(pl.instrumentos)), key="ins_del",
                          format_func=lambda i: f"{isa51.tag(pl.instrumentos[i].letras, pl.instrumentos[i].numero)} · {pl.instrumentos[i].equipo or 'sin equipo'}")
         if st.button("Quitar instrumento", key="ins_quitar"):
-            IN.quitar(pl, IN.ident(pl.instrumentos[q])); C.marcar_cambio(); st.rerun()      # PAT 134: también sus líneas de señal
-        # PAT 143: los errores van en la advertencia sobre el lienzo (con su botón «Pista»); aquí quedan los avisos, que no bloquean
+            IN.quitar(pl, IN.ident(pl.instrumentos[q])); C.marcar_cambio(); st.rerun()
         if res is None:
             from . import p_diseno as PD
             res = VAL.revisar("lazos", precedencia=PD._precedencia())
@@ -148,7 +151,7 @@ def _tabla_lazos(pl, res=None):
 def _agregar_sin_lienzo(pl):
     """El formulario de antes, para quien no use el arrastre: un lazo típico completo o un instrumento suelto."""
     with st.expander("Agregar un lazo sin lienzo"):
-        if pl.equipos:                                                  # PAT 142: lazo típico desde el formulario
+        if pl.equipos:
             with st.form("form_lazo_tipico"):
                 a, b = st.columns(2)
                 var = a.selectbox("Lazo típico", list(IN.TIPICOS), format_func=lambda k: f"Control de {IN.NOMBRE_TIPICO[k]}", key="ins_tip_var")
@@ -194,6 +197,7 @@ def _agregar_sin_lienzo(pl):
 
 
 def _diagrama(pl):
+    """Dibuja el diagrama de lazo ISA-5.4 del lazo elegido, con su descarga en SVG y la tabla de señales."""
     lz = IN.lazos(pl)
     if not lz:
         st.info("Agregue un lazo en el lienzo para ver su diagrama de lazo.")
@@ -208,9 +212,8 @@ def _diagrama(pl):
     senal = c2.text_input("Señal", "4-20 mA", key="ins_senal_txt")
     try:
         ub = ins.ubicacion if ins.ubicacion in isa51.UBICACIONES else "dcs"
-        if ins.simbolo in isa51.FUNCIONES:                 # PAT 134: tipo de burbuja del lienzo → forma del controlador
+        if ins.simbolo in isa51.FUNCIONES:
             ub = {"compartido": "dcs", "plc": "plc", "computador": "computador"}.get(ins.simbolo, ins.ubicacion)
-        # PAT 142: información mínima de ISA-5.4 (p. 32): título, relaciones, alimentación y acción en falla
         fin = next((m for m in Lz["miembros"] if IN.es_final(m)), None)
         alim = {}
         for m in Lz["miembros"]:
@@ -229,7 +232,7 @@ def _diagrama(pl):
     except ValueError as ex:
         st.error(str(ex))
     if Lz["senales"] or len(Lz["miembros"]) > 1:
-        AT.tabla("ins_senales", "Señales del lazo")   # PAT 134: «?» de la tabla
+        AT.tabla("ins_senales", "Señales del lazo")
         C.mostrar_tabla([dict(o=x["origen"], s=isa51.SENALES.get(x.get("senal"), ("?",))[0], d=x.get("destino"), p=x.get("parametro") or "—",
                               r=IN.RELACIONES_CORTO.get(x.get("relacion") or "", "—"))
                          for x in Lz["senales"]],
@@ -238,12 +241,13 @@ def _diagrama(pl):
 
 
 def _referencia():
+    """Muestra la referencia de ISA-5.1: primeras letras, letras sucesivas y símbolos por ubicación."""
     a, b = st.columns(2)
     with a:
-        AT.tabla("ins_primera", "Primera letra")   # PAT 134: «?» de la tabla
+        AT.tabla("ins_primera", "Primera letra")
         C.mostrar_tabla([dict(l=k, d=v) for k, v in isa51.PRIMERA_LETRA.items()], [("l", "Primera letra", "txt", 0), ("d", "Variable medida", "txt", 0)])
     with b:
-        AT.tabla("ins_sucesivas", "Letras sucesivas")   # PAT 134: «?» de la tabla
+        AT.tabla("ins_sucesivas", "Letras sucesivas")
         C.mostrar_tabla([dict(l=k, d=v) for k, v in isa51.LETRAS_SUCESIVAS.items()], [("l", "Letra sucesiva", "txt", 0), ("d", "Función", "txt", 0)])
     st.markdown("**Símbolos por ubicación (Tabla 4)**")
     cols = st.columns(len(isa51.UBICACIONES))

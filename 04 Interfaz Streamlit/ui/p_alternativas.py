@@ -1,14 +1,16 @@
-"""Pestaña Alternativas (PAT 133, mejoras 1 y 4): la comparación multicriterio del Capítulo 3 dentro de la aplicación y la
+# Título: Pestaña Alternativas
+"""Pestaña Alternativas: la comparación multicriterio del Capítulo 3 dentro de la aplicación y la
 aproximación mínima de temperatura que da el menor costo total anual. Economía evalúa la alternativa que se elige aquí."""
 from __future__ import annotations
 import pandas as pd
 import streamlit as st
 from pat_sim.motor import alternativas as AL
 from . import comun as C
-from . import ayudas_tablas as AT   # PAT 134: «?» de cada tabla
+from . import ayudas_tablas as AT
 
 
 def precio_sesion(r) -> float:
+    """Precio del combustible de la sesión para el resumen dado: el de la biomasa si ese es su combustible y el del gas en otro caso."""
     E = st.session_state.economia
     return float(E.get("precio_biomasa", C.PRECIO_BIOMASA)) if r.get("combustible") == "biomasa" else float(E["precio_gas"])
 
@@ -18,7 +20,7 @@ def alternativas_sesion(pl, r) -> dict:
     ss = st.session_state; E = ss.economia
     pesos = tuple(ss.get("alt_pesos", (1 / 3, 1 / 3, 1 / 3)))
     clave = (id(pl), pl.nombre, round(r["Qsumidero"], 3), round(r["cascada"], 3), r["dT_min"], r["T_final"], precio_sesion(r),
-             E["dolar"], E["tasa"], ss.cop, pesos, C.version_planta())   # PAT 136: versión de la planta única
+             E["dolar"], E["tasa"], ss.cop, pesos, C.version_planta())
     if ss.get("alt_clave") != clave:
         ss.alt_res = AL.alternativas(pl, r, precio_sesion(r), E["dolar"], E["tasa"], AL.VIDA, cop=ss.cop, pesos=pesos)
         ss.alt_clave = clave
@@ -32,10 +34,11 @@ def elegida(X) -> str:
 
 
 def mostrar():
+    """Dibuja la pestaña Alternativas: compara las cuatro alternativas de recuperación de calor por suma ponderada y barrido de pesos, con los datos de Economía."""
     ss = st.session_state; pl = C.planta(); E = ss.economia
     C.ayuda(C.esc("Las cuatro alternativas y el método de comparación: suma ponderada con normalización por rango de "
                   "tres criterios y barrido de pesos con paso 0,01. Precio, dólar y tasa se toman de la pestaña Economía; el horizonte es la vida útil "
-                  "tributaria de 15 años (SII, Res. Ex. 43/2002)."), "Alternativas de recuperación de calor", 3)   # PAT 134: ayuda «?»
+                  "tributaria de 15 años (SII, Res. Ex. 43/2002)."), "Alternativas de recuperación de calor", 3)
     if not C.exigir_resuelta():
         return
     r = C.resumen_actual()
@@ -58,7 +61,7 @@ def mostrar():
     for k, a in X["alts"].items():
         filas.append(dict(k=k, n=a["nombre"], q=a["Q"], cob=a["cob"] * 100, eq=a["equipos"], ar=a["area_medio"] or None,
                           inv=a["inv"]["medio"], pe=a["p_eq"], van=a["ev"]["VAN"], pt=X["puntajes"].get(k), ba=X["barrido"].get(k, 0) * 100))
-    AT.tabla("alt_comparacion", "Comparación", 4,   # PAT 134: «?» de la tabla
+    AT.tabla("alt_comparacion", "Comparación", 4,
              u_bio="; en biomasa, U del gas de escape como Supuesto con el orden de magnitud de Incropera et al. (2007)" if bio else "")
     C.mostrar_tabla(filas, [("k", "Alternativa", "txt", 0), ("n", "Descripción", "txt", 0), ("q", "Calor (kW)", "num", 1), ("cob", "Cobertura (%)", "num", 1),
                             ("eq", "Equipos", "num", 0), ("ar", "Área con U medio (m²)", "num", 0), ("inv", "Inversión (M$)", "clp", 1),
@@ -77,7 +80,7 @@ def mostrar():
     with st.expander(f"Etapas de {sel}", expanded=False):
         et = X["alts"][sel]["etapas"]
         if et:
-            AT.tabla("alt_etapas", "Etapas de intercambio")   # PAT 134: «?» de la tabla
+            AT.tabla("alt_etapas", "Etapas de intercambio")
             C.mostrar_tabla(et, [("corriente", "Corriente", "txt", 0), ("tipo", "Tipo", "txt", 0), ("Q", "Calor (kW)", "num", 1),
                                  ("Tc_in", "Frío entra (°C)", "num", 1), ("Tc_out", "Frío sale (°C)", "num", 1), ("Th_in", "Caliente entra (°C)", "num", 1),
                                  ("Th_out", "Caliente sale (°C)", "num", 1), ("LMTD", "LMTD (°C)", "num", 1), ("A_medio", "Área (m²)", "num", 1)])
@@ -103,7 +106,7 @@ def mostrar():
         borde = op["dT"] in (o["filas"][0]["dT"], o["filas"][-1]["dT"])
         if borde:
             st.caption("El óptimo queda en el borde del rango: con este precio del combustible conviene ir al extremo.")
-        C.ayuda(C.esc(f"Factor de recuperación del capital {C.fmt(o['crf'], 4)} con la tasa de Economía y 15 años. "   # PAT 134
+        C.ayuda(C.esc(f"Factor de recuperación del capital {C.fmt(o['crf'], 4)} con la tasa de Economía y 15 años. "
                       "Método: Linnhoff y Ahmad (1990), en Kemp (2007), cap. 3."))
         if st.button(f"Usar ΔTmin = {C.fmt(op['dT'], 1)} °C en la planta", key="alt_opt_usar"):
             pl.globales["dT_min"] = float(op["dT"]); ss["rc_dT"] = float(op["dT"]); C.resolver(pl); ss.pop("alt_opt", None); st.rerun()

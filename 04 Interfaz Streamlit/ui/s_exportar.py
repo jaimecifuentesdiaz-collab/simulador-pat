@@ -1,4 +1,5 @@
-"""Sección Exportar de la pestaña Informe (PAT 133, mejora 18): el balance en Excel con fórmulas y el informe listo para
+# Título: Sección Exportar de la pestaña Informe
+"""Sección Exportar de la pestaña Informe: el balance en Excel con fórmulas y el informe listo para
 imprimir o guardar como PDF desde el navegador."""
 from __future__ import annotations
 import streamlit as st
@@ -7,10 +8,10 @@ from . import comun as C
 
 
 def mostrar(pl, r):
-    """pl: planta resuelta; r: C.resumen_actual(). Dos botones de descarga."""
+    """Pl: planta resuelta; r: C.resumen_actual. Dos botones de descarga."""
     from .p_informe import construir_html
     ss = st.session_state
-    C.ayuda("El Excel trae dos hojas: Corrientes (caudal, temperatura y calor) y Recuperación (sumidero, mapa, cascada y coberturas). "   # PAT 134: ayuda «?»
+    C.ayuda("El Excel trae dos hojas: Corrientes (caudal, temperatura y calor) y Recuperación (sumidero, mapa, cascada y coberturas). "
             "Los totales, las coberturas y el calor de cada etapa son fórmulas que referencian las celdas de datos. "
             "El informe para imprimir se abre en el navegador; su botón «Imprimir o guardar como PDF» lo deja en tamaño carta.", "Exportar")
     if not pl.resuelta:
@@ -19,7 +20,7 @@ def mostrar(pl, r):
     E = ss.get("economia") or {}
     try:
         xlsx = X.balance_xlsx(pl, r, E)
-    except Exception as e:                    # planta sin corrientes o resumen incompleto
+    except Exception as e:
         st.error(f"No se pudo armar el Excel: {e}")
         xlsx = None
     doc = X.informe_imprimible(construir_html(pl, r, E, ss.get("cop", 2.0)))

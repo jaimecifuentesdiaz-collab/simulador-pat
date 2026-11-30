@@ -1,4 +1,5 @@
-"""Almacenamiento común SQLite y SharePoint con bloqueo optimista (PAT 133, mejora 15).
+# Título: Almacenamiento común SQLite y SharePoint con bloqueo optimista
+"""Almacenamiento común SQLite y SharePoint con bloqueo optimista.
 
 SharePoint se prueba con un cliente HTTP simulado que imita la API de listas de Microsoft Graph (no hay acceso al sitio real)."""
 import json, re, urllib.parse
@@ -71,7 +72,7 @@ def _ciclo(al):
     assert (v1["numero"], v2["numero"]) == (1, 2) and al.ultima_version_numero(pid) == 2
     assert [v["numero"] for v in al.listar_versiones(pid)] == [2, 1]
     assert len(al.listar_corridas(v1["id"])) == 1
-    with pytest.raises(AL.ConflictoVersion):           # otro usuario trabajaba sobre la versión 1
+    with pytest.raises(AL.ConflictoVersion):
         al.guardar_version(pid, pl2, "tarde", esperada=1)
     assert al.ultima_version_numero(pid) == 2
     with pytest.raises(ValueError):
@@ -94,7 +95,7 @@ def test_sharepoint_ciclo_completo_con_cliente_simulado(sp):
 def test_sharepoint_412_cuando_otro_usuario_guarda_en_medio(sp):
     pid = sp.crear_proyecto("Concurrente", "pellet"); pl = pellet.crear()
     sp.guardar_version(pid, pl, "v1")
-    def otro_usuario(g):                                 # otro cliente sube la versión entre la lectura y el PATCH
+    def otro_usuario(g):
         it = g.listas["LP"][pid]; it["fields"]["UltimaVersion"] = 2; it["eTag"] = f'"{pid},99"'
     sp.http.antes_de_patch = otro_usuario
     with pytest.raises(AL.ConflictoVersion) as e:

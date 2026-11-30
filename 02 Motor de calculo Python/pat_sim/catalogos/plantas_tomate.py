@@ -1,13 +1,14 @@
-"""Catálogo de plantas de pasta de tomate: PAT 138 (13-11-2026) y PAT 139 (14-11-2026, comentarios del profesor Torres).
+# Título: Catálogo de plantas de pasta de tomate
+"""Catálogo de plantas de pasta de tomate: (13-11-2026).
 
-PAT 139: la planta se describe con dos elecciones independientes.
+La planta se describe con dos elecciones independientes.
 - MODELO (10): lo que distingue a una planta por su producto y su proceso, sin tamaño: los °Brix de la pasta, el quiebre (hot
   break o cold break), el evaporador con o sin termocompresión del vapor (TVR) y el número de efectos.
 - TAMAÑO (3): chica, mediana y grande: tomate por temporada, días de temporada y horas de proceso por día. La mediana es la
   temporada de Agrozzi (450.000 t en 76 días, tres turnos).
 La combinación modelo × tamaño (30 plantas) se identifica con una id compuesta «modelo|tamano», por ejemplo «agrozzi|mediana».
 El modelo «agrozzi» con el tamaño «mediana» repite exactamente los valores de agrozzi.BASE: crear_escenario("agrozzi|mediana")
-da la misma planta que agrozzi.crear() (hot break 15.956,0 kW, cascada 9.073,8 kW y pinch 9.722,9 kW).
+da la misma planta que agrozzi.crear (hot break 15.956,0 kW, cascada 9.073,8 kW y pinch 9.722,9 kW).
 
 Las plantas son variantes de la planta basada en Agrozzi (escenarios/agrozzi.py, el tipo «tomate» de catalogos/plantas_genericas.py):
 la misma cadena de operaciones (recepción, lavado, trituración, quiebre, refinado, MVR, múltiple efecto, esterilización,
@@ -19,7 +20,7 @@ soporta en agrozzi.crear:
 - tvr (termocompresión del vapor en el primer efecto) y N (número de efectos del evaporador de múltiple efecto): el modelo.
   Los dos evaporadores MVR de preconcentración se mantienen en todas.
 
-Compatibilidad con PAT 138: VARIANTES, IDS, tabla(), variante(id), capacidad_media_t_h, fuentes, kw_escenario y crear_escenario
+Compatibilidad: VARIANTES, IDS, tabla, variante(id), capacidad_media_t_h, fuentes, kw_escenario y crear_escenario
 siguen funcionando con las 10 ids viejas (pequena_28, pequena_36cb, mediana_28, mediana_30, mediana_36cb, agrozzi, grande_28,
 grande_36cb, muy_grande_30, muy_grande_36cb), con sus mismas toneladas, así los proyectos guardados dan lo mismo. Todas las
 funciones aceptan además la id compuesta «modelo|tamano» y el id de un modelo solo (tamaño mediano). traducir(id) lleva una id
@@ -30,13 +31,18 @@ otras plantas chilenas de pasta: las capacidades distintas de Agrozzi son una es
 """
 from __future__ import annotations
 
+import sys
+from functools import lru_cache
+
+from . import plantas_comun as _PC
+from ..datos import catalogos as _CAT, catalogos_adaptadores_etapa1 as _AD, catalogos_adaptadores_etapa3 as _AD3
+
 _SD = "sin dato de otra planta chilena en la carpeta del proyecto"
 _ODEPA = "contrastar con ODEPA, 2013, «La industria de la pasta de tomate»"
 FUENTES = {
     "season_agrozzi": "DIA_Agrozzi_rev0.pdf, p. 47: 450.000 t de tomate por temporada",
     "season_sup": ("Supuesto: escala didáctica de 30.000 t a 900.000 t por temporada (de una planta pequeña al doble de Agrozzi) "
                    "para comparar tamaños; " + _SD + " (" + _ODEPA + ")"),
-    # PAT 139: tamaños chica y grande (la mediana es Agrozzi)
     "season_chica": ("Supuesto: un tercio de la temporada de Agrozzi (150.000 t de 450.000 t), una planta de una sola línea que recibe "
                      "la cosecha de menos superficie; " + _SD + " (" + _ODEPA + ")"),
     "season_grande": ("Supuesto: el doble de la temporada de Agrozzi (900.000 t), la cota alta didáctica para comparar tamaños; "
@@ -76,8 +82,9 @@ EVAPORADORES = {
 _EVAP_CORTO = {"tvr3": "3 efectos con TVR", "me3": "3 efectos sin TVR", "tvr4": "4 efectos con TVR"}
 
 
-# ================================================================== (a) los 10 modelos (PAT 139)
 def _m(id_, brix, quiebre, evap, descripcion, agrozzi=False):
+    """Define un modelo de planta de tomate: °Brix, quiebre (hot o cold), tipo de evaporador, temperatura de quiebre y
+    número de efectos. Devuelve el diccionario del modelo."""
     corto = f"{brix:.0f} °Brix {quiebre} break, {_EVAP_CORTO[evap]}"
     return dict(id=id_, nombre=f"Pasta {brix:.0f} °Brix, {quiebre} break, {_EVAP_CORTO[evap]}" + (" (como Agrozzi)" if agrozzi else ""),
                 corto=corto, brix=float(brix), quiebre=quiebre, T_quiebre=90.0 if quiebre == "hot" else 70.0, evaporador=evap,
@@ -102,8 +109,13 @@ IDS_MODELOS = tuple(MODELOS)
 MODELO_BASE = "agrozzi"
 
 
-# ================================================================== (b) los 3 tamaños (PAT 139)
+_CLAVES_TAMANO: dict[str, tuple[str, str, str]] = {}
+
+
 def _t(id_, nombre, season, days, hpd, descripcion, fuente_season, fuente_days, fuente_hpd):
+    """Define un tamaño de planta de tomate con su temporada, días, horas por día, media horaria y las fuentes de cada
+    valor, y guarda las claves de cita de esas tres fuentes en _CLAVES_TAMANO. Devuelve el diccionario del tamaño."""
+    _CLAVES_TAMANO[id_] = (fuente_season, fuente_days, fuente_hpd)
     return dict(id=id_, nombre=nombre, temporada_t=float(season), dias=int(days), horas_dia=float(hpd), descripcion=descripcion,
                 media_t_h=float(season) / (int(days) * float(hpd)),
                 fuentes=dict(temporada_t=FUENTES[fuente_season], dias=FUENTES[fuente_days], horas_dia=FUENTES[fuente_hpd]))
@@ -123,29 +135,70 @@ TAMANO_BASE = "mediana"
 SEP = "|"
 
 
+def _citas_base() -> dict[str, str]:
+    """Citas de ámbito plantas_tomate desde cat_cita; sin catálogo, FUENTES del código (el mismo objeto)."""
+    return _CAT.catalogo("cat_cita", _AD.citas_tomate, lambda: FUENTES)
+
+
+@lru_cache(maxsize=None)
+def _tamanos_del_codigo() -> dict[str, dict]:
+    """Los tamaños del código con la forma que entrega el adaptador: sin las fuentes y con las claves de cita de cada una."""
+    return {t["id"]: {**{k: v for k, v in t.items() if k != "fuentes"}, "citas": _CLAVES_TAMANO[t["id"]]} for t in _TAMANOS}
+
+
+def modelos() -> dict[str, dict]:
+    """Los modelos vigentes (id a diccionario) desde cat_modelo_planta; sin catálogo, MODELOS del código (el mismo objeto)."""
+    return _CAT.catalogo("cat_modelo_planta", _AD3.modelos_tomate, lambda: MODELOS)
+
+
+def ids_modelos() -> tuple[str, ...]:
+    """Ids de los modelos en el orden del catálogo."""
+    return tuple(modelos())
+
+
+def variantes_viejas() -> dict[str, dict]:
+    """Las 10 variantes antiguas (id a diccionario) desde cat_modelo_planta; sin catálogo, _LEGADAS del código (el mismo objeto)."""
+    return _CAT.catalogo("cat_modelo_planta", _AD3.variantes_tomate, lambda: _LEGADAS)
+
+
+def ids_viejas() -> tuple[str, ...]:
+    """Ids de las variantes antiguas en el orden del catálogo."""
+    return tuple(variantes_viejas())
+
+
+def tamanos() -> dict[str, dict]:
+    """Los tamaños (id a diccionario con las fuentes) desde cat_tamano_planta y cat_cita; sin catálogo, TAMANOS del código (el mismo objeto)."""
+    base = _CAT.catalogo("cat_tamano_planta", _AD3.tamanos_tomate, lambda: None)
+    citas_ = _citas_base()
+    if base is None and citas_ is FUENTES:
+        return TAMANOS
+    return _AD3.unida("plantas_tomate.tamanos", (base if base is not None else _tamanos_del_codigo(), citas_),
+                      lambda b, c: _AD3.con_fuentes(b, {**FUENTES, **c}, "temporada_t"))
+
+
+def ids_tamanos() -> tuple[str, ...]:
+    """Ids de los tamaños en el orden del catálogo."""
+    return tuple(tamanos())
+
+
 def modelo(modelo_id: str | None) -> dict:
     """El modelo (None da el modelo Agrozzi)."""
-    k = MODELO_BASE if modelo_id is None else modelo_id
-    if k not in MODELOS:
-        raise KeyError(f"No existe el modelo de planta de tomate «{modelo_id}». Use uno de: {', '.join(IDS_MODELOS)}")
-    return MODELOS[k]
+    return _PC.buscar_por_id(modelos(), MODELO_BASE, modelo_id, "el modelo de planta de tomate")
 
 
 def tamano(tamano_id: str | None) -> dict:
     """El tamaño (None da el mediano, el de Agrozzi)."""
-    k = TAMANO_BASE if tamano_id is None else tamano_id
-    if k not in TAMANOS:
-        raise KeyError(f"No existe el tamaño de planta de tomate «{tamano_id}». Use uno de: {', '.join(IDS_TAMANOS)}")
-    return TAMANOS[k]
+    return _PC.buscar_por_id(tamanos(), TAMANO_BASE, tamano_id, "el tamaño de planta de tomate")
 
 
 def id_compuesta(modelo_id: str | None, tamano_id: str | None = None) -> str:
     """«modelo|tamano» (valida los dos; sin tamaño, el mediano)."""
-    return f"{modelo(modelo_id)['id']}{SEP}{tamano(tamano_id)['id']}"
+    return _PC.id_compuesta(sys.modules[__name__], modelo_id, tamano_id)
 
 
-# ================================================================== (c) las 10 ids de PAT 138 (compatibilidad)
 def _v(id_, nombre, corto, season, days, hpd, brix, quiebre, evap, descripcion):
+    """Define una variante de planta de tomate con temporada, días, horas por día, °Brix, quiebre y evaporador.
+    Devuelve el diccionario de la variante."""
     return dict(id=id_, nombre=nombre, corto=corto, temporada_t=float(season), dias=int(days), horas_dia=float(hpd),
                 brix=float(brix), quiebre=quiebre, T_quiebre=90.0 if quiebre == "hot" else 70.0, evaporador=evap,
                 tvr=evap != "me3", N=4 if evap == "tvr4" else 3, descripcion=descripcion)
@@ -163,7 +216,7 @@ _VARIANTES = [
     _v("mediana_36cb", "Planta mediana de pasta 36 °Brix cold break (300.000 t por temporada)", "Mediana 36 °Brix cold break",
        300000, 72, 24, 36, "cold", "tvr3", "Planta mediana de pasta cold break de 36 °Brix con termocompresión."),
     _v("agrozzi", "Planta basada en Agrozzi, pasta 30 °Brix (450.000 t por temporada)", "Basada en Agrozzi 30 °Brix",
-       450000, 76, 24, 30, "hot", "tvr3", "La planta de referencia: Agrozzi en Teno, con las cifras de Modelo_PAT_Agrozzi_v2.xlsx."),
+       450000, 76, 24, 30, "hot", "tvr3", "La planta de referencia: Agrozzi en Teno, con las cifras de Modelo Agrozzi v2."),
     _v("grande_28", "Planta grande de pasta 28 °Brix (550.000 t por temporada)", "Grande 28 °Brix", 550000, 80, 24, 28, "hot", "me3",
        "Planta grande de pasta hot break de 28 °Brix con evaporador sin termocompresión."),
     _v("grande_36cb", "Planta grande de pasta 36 °Brix cold break (650.000 t por temporada)", "Grande 36 °Brix cold break",
@@ -179,27 +232,44 @@ IDS = tuple(_LEGADAS)
 BASE = "agrozzi"
 
 
-def _modelo_de(v: dict) -> str:
-    """Modelo con los mismos °Brix, quiebre, evaporador y efectos de una variante vieja."""
-    return next(m["id"] for m in _MODELOS if (m["brix"], m["quiebre"], m["tvr"], m["N"]) == (v["brix"], v["quiebre"], v["tvr"], v["N"]))
+def _modelo_de(v: dict, modelos_: dict | None = None) -> str:
+    """Modelo con los mismos °Brix, quiebre, evaporador y efectos de una variante vieja; sin ninguno igual, el modelo base."""
+    lista = (modelos_ or MODELOS).values()
+    return next((m["id"] for m in lista if (m["brix"], m["quiebre"], m["tvr"], m["N"]) == (v["brix"], v["quiebre"], v["tvr"], v["N"])), MODELO_BASE)
 
 
-def _tamano_cercano(toneladas: float) -> str:
+def _tamano_cercano(toneladas: float, tamanos_: dict | None = None) -> str:
+    """Id del tamaño de planta cuya temporada es la más cercana, en escala logarítmica, a las toneladas dadas."""
     import math
-    return min(_TAMANOS, key=lambda t: abs(math.log(t["temporada_t"] / toneladas)))["id"]
+    return min((tamanos_ or TAMANOS).values(), key=lambda t: abs(math.log(t["temporada_t"] / toneladas)))["id"]
 
 
-# id vieja -> (modelo, tamaño más cercano en toneladas); los valores propios de cada id vieja no cambian (_LEGADAS)
 LEGADAS = {k: (_modelo_de(v), _tamano_cercano(v["temporada_t"])) for k, v in _LEGADAS.items()}
 LEGADAS["agrozzi"] = (MODELO_BASE, TAMANO_BASE)
 
 
+def _armar_legadas(viejas: dict, modelos_: dict, tamanos_: dict) -> dict[str, tuple[str, str]]:
+    """Modelo y tamaño más cercano de cada variante antigua, con el modelo y el tamaño base para la id «agrozzi»."""
+    d = {k: (_modelo_de(v, modelos_), _tamano_cercano(v["temporada_t"], tamanos_)) for k, v in viejas.items()}
+    d["agrozzi"] = (MODELO_BASE, TAMANO_BASE)
+    return d
+
+
+def legadas() -> dict[str, tuple[str, str]]:
+    """Traducción de cada id antigua a (modelo, tamaño más cercano) con los modelos, tamaños y variantes del catálogo; sin catálogo, LEGADAS."""
+    viejas, modelos_, tamanos_ = variantes_viejas(), modelos(), tamanos()
+    if viejas is _LEGADAS and modelos_ is MODELOS and tamanos_ is TAMANOS:
+        return LEGADAS
+    return _AD3.unida("plantas_tomate.legadas", (viejas, modelos_, tamanos_), _armar_legadas)
+
+
 class _Variantes(dict):
-    """Las 10 variantes de PAT 138 (iteración, len e items); además reconoce con [] y con «in» la id compuesta «modelo|tamano» y el
-    id de un modelo solo (tamaño mediano), para que el código de PAT 138 (ui/comun.tomate_sesion, p_proyectos, pruebas) siga
-    funcionando con las ids de PAT 139."""
+    """Las 10 variantes de la versión 2 de los proyectos (iteración, len e items); además reconoce con [] y con «in» la id compuesta «modelo|tamano» y el
+    id de un modelo solo (tamaño mediano), para que el código (ui/comun.tomate_sesion, p_proyectos, pruebas) siga
+    funcionando con las ids."""
 
     def __contains__(self, k):
+        """Indica si la clave es una variante del diccionario o una id compuesta válida."""
         if dict.__contains__(self, k):
             return True
         try:
@@ -208,9 +278,11 @@ class _Variantes(dict):
             return False
 
     def __missing__(self, k):
+        """Devuelve la variante para una clave ausente, resolviendo ids compuestas."""
         return variante(k)
 
     def get(self, k, defecto=None):
+        """Variante de la clave k; devuelve el valor por defecto si no existe o la clave no es válida."""
         try:
             return self[k]
         except (KeyError, TypeError):
@@ -220,43 +292,49 @@ class _Variantes(dict):
 VARIANTES = _Variantes(_LEGADAS)
 
 
+def variantes() -> dict:
+    """Las variantes antiguas con la búsqueda por id compuesta de _Variantes, desde cat_modelo_planta; sin catálogo, VARIANTES del código."""
+    viejas = variantes_viejas()
+    return VARIANTES if viejas is _LEGADAS else _AD3.unida("plantas_tomate.variantes", (viejas,), _Variantes)
+
+
 def es_legada(variante_id: str | None) -> bool:
-    """True si es una de las 10 ids de PAT 138 (el id «agrozzi» cuenta como vieja y como modelo)."""
-    return variante_id in _LEGADAS
+    """True si es una de las 10 ids de planta (el id «agrozzi» cuenta como vieja y como modelo)."""
+    return variante_id in variantes_viejas()
 
 
 def es_solo_legada(variante_id: str | None) -> bool:
-    """True si es una de las 10 ids de PAT 138 que no es un modelo (todas menos «agrozzi»): solo existe con las toneladas de antes."""
-    return variante_id in _LEGADAS and variante_id not in MODELOS
+    """True si es una de las 10 idsque no es un modelo (todas menos «agrozzi»): solo existe con las toneladas de antes."""
+    return variante_id in variantes_viejas() and variante_id not in modelos()
 
 
 def separar_id(variante_id: str | None, tamano_id: str | None = None) -> tuple[str, str]:
     """(modelo, tamaño) de cualquier id: compuesta «modelo|tamano», un modelo solo (con tamano_id o el mediano), una id vieja
     (traducción al tamaño más cercano, ver LEGADAS) o None (Agrozzi mediana)."""
-    if variante_id is None:
-        return MODELO_BASE, tamano(tamano_id)["id"]
-    if isinstance(variante_id, str) and SEP in variante_id:
-        m, t = variante_id.split(SEP, 1)
-        return modelo(m)["id"], tamano(t)["id"]
-    if variante_id in MODELOS:
-        return variante_id, tamano(tamano_id)["id"]
-    if variante_id in LEGADAS:
-        m, t = LEGADAS[variante_id]
-        return m, tamano(tamano_id)["id"] if tamano_id else t
-    raise KeyError(f"No existe el tipo de planta de tomate «{variante_id}». Use un modelo ({', '.join(IDS_MODELOS)}), "
-                   f"«modelo{SEP}tamano» o una de las ids de PAT 138 ({', '.join(IDS)})")
+    if variante_id is not None and not (isinstance(variante_id, str) and (SEP in variante_id or variante_id in modelos() or variante_id in legadas())):
+        raise KeyError(f"No existe el tipo de planta de tomate «{variante_id}». Use un modelo ({', '.join(modelos())}), "
+                       f"«modelo{SEP}tamano» o una de las ids de planta ({', '.join(variantes_viejas())})")
+    return _PC.separar_id(sys.modules[__name__], variante_id, tamano_id, _traducir_vieja)
+
+
+def _traducir_vieja(variante_id: str, tamano_id: str | None) -> tuple[str, str] | None:
+    """(modelo, tamaño) de una id vieja de planta de tomate (con tamano_id si se da, o el tamaño más cercano); None si no es una id vieja."""
+    if variante_id in modelos() or variante_id not in legadas():
+        return None
+    m, t = legadas()[variante_id]
+    return m, tamano(tamano_id)["id"] if tamano_id else t
 
 
 def traducir(variante_id: str | None) -> tuple[str, str]:
-    """Id vieja de PAT 138 (o cualquier id) -> (modelo, tamaño más cercano). Solo es aproximada en las toneladas: la id vieja
-    sigue dando su planta exacta en variante() y crear_escenario()."""
+    """Id vieja (o cualquier id) -> (modelo, tamaño más cercano). Solo es aproximada en las toneladas: la id vieja
+    sigue dando su planta exacta en variante y crear_escenario."""
     return separar_id(variante_id)
 
 
 def _compuesta(k: str) -> dict:
     """Variante armada con un modelo y un tamaño (id compuesta o modelo solo). KeyError si no existe."""
     m, t = separar_id(k)
-    if k not in MODELOS and SEP not in k:
+    if k not in modelos() and SEP not in k:
         raise KeyError(k)
     M, T = modelo(m), tamano(t)
     toneladas = f"{T['temporada_t']:,.0f}".replace(",", ".")
@@ -267,19 +345,20 @@ def _compuesta(k: str) -> dict:
 
 
 def variante(variante_id: str | None) -> dict:
-    """La planta de tomate de una id: una de las 10 ids de PAT 138, la id compuesta «modelo|tamano» o un modelo solo (tamaño
+    """La planta de tomate de una id: una de las 10 ids, la id compuesta «modelo|tamano» o un modelo solo (tamaño
     mediano). None da la planta basada en Agrozzi. El dict trae temporada_t, dias, horas_dia, brix, quiebre, T_quiebre, evaporador,
     tvr, N, nombre, corto y descripcion, más modelo y tamano (en una id vieja, el tamaño más cercano)."""
     k = BASE if variante_id is None else variante_id
-    if isinstance(k, str) and k in _LEGADAS:
-        return dict(_LEGADAS[k], modelo=LEGADAS[k][0], tamano=LEGADAS[k][1], legada=True)
+    viejas = variantes_viejas()
+    if isinstance(k, str) and k in viejas:
+        return dict(viejas[k], modelo=legadas()[k][0], tamano=legadas()[k][1], legada=True)
     try:
-        if isinstance(k, str) and (k in MODELOS or SEP in k):
+        if isinstance(k, str) and (k in modelos() or SEP in k):
             return _compuesta(k)
     except KeyError as e:
         raise KeyError(f"No existe el tipo de planta de tomate «{variante_id}»: {e.args[0]}") from None
-    raise KeyError(f"No existe el tipo de planta de tomate «{variante_id}». Use un modelo ({', '.join(IDS_MODELOS)}), "
-                   f"«modelo{SEP}tamano» o una de las ids de PAT 138 ({', '.join(IDS)})")
+    raise KeyError(f"No existe el tipo de planta de tomate «{variante_id}». Use un modelo ({', '.join(modelos())}), "
+                   f"«modelo{SEP}tamano» o una de las ids de planta ({', '.join(viejas)})")
 
 
 def es_base(variante_id: str | None) -> bool:
@@ -289,16 +368,44 @@ def es_base(variante_id: str | None) -> bool:
 
 
 def capacidad_media_t_h(variante_id: str | None) -> float:
-    """t/h de tomate fresco en promedio de la temporada = temporada / (días × horas por día)."""
+    """T/h de tomate fresco en promedio de la temporada = temporada / (días × horas por día)."""
     v = variante(variante_id)
     return v["temporada_t"] / (v["dias"] * v["horas_dia"])
 
 
+def citas() -> dict[str, str]:
+    """Citas cortas de las plantas de tomate desde cat_cita (ámbito plantas_tomate); sin catálogo, FUENTES del código. Una cita que el
+    catálogo no trae conserva la del código."""
+    return {**FUENTES, **_citas_base()}
+
+
+def _claves_de_modelo(m: dict) -> dict[str, str]:
+    """Clave de cita de los °Brix, el quiebre y el evaporador de un modelo según sus valores (la regla del código)."""
+    evap = "tvr" if m["evaporador"] == "tvr3" else "sin_tvr" if m["evaporador"] == "me3" else "n4_modelo"
+    return dict(brix="xP_agrozzi" if m["brix"] == 30 else "xP_sup", quiebre=m["quiebre"], evaporador=evap)
+
+
+def _claves_de_variante(v: dict) -> dict[str, str]:
+    """Clave de cita de los seis valores de una variante antigua según sus valores (la regla del código)."""
+    base = v["id"] == BASE
+    evap = "tvr" if v["evaporador"] == "tvr3" else "sin_tvr" if v["evaporador"] == "me3" else "n4"
+    return dict(temporada_t="season_agrozzi" if base else "season_sup", dias="days_agrozzi" if base else "days_sup",
+                horas_dia="hpd_agrozzi" if v["horas_dia"] == 24 else "hpd_sup", brix="xP_agrozzi" if v["brix"] == 30 else "xP_sup",
+                quiebre=v["quiebre"], evaporador=evap)
+
+
+def _textos(claves: dict, orden: tuple[str, ...]) -> dict[str, str]:
+    """Texto de cada cita por su clave, en el orden dado; una clave que no está en las citas se muestra tal cual."""
+    F = citas()
+    return {k: F.get(claves[k], claves[k]) for k in orden}
+
+
 def fuentes_modelo(modelo_id: str | None) -> dict:
-    """Fuente o Supuesto de cada parámetro del modelo: °Brix, quiebre y evaporador."""
+    """Fuente o Supuesto de cada parámetro del modelo: °Brix, quiebre y evaporador. Las claves de cita salen de cat_modelo_planta; el
+    modelo que la tabla no trae usa la regla del código."""
     m = modelo(modelo_id)
-    return dict(brix=FUENTES["xP_agrozzi" if m["brix"] == 30 else "xP_sup"], quiebre=FUENTES[m["quiebre"]],
-                evaporador=FUENTES["tvr" if m["evaporador"] == "tvr3" else "sin_tvr" if m["evaporador"] == "me3" else "n4_modelo"])
+    tabla_ = _CAT.catalogo("cat_modelo_planta", _AD3.citas_de_modelos_tomate, lambda: {})
+    return _textos({**_claves_de_modelo(m), **tabla_.get(m["id"], {})}, ("brix", "quiebre", "evaporador"))
 
 
 def fuentes_tamano(tamano_id: str | None) -> dict:
@@ -311,13 +418,8 @@ def fuentes(variante_id: str | None) -> dict:
     v = variante(variante_id)
     if not v["legada"]:
         return dict(fuentes_tamano(v["tamano"]), **fuentes_modelo(v["modelo"]))
-    base = v["id"] == BASE
-    return dict(temporada_t=FUENTES["season_agrozzi" if base else "season_sup"],
-                dias=FUENTES["days_agrozzi" if base else "days_sup"],
-                horas_dia=FUENTES["hpd_agrozzi" if v["horas_dia"] == 24 else "hpd_sup"],
-                brix=FUENTES["xP_agrozzi" if v["brix"] == 30 else "xP_sup"],
-                quiebre=FUENTES[v["quiebre"]],
-                evaporador=FUENTES["tvr" if v["evaporador"] == "tvr3" else "sin_tvr" if v["evaporador"] == "me3" else "n4"])
+    tabla_ = _CAT.catalogo("cat_modelo_planta", _AD3.citas_de_variantes_tomate, lambda: {})
+    return _textos({**_claves_de_variante(v), **tabla_.get(v["id"], {})}, ("temporada_t", "dias", "horas_dia", "brix", "quiebre", "evaporador"))
 
 
 def kw_escenario(variante_id: str | None) -> dict:
@@ -329,12 +431,11 @@ def kw_escenario(variante_id: str | None) -> dict:
 
 def crear_escenario(variante_id: str | None = None, capacidades: bool = True):
     """Planta calculada: escenarios/agrozzi.crear con los parámetros de la planta (id vieja, compuesta o modelo solo). El modelo
-    «agrozzi» con el tamaño «mediana» es exactamente agrozzi.crear()."""
+    «agrozzi» con el tamaño «mediana» es exactamente agrozzi.crear."""
     from ..escenarios import agrozzi as A
     v = variante(variante_id)
     pl = A.crear(capacidades=capacidades, **kw_escenario(variante_id))
-    if not es_base(v["id"]):
-        pl.nombre = v["nombre"]
+    _PC.nombrar_si_no_es_base(pl, v, es_base(v["id"]))
     ajustar_nombres(pl, variante_id)
     return pl
 
@@ -350,25 +451,25 @@ def ajustar_nombres(pl, variante_id: str | None) -> None:
 
 
 def tabla() -> list[dict]:
-    """Las 10 ids de PAT 138 con su capacidad (para el informe y la pantalla)."""
+    """Las 10 idscon su capacidad (para el informe y la pantalla)."""
     return [dict(id=k, nombre=v["nombre"], temporada_t=v["temporada_t"], dias=v["dias"], horas_dia=v["horas_dia"],
                  media_t_h=capacidad_media_t_h(k), brix=v["brix"], quiebre=QUIEBRES[v["quiebre"]], T_quiebre=v["T_quiebre"],
-                 evaporador=EVAPORADORES[v["evaporador"]]) for k, v in _LEGADAS.items()]
+                 evaporador=EVAPORADORES[v["evaporador"]]) for k, v in variantes_viejas().items()]
 
 
 def tabla_modelos() -> list[dict]:
-    """Los 10 modelos con sus °Brix, quiebre, evaporador y la fuente de cada parámetro (PAT 139)."""
+    """Los 10 modelos con sus °Brix, quiebre, evaporador y la fuente de cada parámetro."""
     return [dict(id=m["id"], nombre=m["nombre"], brix=m["brix"], quiebre=QUIEBRES[m["quiebre"]], T_quiebre=m["T_quiebre"],
                  evaporador=EVAPORADORES[m["evaporador"]], efectos=m["N"], tvr=m["tvr"], fuentes=fuentes_modelo(m["id"]))
-            for m in _MODELOS]
+            for m in modelos().values()]
 
 
 def tabla_tamanos() -> list[dict]:
-    """Los 3 tamaños con su tomate por temporada, días, horas por día, t/h media y la fuente de cada parámetro (PAT 139)."""
+    """Los 3 tamaños con su tomate por temporada, días, horas por día, t/h media y la fuente de cada parámetro."""
     return [dict(id=t["id"], nombre=t["nombre"], temporada_t=t["temporada_t"], dias=t["dias"], horas_dia=t["horas_dia"],
-                 media_t_h=t["media_t_h"], fuentes=dict(t["fuentes"])) for t in _TAMANOS]
+                 media_t_h=t["media_t_h"], fuentes=dict(t["fuentes"])) for t in tamanos().values()]
 
 
 def combinaciones() -> list[str]:
     """Las 30 plantas modelo × tamaño como ids compuestas, en el orden del catálogo."""
-    return [id_compuesta(m, t) for m in IDS_MODELOS for t in IDS_TAMANOS]
+    return _PC.combinaciones(sys.modules[__name__])

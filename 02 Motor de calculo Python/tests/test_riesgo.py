@@ -1,4 +1,5 @@
-"""Pruebas del análisis de riesgo de la cascada (mejora 5, PAT 133)."""
+# Título: Pruebas del análisis de riesgo de la cascada
+"""Pruebas del análisis de riesgo de la cascada."""
 import pytest
 from pat_sim.escenarios import agrozzi, pellet, chip, lena
 from pat_sim.motor.resumen import resumen_planta
@@ -22,9 +23,9 @@ def test_van_base_coincide_con_economia_evaluacion(s_tomate):
 
 def test_van_base_biomasa_coincide_con_economia_evaluacion():
     r = resumen_planta(pellet.crear()); s = R.supuestos(r, E)
-    ahorro = r["biomasa_cascada"]["m3"] * E["precio_biomasa"] / 1e6        # como p_economia.mostrar_biomasa
+    ahorro = r["biomasa_cascada"]["m3"] * E["precio_biomasa"] / 1e6
     assert s["van_base"] == pytest.approx(eco.evaluacion(E["inversion"], ahorro, E["costo_anual"], E["anios"], E["tasa"])["VAN"], rel=1e-12)
-    assert "dolar" not in s["rangos"]                                       # la biomasa ya está en pesos
+    assert "dolar" not in s["rangos"]
 
 
 def test_tornado_ordena_por_amplitud(s_tomate):
@@ -32,7 +33,7 @@ def test_tornado_ordena_por_amplitud(s_tomate):
     amp = [f["amplitud"] for f in t]
     assert amp == sorted(amp, reverse=True)
     assert {f["clave"] for f in t} == set(s_tomate["rangos"])
-    assert t[0]["clave"] == "precio"                       # de 2,77 a 12 US$/MMBtu: la variable que más mueve (Capítulo 4)
+    assert t[0]["clave"] == "precio"
     for f in t:
         assert f["van_min"] <= f["van_base"] + 1e-9 <= f["van_max"] + 2e-9
 
@@ -54,7 +55,6 @@ def test_monte_carlo_reproducible_con_la_semilla(s_tomate):
 
 
 def test_monte_carlo_triangular_conocida():
-    # media de una triangular (0, 1, 2) = 1; desviación = raíz(1/6)
     mc = R.monte_carlo(dict(x=0), dict(x=(0.0, 1.0, 2.0)), lambda p: p["x"], n=4000, semilla=133)
     assert mc["media"] == pytest.approx(1.0, abs=0.03)
     assert mc["desviacion"] == pytest.approx((1 / 6) ** 0.5, abs=0.02)

@@ -1,10 +1,11 @@
-"""Pantalla Costeo de la planta (PAT 135, tarea T7.1, 04-11-2026): lista completa de equipos con su precio (internet con
+# Título: Pantalla Costeo de la planta
+"""Pantalla Costeo de la planta: lista completa de equipos con su precio (internet con
 Tavily, último precio guardado o bibliografía), escalamiento de Williams, actualización con el CEPCI e inversión total que se
 lleva a Economía. Indicación 1 del profesor Torres en la reunión del 04-11-2026. Motor: pat_sim/motor/costeo.py y
 pat_sim/datos/precios_web.py.
-PAT 136, T24: sistemas de costeo con factores de literatura (factor único, Lang, Hand, módulo desnudo y desglose por ítems),
+sistemas de costeo con factores de literatura (factor único, Lang, Hand, módulo desnudo y desglose por ítems),
 comparación de métodos y mantención anual con su fuente (motor: pat_sim/motor/factores_costo.py). Claves nuevas con «cos_».
-PAT 142 (pedido de Jaime del 19-11-2026): internación de los equipos importados por país de origen (aduana, contenedor,
+internación de los equipos importados por país de origen (aduana, contenedor,
 impuestos), banda de error de la clase de estimación y traspaso a Economía (motor: pat_sim/motor/internacion.py). Claves «cos_int_»."""
 from __future__ import annotations
 import streamlit as st
@@ -14,7 +15,7 @@ from . import comun as C
 
 
 def _alternativa(pl):
-    """PAT 135: la misma alternativa de recuperación que evalúa Economía (la elegida o la ganadora del multicriterio)."""
+    """La misma alternativa de recuperación que evalúa Economía (la elegida o la ganadora del multicriterio)."""
     try:
         from . import p_alternativas as PA
         r = C.resumen_actual()
@@ -27,6 +28,7 @@ def _alternativa(pl):
 
 
 def _tam(v, u, d=1):
+    """Texto del tamaño de un equipo: DN con su equivalente en pulgadas si la unidad es mm, o valor con unidad; marca de dato faltante si no hay valor."""
     if v is None:
         return "—"
     if u == "mm":
@@ -35,6 +37,7 @@ def _tam(v, u, d=1):
 
 
 def _ayuda():
+    """Muestra el cuadro desplegable que explica cómo se hace el costeo, para qué sirve y por qué."""
     with st.expander("? Cómo se hace el costeo, para qué y por qué"):
         st.markdown(C.esc(
             "**Cómo.** La lista sale de la planta resuelta: equipos de la línea, recuperadores de calor de la alternativa que evalúa "
@@ -52,16 +55,8 @@ def _ayuda():
             "Supuesto son órdenes de magnitud que se reemplazan con la búsqueda o con una cotización."))
 
 
-def mostrar():
-    ss = st.session_state; pl = C.planta(); E = ss.economia
-    st.subheader("Costeo de la planta")
-    _ayuda()
-    if not pl.equipos:                        # PAT 136: planta vacía (desafío en blanco)
-        st.info("La planta está vacía: agregue equipos en Diseño para costearla y comparar los métodos de costeo.")
-        return
-    if not C.exigir_resuelta():
-        return
-    P = ss.setdefault("costeo_param", dict(cepci=CT.CEPCI_HOY, anio=CT.ANIO_CEPCI_HOY))
+def _formulario_parametros(P: dict, E: dict) -> None:
+    """Formulario con el CEPCI, su año y el dólar observado; al aplicar actualiza los parámetros del costeo y el dólar de Economía."""
     with st.form("cst_form"):
         a, b, c = st.columns(3)
         cepci = a.number_input("CEPCI actual", 100.0, 5000.0, float(P["cepci"]), 0.1, key="cst_cepci",
@@ -71,37 +66,43 @@ def mostrar():
         dolar = c.number_input(C.esc("Dólar observado ($/US$)"), 1.0, 5000.0, float(E["dolar"]), 1.0, key="cst_dolar", help=C.FUENTE_DOLAR)
         if st.form_submit_button("Aplicar", type="primary"):
             P.update(cepci=float(cepci), anio=int(anio)); E["dolar"] = float(dolar)
+
+
+def _busqueda_precios():
+    """Botón de búsqueda de precios en internet y aviso si falta la clave de Tavily; devuelve la clave y si se presionó el botón."""
     clave = PW.obtener_clave()
     buscar = st.button("Buscar precios en internet", key="cst_buscar", disabled=not clave,
                        help="Una búsqueda de Tavily por equipo (plan gratuito: 1.000 al mes). Cada precio queda guardado en la base con su fecha.")
     if not clave:
         st.caption("Sin clave de Tavily: se usan los precios guardados y la bibliografía. La clave va en `.streamlit/secrets.toml` "
                    "(TAVILY_API_KEY) o en la variable de entorno TAVILY_API_KEY.")
+    return clave, buscar
+
+
+def _calcular_costeo(pl, P: dict, E: dict, buscar: bool, clave):
+    """Costea la planta con el layout vigente y el método elegido; devuelve (resultado, opciones del método, alternativa) o None si el cálculo falla."""
     X, k_alt = _alternativa(pl)
-    lay = C.layout_vigente(pl) or {}          # PAT 137 (estado único): largos al día con la planta, no de una versión anterior
+    lay = C.layout_vigente(pl) or {}
     longitudes = lay.get("longitudes_m") if isinstance(lay, dict) else None
-    cables_m = lay.get("cables_m") if isinstance(lay, dict) else None   # PAT 135, T14: red eléctrica del layout (equipo S)
+    cables_m = lay.get("cables_m") if isinstance(lay, dict) else None
     try:
         bd = C.obtener_bd()
     except Exception:
         bd = None
-    M = _opciones_metodo()                    # PAT 136, T24: sistema de costeo y costos fijos de operación
+    M = _opciones_metodo()
     try:
         res = CT.costear(pl, cepci_hoy=float(P["cepci"]), anio_cepci=int(P["anio"]), dolar=float(E["dolar"]), bd=bd,
                          buscar=bool(buscar and clave), clave=clave, longitudes=longitudes, alternativa=k_alt, X=X,
                          cables_m=cables_m if isinstance(cables_m, dict) else None, metodo=M["metodo"],
                          mantencion_pct=M["om"]["mantencion"], opciones_metodo=M["opciones"])
-    except Exception as e:                    # el costeo nunca debe botar la aplicación
+    except Exception as e:
         st.error(f"No se pudo costear la planta: {e}")
-        return
-    IC = _cfg_internacion(ss)                 # PAT 142: internación guardada (se cambia en su sección, más abajo)
-    res0 = res
-    res = INT.agregar(res, IC, pl)
-    t = res["totales"]; mc = res["metodo_costeo"]
-    op = FC.operacion_fija(t["total_usd"], **{f"{k}_pct": v for k, v in M["om"].items()})
-    ss["costeo"] = {"version": C.version_planta(), "total_clp": t["total_clp"], "filas": res["filas"], "totales": t, "metodo": M["metodo"],
-                    "metodo_nombre": mc["nombre"], "fuente_metodo": mc["fuente"], "om_anual_clp": op["total"] * float(E["dolar"]),
-                    "mantencion_clp": op["mantencion"] * float(E["dolar"])}
+        return None
+    return res, M, k_alt
+
+
+def _indicadores_costeo(res: dict, t: dict, M: dict, k_alt) -> None:
+    """Nota de la alternativa evaluada, cuatro indicadores del costeo y banda de incertidumbre de la inversión."""
     if k_alt:
         st.caption(f"Recuperadores de la alternativa {k_alt}, la que evalúa Economía (se cambia en Alternativas).")
     m1, m2, m3, m4 = st.columns(4)
@@ -110,9 +111,13 @@ def mostrar():
               C.esc("$" + C.fmt(t["instalacion_clp"] / 1e6, 1) + " M"))
     m3.metric("Total planta", C.esc("$" + C.fmt(t["total_clp"] / 1e6, 1) + " M"), f"US$ {C.fmt(t['total_usd'] / 1e6, 2)} M", delta_color="off")
     m4.metric("Origen de los precios", f"{res['n_internet']} de internet", f"{res['n_bibliografia']} de bibliografía", delta_color="off")
-    _banda(t["total_clp"], res)               # PAT 142: banda de error de la clase de estimación
+    _banda(t["total_clp"], res)
+
+
+def _tabla_costeo(res: dict) -> None:
+    """Tabla del costeo por equipo (tamaño, precio de referencia, actualización, fuente y origen) y desplegable de notas y supuestos."""
     filas = [dict(f, nombre_txt=f"{f['equipo']} · {f['nombre']}", req=_tam(f["tamano"], f["unidad"]) + (f" × {C.fmt(f['cantidad'], 0)} m" if f["unidad"] in ("mm", "mm2") else "")
-                  + (f" × {f['unidades']} unidades" if f.get("unidades") else ""),   # PAT 135, T14: unidades en paralelo
+                  + (f" × {f['unidades']} unidades" if f.get("unidades") else ""),
                   ref=_tam(f["tamano_ref"], f["unidad"]), anio_txt=str(f["anio"] or "—"), url_txt=f["url"] or "—") for f in res["filas"]]
     C.mostrar_tabla(filas, [("nombre_txt", "Equipo", "txt", 0), ("tipo", "Tipo", "txt", 0), ("req", "Tamaño requerido", "cen", 0),
                             ("ref", "Tamaño de referencia", "cen", 0), ("precio_ref_usd", "Precio de referencia (US$)", "mm", 0),
@@ -123,17 +128,18 @@ def mostrar():
     if notas:
         with st.expander(f"Notas y supuestos de cada fila ({len(notas)})"):
             st.markdown(C.esc("\n".join(f"- {n}" for n in notas)))
-    _internacion(pl, res0, res, IC, float(E["dolar"]))   # PAT 142
-    _desglose(mc, float(E["dolar"]))
-    _comparacion(pl, res0, M, float(E["dolar"]))
-    _operacion(op, M, float(E["dolar"]))
+
+
+def _llevar_a_economia(res: dict, t: dict, mc: dict, M: dict, E: dict) -> None:
+    """Sección Llevar a Economía: elige qué inversión se lleva y escribe la inversión o la operación anual en Economía con los botones."""
+    ss = st.session_state
     st.markdown("#### Llevar a Economía")
     que = st.radio("Inversión que se lleva", ["Planta completa", "Solo recuperación de calor"], horizontal=True, key="cst_que",
                    help="Economía evalúa el ahorro de la recuperación de calor: para ese VAN corresponde la inversión de los recuperadores.")
     total = t["total_clp"] if que == "Planta completa" else t["recuperacion_clp"]
-    lleva = INT.resumen_llevar(res, "planta" if que == "Planta completa" else "recuperacion")   # PAT 142: internación e IVA
+    lleva = INT.resumen_llevar(res, "planta" if que == "Planta completa" else "recuperacion")
     ter = next((d["usd"] for d in mc.get("desglose", []) if d.get("clave") == "terreno"), 0.0) if que == "Planta completa" else 0.0
-    op_llevar = FC.operacion_fija(total, **{f"{k}_pct": v for k, v in M["om"].items()})   # costos fijos sobre la inversión que se lleva
+    op_llevar = FC.operacion_fija(total, **{f"{k}_pct": v for k, v in M["om"].items()})
     st.caption(C.esc(f"Método: {mc['nombre']}. Se escribirá ${C.fmt(total / 1e6, 1)} M como inversión (M$) y se desmarcará «Usar la "
                      "inversión estimada de la alternativa evaluada». La mantención y los costos fijos de esa inversión suman "
                      f"${C.fmt(op_llevar['total'] / 1e6, 1)} M por año."
@@ -142,12 +148,11 @@ def mostrar():
     a, b = st.columns(2)
     if a.button("Llevar a Economía", key="cst_llevar", type="primary"):
         E["inversion"] = round(total / 1e6, 1); E["inv_auto"] = False
-        E["metodo_costeo"] = mc["nombre"]; E["fuente_metodo_costeo"] = mc["fuente"]     # PAT 136: trazabilidad del método
-        # PAT 142: lo que el flujo de caja con impuestos de Economía necesita de esta inversión (campos nuevos con valor por defecto)
+        E["metodo_costeo"] = mc["nombre"]; E["fuente_metodo_costeo"] = mc["fuente"]
         E.update(inv_costeo_m=E["inversion"], internacion_m=round(lleva["extra_m"], 3), arancel_m=round(lleva["arancel_m"], 3),
                  iva_internacion_m=round(lleva["iva_internacion_m"], 3), terreno_m=round(ter * float(E["dolar"]) / 1e6, 3),
                  clase_estimacion=ss["costeo_param"].get("clase", INT.CLASE_DEF))
-        ss["eco_inv_auto"] = False; ss["eco_inv_auto_b"] = False      # las casillas de Economía muestran lo mismo
+        ss["eco_inv_auto"] = False; ss["eco_inv_auto_b"] = False
         ss["costeo"]["llevado_mmclp"] = E["inversion"]
         st.success(C.esc(f"Inversión de ${C.fmt(E['inversion'], 1)} M llevada a Economía ({mc['nombre']})."))
     if b.button("Llevar la mantención y los costos fijos a Economía", key="cos_llevar_om",
@@ -157,7 +162,40 @@ def mostrar():
         st.success(C.esc(f"Costo anual de ${C.fmt(E['costo_anual'], 1)} M llevado a Economía."))
 
 
-# ---------------------------------------------------------------- PAT 136, T24: sistemas de costeo
+def mostrar():
+    """Dibuja la pestaña Costeo: precios de los equipos (internet, guardados o bibliografía), método de costeo, desglose, comparación de métodos y costos de operación."""
+    ss = st.session_state; pl = C.planta(); E = ss.economia
+    st.subheader("Costeo de la planta")
+    _ayuda()
+    if not pl.equipos:
+        st.info("La planta está vacía: agregue equipos en Diseño para costearla y comparar los métodos de costeo.")
+        return
+    if not C.exigir_resuelta():
+        return
+    P = ss.setdefault("costeo_param", dict(cepci=CT.CEPCI_HOY, anio=CT.ANIO_CEPCI_HOY))
+    _formulario_parametros(P, E)
+    clave, buscar = _busqueda_precios()
+    calculo = _calcular_costeo(pl, P, E, buscar, clave)
+    if calculo is None:
+        return
+    res, M, k_alt = calculo
+    IC = _cfg_internacion(ss)
+    res0 = res
+    res = INT.agregar(res, IC, pl)
+    t = res["totales"]; mc = res["metodo_costeo"]
+    op = FC.operacion_fija(t["total_usd"], **{f"{k}_pct": v for k, v in M["om"].items()})
+    ss["costeo"] = {"version": C.version_planta(), "total_clp": t["total_clp"], "filas": res["filas"], "totales": t, "metodo": M["metodo"],
+                    "metodo_nombre": mc["nombre"], "fuente_metodo": mc["fuente"], "om_anual_clp": op["total"] * float(E["dolar"]),
+                    "mantencion_clp": op["mantencion"] * float(E["dolar"])}
+    _indicadores_costeo(res, t, M, k_alt)
+    _tabla_costeo(res)
+    _internacion(pl, res0, res, IC, float(E["dolar"]))
+    _desglose(mc, float(E["dolar"]))
+    _comparacion(pl, res0, M, float(E["dolar"]))
+    _operacion(op, M, float(E["dolar"]))
+    _llevar_a_economia(res, t, mc, M, E)
+
+
 _NOMBRES = {k: v["nombre"] for k, v in FC.METODOS.items()}
 _TIPOS = {"auto": "Automático (según los equipos)", **FC.TIPOS_PLANTA}
 
@@ -176,7 +214,7 @@ def _opciones_metodo() -> dict:
                          help="El factor único es el de siempre; los demás llevan factores de literatura con su fuente.")
     tipo = b.selectbox("Tipo de planta (Lang y desglose)", list(_TIPOS), format_func=lambda k: _TIPOS[k], key="cos_tipo",
                        help="Automático: fluidos si 70 % o más del costo de los equipos de proceso maneja fluidos, sólidos si es 30 % "
-                            "o menos y mixta entre ambos (Supuesto de T24).")
+                            "o menos y mixta entre ambos (Supuesto).")
     opc = dict(tipo=None if tipo == "auto" else tipo)
     if metodo == "lang":
         opc["lang_fuente"] = st.selectbox("Juego de factores de Lang", list(FC.LANG), format_func=lambda k: FC.LANG[k]["nombre"],
@@ -204,6 +242,7 @@ def _opciones_metodo() -> dict:
 
 
 def _desglose(mc: dict, dolar: float):
+    """Muestra el desglose por ítem del método de costeo elegido, con factor o porcentaje, monto en US$ y en pesos y fuente."""
     st.markdown(f"#### Desglose: {mc['nombre']}")
     st.caption(C.esc(f"{mc['tipo_planta']['nombre']} ({mc['tipo_planta']['justificacion']}). Fuente del método: {mc['fuente']} "
                      f"({mc['categoria']})."))
@@ -221,6 +260,7 @@ def _desglose(mc: dict, dolar: float):
 
 
 def _comparacion(pl, res: dict, M: dict, dolar: float):
+    """Compara en una tabla los métodos de costeo para la misma planta y marca el elegido; avisa si no se puede comparar."""
     st.markdown("#### Comparación de métodos para la misma planta")
     try:
         cmp_ = CT.comparar_metodos(pl, opciones_metodo=M["opciones"], mantencion_pct=M["om"]["mantencion"], res=res)
@@ -240,6 +280,7 @@ def _comparacion(pl, res: dict, M: dict, dolar: float):
 
 
 def _operacion(op: dict, M: dict, dolar: float):
+    """Tabla de mantención anual y costos fijos de operación, con porcentaje, rango de literatura, montos y total."""
     st.markdown("#### Mantención anual y costos fijos de operación")
     filas = [dict(f, pct_txt=C.fmt(f["pct"], 1) + " % de " + f["base"], rango_txt=f"{C.fmt(f['rango'][0], 1)} a {C.fmt(f['rango'][1], 1)} %",
                   usd=f["monto"], clp=f["monto"] * dolar, cat=f["categoria"] + (" (fuera del rango)" if f["fuera_de_rango"] else ""))
@@ -250,7 +291,6 @@ def _operacion(op: dict, M: dict, dolar: float):
                             ("cat", "Categoría", "txt", 0)])
 
 
-# ---------------------------------------------------------------- PAT 142: internación y clase de estimación
 _PAISES = list(INT.PAISES)
 
 
@@ -288,6 +328,7 @@ def _banda(total_clp: float, res: dict):
 
 
 def _fila_editor(f, cfg):
+    """Fila del editor de internación de un equipo, armada con su configuración de importación (origen, incoterm, carga, peso, flete y condiciones)."""
     return {"Equipo": f["equipo"], "Nombre": f["nombre"], "País de origen": cfg["pais"], "Incoterm": cfg["incoterm"], "Carga": cfg["carga"],
             "Contenedores": int(cfg["n_cont"]), "Peso (t)": float(cfg["peso_t"]), "Gastos en origen (US$)": float(cfg.get("gastos_origen_usd") or 0.0),
             "Flete cotizado (US$)": cfg.get("flete_usd"), "Prueba de origen": bool(cfg["prueba_origen"]),
@@ -307,11 +348,8 @@ def _desde_editor(filas_df: list[dict], defectos: dict) -> dict:
         cfg = {}
         for col, k in _COLS_EDITOR.items():
             v = r.get(col)
-            try:
-                if v is not None and isinstance(v, float) and v != v:      # NaN de una celda vacía
-                    v = None
-            except Exception:
-                pass
+            if isinstance(v, float) and v != v:      # NaN: la celda queda vacía
+                v = None
             if k in ("n_cont",):
                 v = int(v) if v is not None else 1
             elif k in ("peso_t", "gastos_origen_usd"):

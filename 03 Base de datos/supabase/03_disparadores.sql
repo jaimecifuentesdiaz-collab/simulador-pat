@@ -1,4 +1,4 @@
--- Simulador PAT en Supabase, archivo 03 de 6: disparadores (PAT 144 b, tarea T8, 20-11-2026).
+-- Simulador PAT en Supabase, archivo 03 de 6: disparadores.
 -- Requiere 01_esquema.sql y 02_funciones.sql. Se puede volver a ejecutar («drop trigger if exists»).
 
 -- Cada cuenta nueva de Authentication recibe su perfil (con su preasignación o con el rol visita)

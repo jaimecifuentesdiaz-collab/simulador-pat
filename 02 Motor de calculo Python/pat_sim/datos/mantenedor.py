@@ -1,4 +1,5 @@
-"""Mantenedor de la base de datos (PAT 135, tarea T7.4): simbología, catálogo de equipos, parámetros y desafíos.
+# Título: Mantenedor de la base de datos
+"""Mantenedor de la base de datos: simbología, catálogo de equipos, parámetros y desafíos.
 
 El profesor Torres pidió (reunión del 04-11-2026, indicaciones 4 y 5) «una base de datos con un mantenedor que modifica cosas
 (no puede tener cosas hardcodeadas)». Este módulo agrega cinco tablas a la misma SQLite de BaseDatos, sin editar bd.py:
@@ -7,40 +8,39 @@ El profesor Torres pidió (reunión del 04-11-2026, indicaciones 4 y 5) «una ba
 - catalogo_equipos: rubro, tipo, símbolo y parámetros por defecto de cada tipo de equipo, cada uno con su fuente.
 - parametros: clave, valor, unidad, fuente y fecha (CEPCI, dólar, Henry Hub, precios de energía y de biomasa).
 - desafios: título, enunciado, producto, rubro, demanda por período con su unidad, precios de venta, autor, fecha y activo.
-- usuarios_rol: usuarios con rol (profesor o estudiante) y clave guardada solo como hash con sal (opcional).
-- estados_material y precedencia (PAT 135, pedida por Jaime): cadena ordenada de estados del material por rubro y, por tipo
+- usuarios_rol: usuarios con rol y clave guardada solo como hash con sal (opcional).
+- estados_material y precedencia: cadena ordenada de estados del material por rubro y, por tipo
   de equipo, qué estados acepta en su entrada de producto y qué estado entrega (motor/precedencia.py). La opción del profesor
   «Permitir conexiones libres» se guarda en parametros con la clave «conexiones_libres» (1 = libres).
-- catalogo_comercial (PAT 135, tarea T14, pedida por el profesor en el correo del 04-11-2026): tamaños comerciales discretos de
+- catalogo_comercial: tamaños comerciales discretos de
   cada tipo de equipo (modelo, capacidad nominal con su unidad, MTBF y MTTR, precio de referencia con año y dimensiones), cada
   cifra con su fuente o marcada Supuesto. La usa motor/seleccion.py para elegir un equipo más grande o varios en paralelo.
 
-sembrar() copia a la base lo que hoy está escrito en catalogos/, simbolos/, motor/calculadoras.py y ui/comun.py, sin borrar
+Sembrar copia a la base lo que hoy está escrito en catalogos/, simbolos/, motor/calculadoras.py y ui/comun.py, sin borrar
 esos archivos (quedan como semilla), y crea dos desafíos de ejemplo. Es idempotente: solo agrega lo que falta y nunca pisa
-lo que el profesor ya editó. obtener() lee desde la base y, si la base no responde o no tiene la fila, usa la semilla.
+lo que el profesor ya editó. obtener lee desde la base y, si la base no responde o no tiene la fila, usa la semilla.
 """
 from __future__ import annotations
-import ast, hashlib, hmac, json, math, os, sqlite3
+import ast, hashlib, json, math, os, sqlite3
 from datetime import date, datetime
 from pathlib import Path
 
+from . import catalogos as _CAT, catalogos_adaptadores_etapa2 as _AD, catalogos_adaptadores_etapa3 as _AD3
+from . import clave_docente as _CD
 from .bd import BaseDatos, a_json
+from .mantenedor_catalogos import revisar_svg
 
 AQUI = Path(__file__).resolve().parent
-# …/pat_sim/datos → …/Aplicacion simulador/04 Interfaz Streamlit/ui/comun.py (se lee como texto, sin importar Streamlit)
 COMUN_UI = AQUI.parents[2] / "04 Interfaz Streamlit" / "ui" / "comun.py"
 
-# PAT 135: clave por defecto del profesor «torres2026», guardada solo como SHA-256. Se usa cuando no hay
-# PROFESOR_CLAVE_SHA256 en st.secrets ni en las variables de entorno (o está vacía). Cambiarla en secrets.toml al publicar.
-HASH_CLAVE_DEFECTO = "8be258bb45e4e2ab8e9a695f0b3006c018370af62c7a41752e091ee7934b777a"
-NOMBRE_SECRETO = "PROFESOR_CLAVE_SHA256"
-CLAVE_GAS_IMPORTACION = "precio_gas_importacion"   # PAT 135: escenario de importación de los Capítulos 2 a 4
-CLAVE_GAS_CHILE = "precio_gas_industrial_chile"   # PAT 135: US$/MMBtu del gas natural industrial en Chile (sin semilla: falta fuente segura)
+NOMBRE_SECRETO = _CD.NOMBRE_SECRETO
+CLAVE_GAS_IMPORTACION = "precio_gas_importacion"
+CLAVE_GAS_CHILE = "precio_gas_industrial_chile"
 
 ROLES = ("profesor", "estudiante")
 TABLAS = ("simbolos", "catalogo_equipos", "parametros", "desafios", "usuarios_rol", "estados_material", "precedencia",
           "catalogo_comercial")
-CLAVE_LIBRE = "conexiones_libres"               # PAT 135: opción del profesor «Permitir conexiones libres» (tabla parametros)
+CLAVE_LIBRE = "conexiones_libres"
 
 ESQUEMA_MANTENEDOR = """
 CREATE TABLE IF NOT EXISTS simbolos (
@@ -145,6 +145,7 @@ CREATE INDEX IF NOT EXISTS ix_desafios_activo ON desafios (activo, titulo);
 
 
 def _ahora() -> str:
+    """Fecha y hora actuales en formato ISO, con precisión de segundos."""
     return datetime.now().isoformat(timespec="seconds")
 
 
@@ -160,12 +161,12 @@ def _num(v):
 
 
 def _txt(v) -> str:
+    """Texto sin espacios en los extremos; vacío si el valor es None o un número no finito."""
     if v is None or (isinstance(v, float) and not math.isfinite(v)):
         return ""
     return str(v).strip()
 
 
-# ================================================================== semilla (lo que hoy está escrito en el código)
 def _constantes_comun() -> dict:
     """Constantes de ui/comun.py leídas como texto (ast), para no importar Streamlit desde el motor. {} si no está."""
     try:
@@ -208,21 +209,17 @@ def semilla_parametros() -> list[dict]:
     if "PRECIO_BIOMASA" in c:
         F.append(dict(clave="precio_biomasa", nombre="Astilla de pino con corteza puesta en planta, sin IVA", valor=c["PRECIO_BIOMASA"],
                       unidad="$/m³ estéreo", categoria="Oficial", fuente=c.get("FUENTE_BIOMASA", ""), fecha="2025-06-30"))
-    # PAT 135: parámetros de evaluación que estaban fijos en ui/comun.iniciar_estado (tasa y horizonte). Son Supuesto.
     F.append(dict(clave="tasa_descuento", nombre="Tasa de descuento de la evaluación económica", valor=0.10, unidad="fracción",
                   categoria="Supuesto", fuente="Supuesto: 10 % real anual, valor de partida del simulador (ui/comun.py); el docente lo ajusta según el proyecto",
                   fecha="2026-11-04"))
     F.append(dict(clave="anios_evaluacion", nombre="Horizonte de la evaluación económica", valor=20, unidad="años", categoria="Supuesto",
                   fuente="Supuesto: 20 años, valor de partida del simulador (ui/comun.py); el docente lo ajusta según la vida útil del proyecto",
                   fecha="2026-11-04"))
-    # PAT 135: segundo escenario de gas, el mismo del modelo de los Capítulos 2 a 4 (FLUJO_A3, «Flujo importación»).
     F.append(dict(clave=CLAVE_GAS_IMPORTACION, nombre="Precio del gas natural de importación (FOB)", valor=round(6.89 / 1.037, 3),
                   unidad="US$/MMBtu", categoria="Oficial",
                   fuente="Modelo económico de la planta basada en Agrozzi (v1), hoja PARAMETROS: fob_mcf 6,89 US$/mcf dividido por mcf_mmbtu 1,037; "
                          "precio FOB de importación, sin regasificación, transporte ni distribución",
                   fecha="2026-11-04"))
-    # No se siembra «precio_gas_industrial_chile» (US$/MMBtu): no hay un valor con fuente segura en la carpeta del proyecto.
-    # Si el profesor lo agrega en el mantenedor, Economía lo usa en lugar del Henry Hub (clave en CLAVE_GAS_CHILE).
     return F
 
 
@@ -273,9 +270,6 @@ def semilla_catalogo() -> list[dict]:
     return F
 
 
-# ------------------------------------------------------------------ PAT 135, T14: catálogo comercial de tamaños discretos
-# tipo de equipo → tamaños comerciales en la magnitud y la unidad con que motor/costeo.py costea ese tipo (_LINEA): t/h de carga,
-# kg/h de agua evaporada o kW térmicos. «generico» sirve a los equipos sin tamaños propios (t/h de carga).
 TAMANOS_COMERCIALES = {
     "recepcion_seleccion": (100, 200, 300, 400, 600),
     "trituradora": (50, 100, 150, 200, 300),
@@ -298,18 +292,20 @@ TAMANOS_COMERCIALES = {
     "generico": (1, 2, 5, 10, 20, 50, 100, 200, 500),
 }
 SUP_TAMANOS = ("Supuesto: tamaño comercial discreto escalonado alrededor de la carga de diseño de los escenarios base, para que haya "
-               "alternativas de un equipo más grande y de varios en paralelo; no hay catálogo de fabricante en la carpeta PAT/Fuentes. "
+               "alternativas de un equipo más grande y de varios en paralelo; no hay catálogo de fabricante en las fuentes consultadas. "
                "Se reemplaza con el catálogo del proveedor o con la búsqueda en internet")
-SUP_DIMENSIONES = "Sin dato: no hay catálogo de fabricante en la carpeta PAT/Fuentes"
+SUP_DIMENSIONES = "Sin dato: no hay catálogo de fabricante en las fuentes consultadas"
 
 
 def _fmt_cl(v: float) -> str:
+    """Formatea un número en convención chilena, con punto de miles y coma decimal; sin decimales si es entero y con
+    uno en otro caso."""
     return (f"{v:,.0f}" if float(v).is_integer() else f"{v:,.1f}").replace(",", "X").replace(".", ",").replace("X", ".")
 
 
 def semilla_catalogo_comercial() -> list[dict]:
-    """PAT 135, T14: tamaños comerciales de TAMANOS_COMERCIALES. Capacidad: Supuesto (SUP_TAMANOS). MTBF y MTTR: los de
-    motor/linea_fluida.FALLAS_TIPO por categoría (Supuesto PAT 134), iguales en todos los tamaños. Precio: la referencia de
+    """Tamaños comerciales de TAMANOS_COMERCIALES. Capacidad: Supuesto (SUP_TAMANOS). MTBF y MTTR: los de
+    motor/linea_fluida.FALLAS_TIPO por categoría (Supuesto), iguales en todos los tamaños. Precio: la referencia de
     motor/costeo.py (también Supuesto) escalada al tamaño con Williams y su exponente (regla de los seis décimos salvo dato).
     Dimensiones: sin dato. Ninguna cifra es de un fabricante: todo va marcado Supuesto con su justificación."""
     from ..motor import costeo as CO, linea_fluida as LF
@@ -322,7 +318,7 @@ def semilla_catalogo_comercial() -> list[dict]:
         ref = CO.REFERENCIAS[clave]
         n, fuente_n, _cat = CO.exponente(clave)
         cat = LF.categoria(tipo); mtbf, mttr = LF.FALLAS_TIPO[cat]
-        f_conf = (f"Supuesto PAT 134 de motor/linea_fluida.py (FALLAS_TIPO, {LF.NOMBRE_CATEGORIA[cat].lower()}): orden de magnitud "
+        f_conf = (f"Supuestoe motor/linea_fluida.py (FALLAS_TIPO, {LF.NOMBRE_CATEGORIA[cat].lower()}): orden de magnitud "
                   "didáctico, igual para todos los tamaños; sin dato de fabricante ni base de confiabilidad en la carpeta")
         f_precio = (f"Supuesto: referencia de motor/costeo.py ({_fmt_cl(ref['S'])} {unidad}, US$ {_fmt_cl(ref['C'])} de {ref['anio']}, "
                     f"también Supuesto) escalada a este tamaño con Williams, n = {str(n).replace('.', ',')} ({fuente_n})")
@@ -339,11 +335,47 @@ COLUMNAS_COMERCIAL = ("tipo", "modelo", "magnitud", "capacidad", "unidad", "fuen
                       "precio_usd", "anio_precio", "fuente_precio", "largo_m", "ancho_m", "alto_m", "fuente_dimensiones", "categoria", "url")
 
 
-# Desafío de ejemplo en blanco: secado de agar agar. Todas sus cifras son Supuesto ilustrativo (no hay fuente en la carpeta PAT).
+def tamanos_comerciales() -> dict[str, tuple]:
+    """Capacidades comerciales de cada tipo de equipo desde cat_tamano_comercial; sin catálogo, TAMANOS_COMERCIALES del código."""
+    return _CAT.catalogo("cat_tamano_comercial", _AD.tamanos_comerciales, lambda: TAMANOS_COMERCIALES)
+
+
+def modelos_comerciales() -> list[dict]:
+    """Modelos del catálogo comercial (la semilla de la base) desde cat_tamano_comercial; sin catálogo, semilla_catalogo_comercial()."""
+    return _CAT.catalogo("cat_tamano_comercial", _AD.filas_comerciales, semilla_catalogo_comercial)
+
+
+def parametros_semilla() -> list[dict]:
+    """Parámetros económicos y de energía (la semilla de la base) desde cat_parametro_global; sin catálogo, semilla_parametros()."""
+    return _CAT.catalogo("cat_parametro_global", _AD.semilla_parametros, semilla_parametros)
+
+
+def estados_semilla() -> list[dict]:
+    """Estados del material de los rubros de la semilla desde cat_estado_material; sin catálogo, semilla_estados()."""
+    return _CAT.catalogo("cat_estado_material", _AD3.estados_del_mantenedor, semilla_estados)
+
+
+def precedencia_semilla() -> list[dict]:
+    """Precedencia entre equipos de la semilla desde cat_precedencia; sin catálogo, semilla_precedencia()."""
+    return _CAT.catalogo("cat_precedencia", _AD3.precedencias_del_mantenedor, semilla_precedencia)
+
+
+def desafios_semilla() -> list[dict]:
+    """Desafíos de la semilla desde cat_desafio; sin catálogo, semilla_desafios()."""
+    return _CAT.catalogo("cat_desafio", _AD3.desafios_del_mantenedor, semilla_desafios)
+
+
+def demanda_mensual_agar() -> tuple[float, ...]:
+    """Demanda mensual de agar del desafío en blanco (doce valores) desde cat_desafio; sin catálogo, AGAR_DEMANDA_T."""
+    return _CAT.catalogo("cat_desafio", _AD3.demanda_mensual_agar, lambda: AGAR_DEMANDA_T)
+
+
 _SUP_AGAR = ("Supuesto ilustrativo para el desafío de ejemplo: no hay dato de una planta ni fuente segura en la carpeta del "
              "proyecto. El docente lo reemplaza en el mantenedor")
 AGAR_MESES = ("Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre")
-AGAR_DEMANDA_T = (42.0, 40.0, 45.0, 50.0, 55.0, 58.0, 60.0, 58.0, 54.0, 50.0, 46.0, 44.0)   # Supuesto: 602 t al año, peak en invierno
+AGAR_DEMANDA_T = (42.0, 40.0, 45.0, 50.0, 55.0, 58.0, 60.0, 58.0, 54.0, 50.0, 46.0, 44.0)
+TITULO_DESAFIO_TOMATE = "Planta basada en Agrozzi: pasta de tomate"
+TITULO_DESAFIO_AGAR = "Secado de agar agar (desafío en blanco)"
 
 
 def desafio_agrozzi() -> dict:
@@ -351,11 +383,11 @@ def desafio_agrozzi() -> dict:
     from ..escenarios import agrozzi
     from ..motor import temporada as T
     pl = agrozzi.crear(capacidades=False)
-    B = agrozzi.BASE; tomate = float(B["season"]); dias = int(B["days"])
+    B = agrozzi.base(); tomate = float(B["season"]); dias = int(B["days"])
     pasta_t = pl.salidas[("A1", "producto")].m * pl.equipos["B1"].horas() / 1000.0
     llegada = T.curva_llegada(pl)
     serie = [round(x * pasta_t / tomate, 3) for x in llegada]
-    sp = {s.clave: s for s in T.SUPUESTOS["tomate"]}
+    sp = {s.clave: s for s in T.supuestos_por_rubro()["tomate"]}
     fmt = lambda v, d=0: f"{v:,.{d}f}".replace(",", "X").replace(".", ",").replace("X", ".")
     enunciado = (f"diseñar la línea de pasta de tomate de una planta basada en Agrozzi (Teno) que procese la temporada de febrero a abril: "
                  f"{fmt(tomate)} t de tomate fresco en {dias} días, con pasta de {fmt(100 * B['xP'])} °Brix envasada en forma aséptica. "
@@ -364,10 +396,10 @@ def desafio_agrozzi() -> dict:
                  "o la energía muy barata, quizás no se justifica el recuperador.")
     return dict(
         titulo="Planta basada en Agrozzi: pasta de tomate", producto=f"Pasta de tomate de {fmt(100 * B['xP'])} °Brix en envase aséptico",
-        rubro="tomate", enunciado=enunciado, autor="Semilla del simulador (PAT 135)", activo=True,
+        rubro="tomate", enunciado=enunciado, autor="Semilla del simulador", activo=True,
         demanda=dict(periodo="día", unidad="t", valores=serie, etiquetas=[f"Día {i + 1}" for i in range(len(serie))],
                      fuente=("Derivado: 450.000 t de tomate en 76 días (DIA_Agrozzi_rev0.pdf, p. 47; Balance de Masa_Rev0.pdf, p. 6) por el "
-                             "balance de la línea a pasta de 30 °Brix (Modelo_PAT_Agrozzi_v2.xlsx). La forma de campana de la temporada es "
+                             "balance de la línea a pasta de 30 °Brix (Modelo Agrozzi v2). La forma de campana de la temporada es "
                              f"Supuesto de motor/temporada.py: peak a {fmt(100 * sp['pico'].valor)} % de la temporada y ancho "
                              f"{fmt(100 * sp['ancho'].valor)} %, sin registro diario de la recepción")),
         precios=[dict(producto="Pasta de tomate 28 a 30 °Brix, tambor aséptico", precio=1000.0, moneda="US$", unidad="t",
@@ -376,27 +408,26 @@ def desafio_agrozzi() -> dict:
 
 
 def desafio_agar() -> dict:
+    """Desafío de secado de agar agar en blanco, con su enunciado y su demanda. Devuelve el diccionario de la semilla."""
     return dict(
         titulo="Secado de agar agar (desafío en blanco)", producto="Agar agar en polvo, grado alimentario", rubro="general",
         enunciado=("diseñar una planta de secado de agar agar a partir del gel prensado que llega de la extracción de algas rojas. "
                    "Su demanda tiene el comportamiento mensual del gráfico. Parta en blanco: elija los equipos (por ejemplo prensa, "
                    "secador, molino, tamiz y envasado), dimensione los servicios, revise las restricciones y decida si incorpora "
                    "recuperación de calor; la evaluación económica dirá si conviene."),
-        autor="Semilla del simulador (PAT 135)", activo=True,
+        autor="Semilla del simulador", activo=True,
         demanda=dict(periodo="mes", unidad="t", valores=list(AGAR_DEMANDA_T), etiquetas=list(AGAR_MESES),
                      fuente="Supuesto ilustrativo: demanda mensual de ejemplo con peak en invierno; " + _SUP_AGAR),
         precios=[dict(producto="Agar agar en polvo, grado alimentario", precio=18.0, moneda="US$", unidad="kg", fuente="Supuesto: " + _SUP_AGAR),
                  dict(producto="Agar agar bacteriológico", precio=35.0, moneda="US$", unidad="kg", fuente="Supuesto: " + _SUP_AGAR)])
 
 
-# ------------------------------------------------------------------ PAT 135: estados del material y precedencia
 _F_TOMATE = ("Supuesto: orden de la línea de la planta basada en Agrozzi (escenarios/agrozzi.py): recepción, lavado, "
              "trituradora, hot break, refinadora, evaporadores, esterilizador, enfriamiento y llenado aséptico")
 _F_PELLET = "Supuesto: orden de la línea de escenarios/pellet.py (secado, molienda, pelletizado, enfriamiento, cribado y ensacado)"
 _F_CHIP = "Supuesto: orden de la línea de escenarios/chip.py (astillado, cribado, secado y acopio)"
 _F_LENA = "Supuesto: orden de la línea de escenarios/lena.py (trozado y partido, secado y acopio)"
 
-# (rubro, orden, código, nombre, etapa que produce el estado, fuente)
 _ESTADOS = [
     ("tomate", 1, "tomate_fresco", "tomate fresco", "recepción", _F_TOMATE),
     ("tomate", 2, "tomate_lavado", "tomate lavado y seleccionado", "lavado", _F_TOMATE),
@@ -430,7 +461,6 @@ _OPC_FLASH = ("Supuesto: la pasta estéril también se puede enfriar en la secci
 _OPC_CRIBA = "Supuesto: la criba de finos es habitual pero no indispensable; sin ella el producto sigue sin cribar a la etapa siguiente"
 _OPC_LENA = ("Supuesto: la leña trozada y partida también se seca al aire en el acopio (secado natural); el acopio revisa la humedad "
              "con el límite de la NCh2907")
-# (rubro, tipo, acepta, entrega, opcional, fuente). Los tipos sin fila dejan pasar el estado (bombas, estanques, intercambiadores).
 _PRECEDENCIA = [
     ("tomate", "alimentacion_tomate", "", "tomate_fresco", False, _F_TOMATE),
     ("tomate", "recepcion_seleccion", "tomate_fresco", "tomate_lavado", False, _F_TOMATE),
@@ -462,10 +492,14 @@ _PRECEDENCIA = [
 
 
 def semilla_estados() -> list[dict]:
+    """Filas de la semilla de estados del material, como diccionarios con rubro, orden, código, nombre, etapa y
+    fuente."""
     return [dict(rubro=r, orden=o, codigo=c, nombre=n, etapa=e, fuente=f) for r, o, c, n, e, f in _ESTADOS]
 
 
 def semilla_precedencia() -> list[dict]:
+    """Filas de la semilla de precedencia entre equipos, como diccionarios con rubro, tipo, lo que acepta, lo que
+    entrega, si es opcional y la fuente."""
     return [dict(rubro=r, tipo=t, acepta=a, entrega=e, opcional=o, fuente=f) for r, t, a, e, o, f in _PRECEDENCIA]
 
 
@@ -499,29 +533,33 @@ def validar_precedencia(estados: list[dict], filas: list[dict]) -> list[str]:
 
 
 def semilla_desafios() -> list[dict]:
+    """Semilla de desafíos: el de tomate (Agrozzi) y el de agar. Devuelve una lista de diccionarios."""
     return [desafio_agrozzi(), desafio_agar()]
 
 
-# ================================================================== acceso a las tablas
 class Mantenedor:
     """CRUD de las tablas del mantenedor sobre la misma SQLite (y la misma conexión) de una instancia de BaseDatos."""
 
     def __init__(self, bd: BaseDatos | str | os.PathLike | None = None):
+        """Abre el mantenedor sobre la base de datos dada (o la de por defecto) y crea sus tablas si no existen."""
         self.bd = bd if isinstance(bd, BaseDatos) else BaseDatos(bd)
         self.ruta = self.bd.ruta
         with self.bd._con() as con:
             con.executescript(ESQUEMA_MANTENEDOR)
 
     def _con(self):
+        """Conexión a la base de datos de la instancia de BaseDatos."""
         return self.bd._con()
 
     def contar(self) -> dict:
+        """Cantidad de filas de cada tabla del mantenedor. Devuelve un diccionario tabla a conteo."""
         with self._con() as con:
             return {t: con.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0] for t in TABLAS}
 
-    # ------------------------------------------------------------------ parámetros
     def guardar_parametro(self, clave: str, valor, unidad: str = "", fuente: str = "", fecha: str = "", nombre: str = "",
                           categoria: str = "") -> None:
+        """Inserta o actualiza un parámetro por su clave; lanza ValueError si falta la clave o el valor no es
+        numérico."""
         clave = _txt(clave)
         if not clave:
             raise ValueError("El parámetro necesita una clave")
@@ -535,26 +573,30 @@ class Mantenedor:
                         (clave, _txt(nombre), x, _txt(unidad), _txt(categoria), _txt(fuente), _txt(fecha) or date.today().isoformat(), _ahora()))
 
     def obtener_parametro(self, clave: str) -> dict | None:
+        """Fila del parámetro con la clave dada; devuelve None si no existe."""
         with self._con() as con:
             f = con.execute("SELECT * FROM parametros WHERE clave = ?", (clave,)).fetchone()
         return dict(f) if f else None
 
     def listar_parametros(self) -> list[dict]:
+        """Lista los parámetros ordenados por clave. Devuelve una lista de diccionarios."""
         with self._con() as con:
             return [dict(f) for f in con.execute("SELECT * FROM parametros ORDER BY clave")]
 
     def eliminar_parametro(self, clave: str) -> None:
+        """Elimina el parámetro con la clave dada."""
         with self._con() as con:
             con.execute("DELETE FROM parametros WHERE clave = ?", (clave,))
 
-    # ------------------------------------------------------------------ símbolos
     def guardar_simbolo(self, norma: str, codigo: str, nombre: str = "", categoria: str = "", letra: str = "", svg: str = "",
                         parametros: dict | None = None, fuente: str = "") -> int:
+        """Inserta o actualiza un símbolo por norma y código; rechaza dibujos SVG con código o enlaces externos (<script>, on…=,
+        javascript:, <foreignObject>, <iframe>, href externo; mantenedor_catalogos.revisar_svg). Devuelve la id del símbolo; lanza
+        ValueError si faltan norma o código o si el dibujo no es seguro."""
         norma, codigo = _txt(norma), _txt(codigo)
         if not norma or not codigo:
             raise ValueError("El símbolo necesita norma y código")
-        if "<script" in (svg or "").lower():
-            raise ValueError("El dibujo SVG no puede traer código <script>")
+        revisar_svg(svg or "")
         with self._con() as con:
             con.execute("INSERT INTO simbolos (norma, codigo, nombre, categoria, letra, svg, parametros_json, fuente, modificado) "
                         "VALUES (?,?,?,?,?,?,?,?,?) ON CONFLICT(norma, codigo) DO UPDATE SET nombre=excluded.nombre, "
@@ -565,14 +607,17 @@ class Mantenedor:
 
     @staticmethod
     def _simbolo(f) -> dict:
+        """Convierte una fila de símbolo en diccionario, decodificando sus parámetros desde JSON."""
         d = dict(f); d["parametros"] = json.loads(d.pop("parametros_json") or "{}"); return d
 
     def obtener_simbolo(self, codigo: str, norma: str = "ISO 10628") -> dict | None:
+        """Símbolo por código y norma (por defecto ISO 10628); devuelve None si no existe."""
         with self._con() as con:
             f = con.execute("SELECT * FROM simbolos WHERE norma = ? AND codigo = ?", (norma, codigo)).fetchone()
         return self._simbolo(f) if f else None
 
     def listar_simbolos(self, norma: str | None = None) -> list[dict]:
+        """Lista los símbolos, opcionalmente solo los de una norma. Devuelve una lista de diccionarios."""
         sql, args = "SELECT * FROM simbolos", ()
         if norma:
             sql += " WHERE norma = ?"; args = (norma,)
@@ -580,16 +625,19 @@ class Mantenedor:
             return [self._simbolo(f) for f in con.execute(sql + " ORDER BY norma, id", args)]
 
     def normas(self) -> list[str]:
+        """Lista las normas que tienen símbolos guardados, ordenadas."""
         with self._con() as con:
             return [f[0] for f in con.execute("SELECT DISTINCT norma FROM simbolos ORDER BY norma")]
 
     def eliminar_simbolo(self, codigo: str, norma: str) -> None:
+        """Elimina el símbolo con el código y la norma dados."""
         with self._con() as con:
             con.execute("DELETE FROM simbolos WHERE norma = ? AND codigo = ?", (norma, codigo))
 
-    # ------------------------------------------------------------------ catálogo de equipos
     def guardar_equipo(self, tipo: str, rubro: str = "general", nombre: str = "", simbolo: str = "", parametros: list | None = None,
                        fuente: str = "", rubros: list | None = None, iso_categoria: int | None = None, iso_letra: str = "") -> None:
+        """Inserta o actualiza un tipo de equipo del catálogo con sus rubros, símbolo, categoría ISO y parámetros;
+        lanza ValueError si falta el código."""
         tipo = _txt(tipo)
         if not tipo:
             raise ValueError("El tipo de equipo necesita un código")
@@ -612,15 +660,19 @@ class Mantenedor:
 
     @staticmethod
     def _equipo(f) -> dict:
+        """Convierte una fila del catálogo de equipos en diccionario, decodificando rubros y parámetros desde JSON."""
         d = dict(f); d["rubros"] = json.loads(d.pop("rubros_json") or "[]"); d["parametros"] = json.loads(d.pop("parametros_json") or "[]")
         return d
 
     def obtener_equipo(self, tipo: str) -> dict | None:
+        """Tipo de equipo del catálogo; devuelve None si no existe."""
         with self._con() as con:
             f = con.execute("SELECT * FROM catalogo_equipos WHERE tipo = ?", (tipo,)).fetchone()
         return self._equipo(f) if f else None
 
     def listar_catalogo(self, rubro: str | None = None) -> list[dict]:
+        """Lista el catálogo de equipos; con rubro conserva los de ese rubro, los generales y los que lo incluyen.
+        Devuelve una lista de diccionarios."""
         with self._con() as con:
             filas = [self._equipo(f) for f in con.execute("SELECT * FROM catalogo_equipos ORDER BY rubro, tipo")]
         if rubro:
@@ -628,12 +680,13 @@ class Mantenedor:
         return filas
 
     def eliminar_equipo(self, tipo: str) -> None:
+        """Elimina el tipo de equipo del catálogo."""
         with self._con() as con:
             con.execute("DELETE FROM catalogo_equipos WHERE tipo = ?", (tipo,))
 
-    # ------------------------------------------------------------------ desafíos
     @staticmethod
     def _desafio(f) -> dict:
+        """Convierte una fila de desafío en diccionario, decodificando la demanda y los precios desde JSON."""
         d = dict(f); d["demanda"] = json.loads(d.pop("demanda_json") or "{}"); d["precios"] = json.loads(d.pop("precios_json") or "[]")
         d["activo"] = bool(d["activo"]); return d
 
@@ -659,26 +712,31 @@ class Mantenedor:
                 raise ValueError(f"Ya existe un desafío llamado «{_txt(d['titulo'])}»") from None
 
     def obtener_desafio(self, ref: int | str) -> dict | None:
+        """Desafío por id numérica o por título; devuelve None si no existe."""
         col = "id" if isinstance(ref, int) else "titulo"
         with self._con() as con:
             f = con.execute(f"SELECT * FROM desafios WHERE {col} = ?", (ref,)).fetchone()
         return self._desafio(f) if f else None
 
     def listar_desafios(self, solo_activos: bool = False) -> list[dict]:
+        """Lista los desafíos, opcionalmente solo los activos. Devuelve una lista de diccionarios."""
         sql = "SELECT * FROM desafios" + (" WHERE activo = 1" if solo_activos else "") + " ORDER BY id"
         with self._con() as con:
             return [self._desafio(f) for f in con.execute(sql)]
 
     def activar_desafio(self, desafio_id: int, activo: bool = True) -> None:
+        """Marca un desafío como activo o inactivo y actualiza su fecha de modificación."""
         with self._con() as con:
             con.execute("UPDATE desafios SET activo = ?, modificado = ? WHERE id = ?", (1 if activo else 0, _ahora(), int(desafio_id)))
 
     def eliminar_desafio(self, desafio_id: int) -> None:
+        """Elimina el desafío con la id dada."""
         with self._con() as con:
             con.execute("DELETE FROM desafios WHERE id = ?", (int(desafio_id),))
 
-    # ------------------------------------------------------------------ usuarios con rol (opcional)
     def guardar_usuario(self, usuario: str, rol: str = "estudiante", clave: str | None = None) -> None:
+        """Inserta o actualiza un usuario con su rol y el hash de la clave (si no se da clave, conserva la anterior);
+        lanza ValueError si falta el identificador o el rol no existe."""
         from ..motor.curso import hash_clave
         usuario = _txt(usuario).lower()
         if not usuario:
@@ -692,19 +750,28 @@ class Mantenedor:
                         (usuario, rol, h, _ahora()))
 
     def rol_de(self, usuario: str, clave: str) -> str | None:
-        """Rol del usuario si la clave coincide con su hash; None si no existe o la clave no coincide."""
-        from ..motor.curso import verificar_clave
+        """Rol del usuario si la clave coincide con su hash; None si no existe o la clave no coincide. Si lo guardado está en el
+        formato antiguo (SHA-256 con sal) o con menos iteraciones que las vigentes, se vuelve a guardar con PBKDF2 al ingresar bien."""
+        from ..motor.curso import verificar_clave, hash_clave
+        from .genericos import necesita_rehash
+        u = _txt(usuario).lower()
         with self._con() as con:
-            f = con.execute("SELECT rol, clave_hash FROM usuarios_rol WHERE usuario = ?", (_txt(usuario).lower(),)).fetchone()
-        return f["rol"] if f and verificar_clave(clave, f["clave_hash"]) else None
+            f = con.execute("SELECT rol, clave_hash FROM usuarios_rol WHERE usuario = ?", (u,)).fetchone()
+        if not f or not verificar_clave(clave, f["clave_hash"]):
+            return None
+        if necesita_rehash(f["clave_hash"]):
+            with self._con() as con:
+                con.execute("UPDATE usuarios_rol SET clave_hash = ? WHERE usuario = ?", (hash_clave(clave), u))
+        return f["rol"]
 
     def listar_usuarios(self) -> list[dict]:
+        """Lista los usuarios con su rol, si tienen clave y su fecha de creación. Devuelve una lista de diccionarios."""
         with self._con() as con:
             return [dict(usuario=f["usuario"], rol=f["rol"], con_clave=bool(f["clave_hash"]), creado=f["creado"])
                     for f in con.execute("SELECT * FROM usuarios_rol ORDER BY rol, usuario")]
 
-    # ------------------------------------------------------------------ PAT 135: estados del material y precedencia
     def listar_estados(self, rubro: str | None = None) -> list[dict]:
+        """Lista los estados del material, opcionalmente solo los de un rubro. Devuelve una lista de diccionarios."""
         sql, args = "SELECT * FROM estados_material", ()
         if rubro:
             sql += " WHERE rubro = ?"; args = (rubro,)
@@ -712,6 +779,8 @@ class Mantenedor:
             return [dict(f) for f in con.execute(sql + " ORDER BY rubro, orden, codigo", args)]
 
     def guardar_estado(self, rubro: str, orden, codigo: str, nombre: str = "", etapa: str = "", fuente: str = "") -> None:
+        """Inserta o actualiza un estado del material por rubro y código; lanza ValueError si faltan rubro o código o
+        el orden no es numérico."""
         rubro, codigo = _txt(rubro), _txt(codigo)
         if not rubro or not codigo:
             raise ValueError("El estado necesita rubro y código")
@@ -725,10 +794,13 @@ class Mantenedor:
                         (rubro, o, codigo, _txt(nombre) or codigo, _txt(etapa), _txt(fuente), _ahora()))
 
     def eliminar_estado(self, rubro: str, codigo: str) -> None:
+        """Elimina el estado del material con el rubro y el código dados."""
         with self._con() as con:
             con.execute("DELETE FROM estados_material WHERE rubro = ? AND codigo = ?", (rubro, codigo))
 
     def listar_precedencia(self, rubro: str | None = None) -> list[dict]:
+        """Lista las reglas de precedencia, opcionalmente solo las de un rubro, con el campo opcional como booleano.
+        Devuelve una lista de diccionarios."""
         sql, args = "SELECT * FROM precedencia", ()
         if rubro:
             sql += " WHERE rubro = ?"; args = (rubro,)
@@ -739,6 +811,8 @@ class Mantenedor:
         return filas
 
     def guardar_precedencia(self, rubro: str, tipo: str, acepta="", entrega: str = "", opcional: bool = False, fuente: str = "") -> None:
+        """Inserta o actualiza la regla de precedencia de un tipo de equipo en un rubro; lanza ValueError si faltan
+        rubro o tipo."""
         from ..motor.precedencia import lista_codigos
         rubro, tipo = _txt(rubro), _txt(tipo)
         if not rubro or not tipo:
@@ -750,14 +824,17 @@ class Mantenedor:
                         (rubro, tipo, ", ".join(lista_codigos(acepta)), _txt(entrega), 1 if opcional else 0, _txt(fuente), _ahora()))
 
     def eliminar_precedencia(self, rubro: str, tipo: str) -> None:
+        """Elimina la regla de precedencia del tipo de equipo en el rubro dado."""
         with self._con() as con:
             con.execute("DELETE FROM precedencia WHERE rubro = ? AND tipo = ?", (rubro, tipo))
 
     def conexiones_libres(self) -> bool:
+        """True si el docente habilitó las conexiones libres, sin restricción de precedencia."""
         p = self.obtener_parametro(CLAVE_LIBRE)
         return bool(p and p["valor"])
 
     def fijar_conexiones_libres(self, libre: bool) -> None:
+        """Guarda la opción del docente de permitir conexiones libres."""
         self.guardar_parametro(CLAVE_LIBRE, 1 if libre else 0, "—", "Opción del docente en el mantenedor (1 = conexiones libres, "
                                "sin la restricción de precedencia)", date.today().isoformat(), "Permitir conexiones libres", "Usuario")
 
@@ -765,11 +842,11 @@ class Mantenedor:
         """Copia la semilla de estados y precedencia sin pisar lo editado (INSERT OR IGNORE)."""
         out = dict(estados_material=0, precedencia=0); ahora = _ahora()
         with self._con() as con:
-            for e in semilla_estados():
+            for e in estados_semilla():
                 out["estados_material"] += con.execute(
                     "INSERT OR IGNORE INTO estados_material (rubro, orden, codigo, nombre, etapa, fuente, modificado) VALUES (?,?,?,?,?,?,?)",
                     (e["rubro"], e["orden"], e["codigo"], e["nombre"], e["etapa"], e["fuente"], ahora)).rowcount
-            for f in semilla_precedencia():
+            for f in precedencia_semilla():
                 out["precedencia"] += con.execute(
                     "INSERT OR IGNORE INTO precedencia (rubro, tipo, acepta, entrega, opcional, fuente, modificado) VALUES (?,?,?,?,?,?,?)",
                     (f["rubro"], f["tipo"], f["acepta"], f["entrega"], 1 if f["opcional"] else 0, f["fuente"], ahora)).rowcount
@@ -779,8 +856,9 @@ class Mantenedor:
         """Lo que recibe el motor (motor/precedencia.Precedencia.desde): {estados, precedencia, libre}."""
         return dict(estados=self.listar_estados(), precedencia=self.listar_precedencia(), libre=self.conexiones_libres())
 
-    # ------------------------------------------------------------------ PAT 135, T14: catálogo comercial
     def listar_comercial(self, tipo: str | None = None) -> list[dict]:
+        """Lista el catálogo comercial, opcionalmente solo los modelos del tipo dado, ordenados por tipo, capacidad y
+        modelo. Devuelve una lista de diccionarios."""
         sql, args = "SELECT * FROM catalogo_comercial", ()
         if tipo:
             sql += " WHERE tipo = ?"; args = (tipo,)
@@ -816,6 +894,7 @@ class Mantenedor:
                         + ",".join("?" * (len(COLUMNAS_COMERCIAL) + 1)) + ")", vals)
 
     def eliminar_comercial(self, tipo: str, modelo: str) -> None:
+        """Elimina el modelo del catálogo comercial con el tipo y el modelo dados."""
         with self._con() as con:
             con.execute("DELETE FROM catalogo_comercial WHERE tipo = ? AND modelo = ?", (tipo, modelo))
 
@@ -823,19 +902,18 @@ class Mantenedor:
         """Copia la semilla del catálogo comercial sin pisar lo editado (INSERT OR IGNORE)."""
         n = 0; ahora = _ahora()
         with self._con() as con:
-            for f in semilla_catalogo_comercial():
+            for f in modelos_comerciales():
                 n += con.execute("INSERT OR IGNORE INTO catalogo_comercial (" + ", ".join(COLUMNAS_COMERCIAL) + ", modificado) VALUES ("
                                  + ",".join("?" * (len(COLUMNAS_COMERCIAL) + 1)) + ")",
                                  tuple(f[c] for c in COLUMNAS_COMERCIAL) + (ahora,)).rowcount
         return dict(catalogo_comercial=n)
 
-    # ------------------------------------------------------------------ semilla
     def sembrar(self, desafios: bool = True) -> dict:
         """Copia la semilla a la base sin pisar lo editado (INSERT OR IGNORE). Devuelve cuántas filas agregó en cada tabla."""
         out = dict(parametros=0, simbolos=0, catalogo_equipos=0, desafios=0)
         ahora = _ahora()
         with self._con() as con:
-            for p in semilla_parametros():
+            for p in parametros_semilla():
                 out["parametros"] += con.execute(
                     "INSERT OR IGNORE INTO parametros (clave, nombre, valor, unidad, categoria, fuente, fecha, modificado) VALUES (?,?,?,?,?,?,?,?)",
                     (p["clave"], p["nombre"], float(p["valor"]), p["unidad"], p["categoria"], p["fuente"], p["fecha"], ahora)).rowcount
@@ -850,21 +928,17 @@ class Mantenedor:
                     (e["tipo"], e["rubro"], a_json(e["rubros"]), e["nombre"], e["simbolo"], e["iso_categoria"], e["iso_letra"],
                      a_json(e["parametros"]), e["fuente"], ahora)).rowcount
             titulos = {f[0] for f in con.execute("SELECT titulo FROM desafios")}
-        # PAT 135: estados y precedencia; sus cuentas aparecen en el resultado solo si se agregaron filas
         out.update({k: v for k, v in self.sembrar_precedencia().items() if v})
-        out.update({k: v for k, v in self.sembrar_comercial().items() if v})     # PAT 135, T14
-        if desafios:
-            for fn in (desafio_agrozzi, desafio_agar):
-                # el título se conoce sin calcular la planta: se arma la semilla solo si falta (Agrozzi tarda cerca de 1 s)
-                titulo = "Planta basada en Agrozzi: pasta de tomate" if fn is desafio_agrozzi else "Secado de agar agar (desafío en blanco)"
-                if titulo in titulos:
+        out.update({k: v for k, v in self.sembrar_comercial().items() if v})
+        if desafios and not {TITULO_DESAFIO_TOMATE, TITULO_DESAFIO_AGAR} <= titulos:
+            for semilla in desafios_semilla():
+                if semilla["titulo"] in titulos:
                     continue
-                d = fn(); d["fecha"] = date.today().isoformat()
+                d = dict(semilla, fecha=date.today().isoformat())
                 self.guardar_desafio(d); out["desafios"] += 1
         return out
 
 
-# ================================================================== funciones de módulo para el resto de la aplicación
 _CACHE: dict = {}
 
 
@@ -889,7 +963,7 @@ def sembrar(bd=None, desafios: bool = True) -> dict:
 
 
 def tabla_precedencia(bd=None) -> dict:
-    """PAT 135: tabla de precedencia para el motor, desde la base; si la base no tiene estados, los siembra; si falla, la semilla."""
+    """Tabla de precedencia para el motor, desde la base; si la base no tiene estados, los siembra; si falla, la semilla."""
     try:
         m = mantenedor(bd)
         t = m.tabla_precedencia()
@@ -897,38 +971,40 @@ def tabla_precedencia(bd=None) -> dict:
             m.sembrar_precedencia(); t = m.tabla_precedencia()
         return t
     except (sqlite3.Error, OSError):
-        return dict(estados=semilla_estados(), precedencia=semilla_precedencia(), libre=False)
+        return dict(estados=estados_semilla(), precedencia=precedencia_semilla(), libre=False)
 
 
 def catalogo_comercial(bd=None, tipo: str | None = None) -> list[dict]:
-    """PAT 135, T14: filas del catálogo comercial desde la base (la siembra si está vacía); si la base falla, la semilla."""
+    """Filas del catálogo comercial desde la base (la siembra si está vacía); si la base falla, la semilla."""
     try:
         m = mantenedor(bd)
         filas = m.listar_comercial()
         if not filas:
             m.sembrar_comercial(); filas = m.listar_comercial()
     except (sqlite3.Error, OSError):
-        filas = semilla_catalogo_comercial()
-    return [f for f in filas if tipo is None or f["tipo"] == tipo]
+        filas = modelos_comerciales()
+    return [dict(f) for f in filas if tipo is None or f["tipo"] == tipo]
 
 
 def _de_semilla(tipo: str, clave, norma: str | None):
+    """Fila de la semilla (parámetro, símbolo, equipo o desafío) con la clave dada; devuelve None si no está y lanza
+    ValueError si el tipo es desconocido."""
     if tipo == "parametro":
-        return next((p for p in semilla_parametros() if p["clave"] == clave), None)
+        return next((dict(p) for p in parametros_semilla() if p["clave"] == clave), None)
     if tipo == "simbolo":
         norma = norma or "ISO 10628"
         return next((s for s in semilla_simbolos() if s["norma"] == norma and s["codigo"] == clave), None)
     if tipo == "equipo":
         return next((e for e in semilla_catalogo() if e["tipo"] == clave), None)
     if tipo == "desafio":
-        return next((d for d in semilla_desafios() if d["titulo"] == clave), None)
+        return next((d for d in desafios_semilla() if d["titulo"] == clave), None)
     raise ValueError(f"Tipo desconocido: {tipo}. Use parametro, simbolo, equipo o desafio")
 
 
 def obtener(tipo: str, clave, bd=None, norma: str | None = None, defecto=None, fila: bool = False):
     """Lee desde la base con respaldo a la semilla (y al final a «defecto»).
 
-    tipo: "parametro" (devuelve el valor numérico, o la fila completa con fila=True), "simbolo" (dict con svg; norma por
+    Tipo: "parametro" (devuelve el valor numérico, o la fila completa con fila=True), "simbolo" (dict con svg; norma por
     defecto ISO 10628), "equipo" (dict del tipo con sus parámetros) o "desafio" (por id o por título).
     bd: BaseDatos, Mantenedor, ruta o None (base predeterminada). Si la base falla, se usa la semilla sin detener la aplicación."""
     if tipo not in ("parametro", "simbolo", "equipo", "desafio"):
@@ -976,38 +1052,34 @@ def defectos_equipo(tipo: str, bd=None) -> dict:
 
 
 def aplicar_defectos(eq, bd=None) -> int:
-    """Aplica a un equipo recién creado los valores por defecto que el profesor cambió en el mantenedor (con su fuente).
-    Devuelve cuántos parámetros cambió. Para usar donde se agrega un equipo nuevo (lienzo de Diseño)."""
+    """Aplica a un equipo recién creado los valores por defecto que el docente cambió con la versión anterior del mantenedor (tabla
+    catalogo_equipos, con su fuente). Solo aplica los que difieren del valor del programa (params_base de la clase): así no deshace lo
+    que el equipo ya trae de cat_equipo_parametro, que ahora edita el mantenedor. Devuelve cuántos parámetros cambió."""
     e = obtener("equipo", eq.tipo, bd=bd)
+    programa = {p.clave: p.valor for p in getattr(type(eq), "params_base", ())}
     n = 0
     for p in (e or {}).get("parametros", []):
         k = p.get("clave")
+        if k in programa and programa[k] == p.get("valor") and type(programa[k]) is type(p.get("valor")):
+            continue
         if k in eq.params and p.get("valor") is not None and eq.params[k].valor != p["valor"]:
             eq.set(k, p["valor"], categoria=p.get("categoria") or "Usuario", fuente=p.get("fuente") or "", justificacion=p.get("justificacion") or "")
             n += 1
     return n
 
 
-# ================================================================== clave del profesor
 def hash_sha256(texto: str) -> str:
+    """Hash SHA-256 del texto, en hexadecimal; el texto vacío se trata como cadena vacía. Solo para comparar el secreto antiguo."""
     return hashlib.sha256((texto or "").encode("utf-8")).hexdigest()
 
 
 def hash_esperado(secretos=None, entorno=None) -> tuple[str, str]:
-    """(hash SHA-256 esperado, origen): st.secrets, variable de entorno o la clave por defecto del código. Vacío cuenta como ausente."""
-    for origen, fuente in (("secrets", secretos), ("entorno", os.environ if entorno is None else entorno)):
-        try:
-            v = fuente.get(NOMBRE_SECRETO) if fuente is not None else None
-        except Exception:                      # st.secrets sin archivo de secretos lanza un error al leerlo
-            v = None
-        v = _txt(v).lower()
-        if v:
-            return v, origen
-    return HASH_CLAVE_DEFECTO, "defecto"
+    """(hash esperado, origen) de la clave docente única, desde datos/clave_docente.py: PROFESOR_CLAVE_HASH (PBKDF2) de los secretos o
+    del entorno, o el secreto antiguo con origen «…_antiguo». Sin secreto devuelve ("", "sin_clave"): no hay clave por defecto."""
+    return _CD.hash_esperado(secretos, entorno)
 
 
 def verificar_profesor(clave: str, esperado: str | None = None) -> bool:
-    if not clave:
-        return False
-    esperado = (esperado or HASH_CLAVE_DEFECTO).strip().lower()
-    return hmac.compare_digest(hash_sha256(clave), esperado)
+    """True si la clave coincide con el hash esperado (PBKDF2 o, por compatibilidad, SHA-256 simple); False si la clave o el hash
+    están vacíos. Sin hash esperado nunca abre el acceso."""
+    return _CD.verificar_clave_docente(clave, esperado or "")

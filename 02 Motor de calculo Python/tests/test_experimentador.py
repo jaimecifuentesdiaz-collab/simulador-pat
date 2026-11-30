@@ -1,4 +1,5 @@
-"""Pruebas del experimentador y el optimizador simple, como el Experimenter de FlexSim (PAT 134): cuantiles t, intervalos de
+# Título: Pruebas del experimentador y el optimizador simple, como el Experimenter de FlexSim
+"""Pruebas del experimentador y el optimizador simple, como el Experimenter de FlexSim: cuantiles t, intervalos de
 confianza, números aleatorios comunes, comparación pareada, optimizador y los cuatro rubros."""
 import math
 import random
@@ -26,7 +27,6 @@ SINT = dict(nombre="Sintético", variables=[dict(clave="x", nombre="x", unidad="
             funcion=_sintetico)
 
 
-# ----------------------------------------------------------------------------------------------- estadística
 @pytest.mark.parametrize("gl, esperado", [(4, 2.776), (9, 2.262), (29, 2.045), (1, 12.706), (60, 2.000)])
 def test_cuantil_t_contra_tablas(gl, esperado):
     assert EX.t_cuantil(0.975, gl) == pytest.approx(esperado, abs=1e-3)
@@ -43,7 +43,6 @@ def test_cdf_t_y_simetria():
 
 
 def test_intervalo_de_una_muestra_fija():
-    # media 3, s = √2,5 = 1,5811; semiancho = 2,7764 × 1,5811 / √5 = 1,9632
     s = EX.estadisticos([1, 2, 3, 4, 5])
     assert s["n"] == 5 and s["media"] == pytest.approx(3.0) and s["desviacion"] == pytest.approx(math.sqrt(2.5))
     assert s["semiancho"] == pytest.approx(1.96324, abs=1e-4)
@@ -53,7 +52,6 @@ def test_intervalo_de_una_muestra_fija():
     assert uno["media"] == 7.0 and uno["ic_inf"] is None
 
 
-# ----------------------------------------------------------------------------------------------- números aleatorios comunes
 def _plano(d, pref=""):
     """{"Base": {"x": [1, 2]}} → {"Base/x/0": 1, "Base/x/1": 2}, para comparar con pytest.approx."""
     if isinstance(d, dict):
@@ -72,10 +70,8 @@ def test_misma_semilla_mismo_resultado(plantas):
     a = EX.correr(pl, "temporada", esc, replicas=2, semilla_base=4)
     b = EX.correr(pl, "temporada", esc, replicas=2, semilla_base=4)
     c = EX.correr(pl, "temporada", esc, replicas=2, semilla_base=9)
-    # iguales salvo el redondeo de la resolución de la planta (del orden de 1e-15 relativo)
-    # PAT 145: pytest.approx no compara diccionarios anidados con el pytest verdadero; se comparan las cifras en plano
     assert _plano(a["crudos"]) == pytest.approx(_plano(b["crudos"]), rel=1e-9) and a["semillas"] == [4, 5]
-    assert a["crudos"]["Base"]["espera_media_h"] == pytest.approx(b["crudos"]["Base"]["espera_media_h"], rel=1e-9)   # PAT 145: el redondeo de 1e-15 también llega aquí
+    assert a["crudos"]["Base"]["espera_media_h"] == pytest.approx(b["crudos"]["Base"]["espera_media_h"], rel=1e-9)
     assert a["crudos"]["Base"]["espera_media_h"] != c["crudos"]["Base"]["espera_media_h"]
 
 
@@ -94,12 +90,10 @@ def test_comparar_diferencia_pareada():
     assert c["diferencias"] == pytest.approx(d) and c["n"] == 8
     assert c["significativa"] and c["mejor"] == "x5" and c["ic_inf"] > 0
     assert "significativa" in c["texto"]
-    # el pareo quita el ruido común: el IC de la diferencia es más angosto que el que se obtendría sin parear
     sa = EX.estadisticos(r["crudos"]["x5"]["z"]); sb = EX.estadisticos(r["crudos"]["x0"]["z"])
     assert c["semiancho"] < sa["semiancho"] + sb["semiancho"]
 
 
-# ----------------------------------------------------------------------------------------------- optimizador
 def test_optimizar_grilla_encuentra_el_optimo_evidente():
     o = EX.optimizar(None, SINT, {"x": (0.0, 6.0, 1.0)}, ("y", "max"), replicas=3)
     assert o["evaluados"] == 7 and o["mejor"]["params"]["x"] == pytest.approx(3.0)
@@ -134,7 +128,6 @@ def test_optimizar_operacion_meta(plantas):
     assert o["evaluados"] == 3 and o["mejor"]["params"]["meta"] == pytest.approx(1.0) and o["mejor"]["params"]["turnos"] == 4
 
 
-# ----------------------------------------------------------------------------------------------- los cuatro rubros
 @pytest.mark.parametrize("rubro", list(ESCENARIOS))
 def test_temporada_en_los_cuatro_rubros(plantas, rubro):
     pl = plantas[rubro]; esc = EX.escenarios_ejemplo(pl, "temporada")
@@ -143,7 +136,6 @@ def test_temporada_en_los_cuatro_rubros(plantas, rubro):
     assert len(r["resumen"]) == 3 * len(r["medidas"])
     for f in r["resumen"]:
         assert f["n"] == 2 and math.isfinite(f["media"]) and f["ic_inf"] <= f["media"] + 1e-9 <= f["ic_sup"] + 2e-9
-    # más capacidad de recepción: menos utilización (igual llegada)
     assert EX.fila(r, "Recepción +20 %", "utilizacion_media")["media"] < EX.fila(r, "Base", "utilizacion_media")["media"]
     assert 0 < EX.fila(r, "Base", "disponibilidad")["media"] <= 100
 
@@ -156,7 +148,7 @@ def test_operacion_en_los_cuatro_rubros(plantas, rubro):
     for f in r["resumen"]:
         assert f["n"] == 2 and math.isfinite(f["media"]) and f["media"] >= 0
     assert EX.fila(r, "Base", "conformidad_media")["media"] <= 100
-    assert {k: e.params["estado"].valor for k, e in pl.equipos.items() if "estado" in e.params} == estado0   # la planta no se desgasta
+    assert {k: e.params["estado"].valor for k, e in pl.equipos.items() if "estado" in e.params} == estado0
 
 
 def test_calentamiento_y_rangos(plantas):
@@ -173,7 +165,6 @@ def test_calentamiento_y_rangos(plantas):
     assert v["capacidad_t_h"]["minimo"] < v["capacidad_t_h"]["defecto"] < v["capacidad_t_h"]["maximo"]
 
 
-# ----------------------------------------------------------------------------------------------- salidas
 def test_filas_csv_y_html():
     r = EX.correr(None, SINT, [dict(nombre="x1", params=dict(x=1.0)), dict(nombre="x2", params=dict(x=2.5))], replicas=3)
     filas = EX.a_filas(r)
@@ -188,7 +179,6 @@ def test_filas_csv_y_html():
     assert "Mejor configuración" in EX.exportar_html(o) and "<svg" in EX.grafico_replicas_svg(o, "y")
 
 
-# ----------------------------------------------------------------------------------------------- modelo «linea» (contrato del diseño)
 def test_linea_con_simulador_de_prueba():
     llamadas = []
 
@@ -214,7 +204,6 @@ def test_linea_con_simulador_de_prueba():
         assert EX.fila(r, "L", "oee")["media"] == pytest.approx(80.0) and EX.fila(r, "L", "fallas")["media"] == 3.0
         ultima = llamadas[-1]
         assert set(ultima["fallas"]) == {"E1", "E2"} and ultima["fallas"]["E1"]["mtbf"]["media"] == pytest.approx(50.0)
-        # PAT 134: tanques como los recibe simular_linea, {id: dict(capacidad_t, nivel_inicial_t)}, en minutos de la carga del equipo siguiente
         assert ultima["tanques"]["T1"]["capacidad_t"] == pytest.approx(4.5) and ultima["tanques"]["T1"]["nivel_inicial_t"] == pytest.approx(2.25)
         assert [x["semilla"] for x in llamadas[-2:]] == [1, 2]
         s = EX.correr(None, "linea", [dict(nombre="L", params=dict(horas=20.0))], replicas=1)
@@ -230,14 +219,13 @@ def test_linea_con_simulador_de_prueba():
 
 def test_linea_real_si_existe(plantas):
     if not EX.registrar_linea():
-        assert "linea" not in EX.MODELOS            # el otro equipo aún no entrega motor/linea_fluida.py
+        assert "linea" not in EX.MODELOS
         return
     pl = plantas["tomate"]
     r = EX.correr(pl, "linea", [dict(nombre="Base", params=dict(horas=8.0))], replicas=2)
     assert all(math.isfinite(f["media"]) for f in r["resumen"])
 
 
-# PAT 134: el formato de los tanques del experimentador calza con el que acepta simular_linea
 def test_linea_tanques_en_el_formato_de_simular_linea(plantas):
     from pat_sim.motor import linea_fluida as LF
     pl = plantas["pellet"]
@@ -256,7 +244,6 @@ def test_linea_tanques_en_el_formato_de_simular_linea(plantas):
         carga = {e["id"]: e["carga_t_h"] for e in r["equipos"]}
         for t in r["tanques"]:
             assert t["origen"] == "Usuario" and t["capacidad_t"] == pytest.approx(1.5 * carga[t["despues"]])
-        # sin pedir tanques quedan los del motor, y los equipos sin capacidad no reciben fallas comunes
         EX.correr(pl, "linea", [dict(nombre="F", params=dict(horas=4.0, mtbf_h=50.0, mttr_h=1.0, tanque_min=0.0))], replicas=1)
         kw, r = llamadas[-1]
         assert kw["tanques"] is None and all(t["origen"] == "Supuesto" for t in r["tanques"])

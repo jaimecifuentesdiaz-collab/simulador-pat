@@ -1,4 +1,5 @@
-"""Ajuste de distribuciones como ExpertFit (PAT 134): máxima verosimilitud, pruebas de bondad de ajuste (Law, 2015, cap. 6),
+# Título: Ajuste de distribuciones como ExpertFit
+"""Ajuste de distribuciones como ExpertFit: máxima verosimilitud, pruebas de bondad de ajuste (Law, 2015, cap. 6),
 empírica, histograma, gráfico y series de ejemplo."""
 import json
 import math
@@ -53,13 +54,13 @@ def test_la_mejor_de_una_muestra_weibull_es_weibull_o_gamma():
     ad = [x["ad"]["estadistico"] for x in r["lista"]]
     assert ad == sorted(ad)
     assert r["lista"][0]["expresion"].startswith(("weibull(0, ", "gamma(0, "))
-    json.dumps(r["mejor"]); json.dumps(r["lista"][0]["dist"])                  # serializable
+    json.dumps(r["mejor"]); json.dumps(r["lista"][0]["dist"])
 
 
 def test_estadisticos_contra_calculo_a_mano():
     x = [1.0, 2.0, 3.0, 4.0, 5.0]; d = A.crear("uniforme", minimo=0.0, maximo=6.0)
     pr = A.pruebas(x, d, k=2)
-    assert pr["ks"]["estadistico"] == pytest.approx(1 / 6, rel=1e-12)          # D+ = D− = 1/6
+    assert pr["ks"]["estadistico"] == pytest.approx(1 / 6, rel=1e-12)
     assert pr["ks"]["ajustado"] == pytest.approx((math.sqrt(5) + 0.12 + 0.11 / math.sqrt(5)) / 6, rel=1e-12)
     F = [i / 6 for i in range(1, 6)]
     a2 = -5 - sum((2 * i - 1) * (math.log(F[i - 1]) + math.log(1 - F[5 - i])) for i in range(1, 6)) / 5
@@ -107,7 +108,7 @@ def test_muestreo_reproducible_y_momentos():
 
 
 def test_empirica_cuando_ninguna_pasa():
-    x = _muestra(lambda r: r.gauss(2, 0.2) if r.random() < 0.5 else r.gauss(8, 0.3), 1000, 4)    # bimodal
+    x = _muestra(lambda r: r.gauss(2, 0.2) if r.random() < 0.5 else r.gauss(8, 0.3), 1000, 4)
     r = A.ajustar(x)
     assert not any(z["pasa_5"] for z in r["lista"]) and r["mejor"]["nombre"] == "empirica"
     e = r["mejor"]; X = e["parametros"]["puntos"]

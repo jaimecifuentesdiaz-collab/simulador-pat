@@ -1,4 +1,5 @@
-"""Restricción de precedencia al conectar equipos en el lienzo (PAT 135, pedida por Jaime el 04-11-2026).
+# Título: Restricción de precedencia al conectar equipos en el lienzo
+"""Restricción de precedencia al conectar equipos en el lienzo.
 
 Antes solo se exigía que el tipo de corriente fuera compatible, así que la recepción de tomate se podía conectar directo a la
 llenadora aséptica. Ahora el material de cada rubro pasa por una cadena ordenada de estados (tabla estados_material del
@@ -21,12 +22,12 @@ o como atributo «precedencia» de la planta, que la interfaz carga desde el man
 """
 from __future__ import annotations
 
-PRODUCTO = ("producto", "biomasa")      # tipos de corriente que llevan el material del proceso
+PRODUCTO = ("producto", "biomasa")
 CUALQUIERA = "*"
 
 
 def lista_codigos(v) -> tuple:
-    """«a, b» o ["a", "b"] → ("a", "b"); vacío → ()."""
+    """«a, b» o ["a", "b"] → ("a", "b"); vacío → ."""
     if v is None:
         return ()
     if isinstance(v, str):
@@ -46,6 +47,7 @@ class Precedencia:
     """Tabla de estados y precedencia ya leída (desde la base o desde la semilla)."""
 
     def __init__(self, estados=(), precedencia=(), libre: bool = False):
+        """Construye la restricción: estados de cada rubro ordenados por su orden, filas por (rubro, tipo) con los códigos que aceptan, lo que entregan y si son opcionales, y el indicador libre."""
         self.estados: dict[str, list[dict]] = {}
         for e in estados or ():
             r = str(e.get("rubro") or "").strip(); c = str(e.get("codigo") or "").strip()
@@ -71,22 +73,26 @@ class Precedencia:
             return t
         return cls(t.get("estados"), t.get("precedencia"), t.get("libre", False))
 
-    # ---------------------------------------------------------------- consultas
     def activa(self, rubro) -> bool:
+        """Indica si el rubro tiene estados definidos."""
         return bool(self.estados.get(rubro))
 
     def estado(self, rubro, codigo) -> dict | None:
+        """Estado del rubro con el código dado; None si no existe."""
         return next((e for e in self.estados.get(rubro, ()) if e["codigo"] == codigo), None)
 
     def nombre(self, rubro, codigo) -> str:
+        """Nombre del estado con ese código en el rubro; si no existe, el propio código."""
         e = self.estado(rubro, codigo)
         return e["nombre"] if e else codigo
 
     def orden(self, rubro, codigo):
+        """Posición de orden del estado con ese código en el rubro; None si no existe."""
         e = self.estado(rubro, codigo)
         return e["orden"] if e else None
 
     def fila(self, rubro, tipo) -> dict | None:
+        """Fila de precedencia del rubro y tipo dados o, si no tiene, la general (CUALQUIERA) del tipo; None si no hay ninguna."""
         return self.filas.get((rubro, tipo)) or self.filas.get((CUALQUIERA, tipo))
 
     def entrega(self, rubro, tipo) -> str | None:
@@ -100,7 +106,7 @@ class Precedencia:
         if f is None or not f["acepta"] or CUALQUIERA in f["acepta"]:
             return None
         s = set(f["acepta"]); cambio = True
-        while cambio:                           # quien acepta lo que entrega una etapa opcional acepta también lo que ella acepta
+        while cambio:
             cambio = False
             for (r, _t), g in self.filas.items():
                 if r in (rubro, CUALQUIERA) and g["opcional"] and g["entrega"] in s and g["acepta"] and CUALQUIERA not in g["acepta"]:
@@ -136,6 +142,7 @@ def regla(pl, precedencia=None) -> Precedencia | None:
 
 
 def _tipo_puerto(ps, nombre):
+    """Tipo del puerto de nombre dado entre los puertos ps; None si no existe."""
     return next((p.tipo for p in ps if p.nombre == nombre), None)
 
 
@@ -163,6 +170,7 @@ def estados_salida(pl, t: Precedencia, equipo: str, _vistos=None) -> frozenset |
 
 
 def _quien(eq) -> str:
+    """Texto de identificación del equipo con su id y su nombre."""
     return f"{eq.id} · {eq.nombre}"
 
 
@@ -209,11 +217,7 @@ def violaciones(pl, precedencia=None) -> list[tuple]:
     return out
 
 
-# ---------------------------------------------------------------- PAT 136 (T22): precedencia en los equipos de las 10 plantas
-# Punto 8 de los comentarios del profesor Torres (13-11-2026): «restricciones en todos los equipos». La tabla del mantenedor trae
-# los cuatro rubros de PAT 135; los seis tipos de planta nuevos (catalogos/plantas_genericas.py) traen sus estados del material y su
-# cadena de operaciones. tabla_plantas() las junta en una sola tabla para el motor, sin cambiar las filas que ya existían.
-PREFIJO_SIMPLE = "simple_"      # versiones de balance simplificado de catalogos/iso_generico.py
+PREFIJO_SIMPLE = "simple_"
 
 
 def _filas_planta(planta_id: str) -> list[dict]:
@@ -232,13 +236,12 @@ def _filas_planta(planta_id: str) -> list[dict]:
                 previo = codigos[codigos.index(c) - 1]
                 if previo not in acepta:
                     acepta.append(previo)
-                    f["fuente"] = (f.get("fuente") or "") + (f"; PAT 136: «{c}» sale del mismo equipo que «{previo}», que entrega una sola "
+                    f["fuente"] = (f.get("fuente") or "") + (f"; «{c}» sale del mismo equipo que «{previo}», que entrega una sola "
                                                              "corriente (Supuesto de la planta automática)")
         f["acepta"] = ", ".join(acepta)
     tipos = {f["tipo"] for f in filas}
     extra = []
     for f, o in zip(list(filas), p["operaciones"]):
-        # PAT 143 b: los equivalentes (equipos con modelo propio del escenario del rubro) llevan la misma fila que las alternativas
         for alt in tuple(o.get("alternativas") or ()) + tuple(o.get("equivalentes") or ()):
             if alt not in tipos:
                 extra.append(dict(f, tipo=alt)); tipos.add(alt)
@@ -252,11 +255,11 @@ def _filas_planta(planta_id: str) -> list[dict]:
 def tabla_plantas(base=None) -> dict:
     """Tabla {estados, precedencia, libre} con los rubros de la base (la del mantenedor; sin ella, su semilla) más los tipos de planta
     de catalogos/plantas_genericas.py cuyo rubro no tenga estados en la base. A los rubros de la base se les agregan solo las filas
-    de las versiones simplificadas que falten. Lista para Precedencia.desde()."""
+    de las versiones simplificadas que falten. Lista para Precedencia.desde."""
     from ..catalogos import plantas_genericas as PG
     if base is None:
-        from ..datos.mantenedor import semilla_estados, semilla_precedencia
-        base = dict(estados=semilla_estados(), precedencia=semilla_precedencia(), libre=False)
+        from ..datos.mantenedor import estados_semilla, precedencia_semilla
+        base = dict(estados=estados_semilla(), precedencia=precedencia_semilla(), libre=False)
     elif isinstance(base, Precedencia):
         base = dict(estados=[e for es in base.estados.values() for e in es],
                     precedencia=[dict(rubro=r, tipo=t, acepta=", ".join(f["acepta"]), entrega=f["entrega"], opcional=f["opcional"])
@@ -265,7 +268,7 @@ def tabla_plantas(base=None) -> dict:
     filas = [dict(f) for f in base.get("precedencia") or ()]
     con_estados = {str(e.get("rubro") or "").strip() for e in estados}
     claves = {(str(f.get("rubro") or "").strip(), str(f.get("tipo") or "").strip()) for f in filas}
-    for pid, p in PG.PLANTAS.items():
+    for pid, p in PG.plantas().items():
         r = p["rubro"]
         if r not in con_estados:
             estados += PG.estados_material(pid); con_estados.add(r)
@@ -290,7 +293,7 @@ def cobertura(t: Precedencia | dict | None = None) -> list[dict]:
     from ..catalogos import plantas_genericas as PG
     t = Precedencia.desde(t) if t is not None else Precedencia.desde(tabla_plantas())
     out = []
-    for pid, p in PG.PLANTAS.items():
+    for pid, p in PG.plantas().items():
         faltan = [o["tipo_equipo"] for o in p["operaciones"] if t.fila(p["rubro"], o["tipo_equipo"]) is None]
         out.append(dict(planta_id=pid, rubro=p["rubro"], operaciones=len(p["operaciones"]), con_fila=len(p["operaciones"]) - len(faltan),
                         faltan=faltan, activa=t.activa(p["rubro"]), cadena=t.cadena(p["rubro"])))

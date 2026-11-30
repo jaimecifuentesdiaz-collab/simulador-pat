@@ -1,4 +1,5 @@
-"""Sección Riesgo de la pestaña Economía (mejora 5, PAT 133): tornado y Monte Carlo del VAN de la cascada.
+# Título: Sección Riesgo de la pestaña Economía
+"""Sección Riesgo de la pestaña Economía: tornado y Monte Carlo del VAN de la cascada.
 Funciona en el tomate (gas natural) y en pellet, chip y leña (biomasa)."""
 from __future__ import annotations
 import html as _html
@@ -6,7 +7,7 @@ import pandas as pd
 import streamlit as st
 from pat_sim.motor import riesgo as R
 from . import comun as C
-from . import ayudas_tablas as AT   # PAT 134: «?» de cada tabla
+from . import ayudas_tablas as AT
 
 UNIDADES = dict(precio=None, dolar="$/US$", inversion="M$", tasa="%", fraccion="")
 DEC = dict(precio=2, dolar=2, inversion=1, tasa=1, fraccion=2)
@@ -18,6 +19,7 @@ def mm(v) -> str:
 
 
 def _valor(clave, v, comb):
+    """Texto de un valor del análisis de riesgo según su clave: porcentaje para la tasa, precio con su unidad según el combustible, u otro valor con su unidad y decimales."""
     if clave == "tasa":
         return C.pct(v, 1)
     if clave == "precio":
@@ -42,7 +44,6 @@ def tornado_svg(filas: list, ancho: int = 760) -> str:
     for i, f in enumerate(filas):
         y = arriba + i * alto_f
         h.append(f'<text x="{mi - 8}" y="{y + 19}" text-anchor="end" fill="#222">{_html.escape(f["nombre"])}</text>')
-        # tramo bajo el VAN base en rojo y sobre él en verde
         a, b = x(f["van_min"]), x(f["van_max"]); xb = x(v0)
         if a < xb:
             h.append(f'<rect x="{a:.1f}" y="{y + 6}" width="{max(xb - a, 0.5):.1f}" height="{alto_f - 12}" fill="#c0504d"/>')
@@ -62,7 +63,7 @@ def tornado_svg(filas: list, ancho: int = 760) -> str:
 
 
 def mostrar(pl, r, E, titulo=None):
-    """pl: planta; r: resumen de la planta (C.resumen_actual()); E: st.session_state.economia."""
+    """Pl: planta; r: resumen de la planta (C.resumen_actual); E: st.session_state.economia."""
     ss = st.session_state
     st.markdown("#### " + (titulo or "Riesgo del VAN de la cascada"))
     s = R.supuestos(r, E)
@@ -79,7 +80,7 @@ def mostrar(pl, r, E, titulo=None):
     else:
         fuente_precio = (f"precio de la biomasa de {C.fmt(R.BIOMASA_MIN, 0)} a {C.fmt(R.BIOMASA_MAX, 0)} $/m³ estéreo ({C.FUENTE_BIOMASA}); "
                          "sin dólar, porque el precio ya está en pesos")
-    C.ayuda(C.esc("Cada supuesto se lleva a su mínimo y a su máximo con los demás en el valor de la sesión.\n\n"   # PAT 134: ayuda «?»
+    C.ayuda(C.esc("Cada supuesto se lleva a su mínimo y a su máximo con los demás en el valor de la sesión.\n\n"
                   "Rangos: " + fuente_precio + "; tasa de 6 a 14 % y inversión ±30 % (Supuestos de sensibilidad); fracción de recuperación, "
                   "calor efectivamente recuperado sobre el de diseño, de 0,8 a 1,0 (Supuesto: ensuciamiento, paradas y control). "
                   "Si el valor de la sesión cae fuera de un rango, el rango se ensancha hasta contenerlo. Costo anual y horizonte fijos."),
@@ -87,16 +88,16 @@ def mostrar(pl, r, E, titulo=None):
     st.image(tornado_svg(filas), width="stretch")
     tab = [dict(n=f["nombre"], bajo=_valor(f["clave"], f["valor_bajo"], comb), alto=_valor(f["clave"], f["valor_alto"], comb),
                 vb=f["van_bajo"], va=f["van_alto"], amp=f["amplitud"]) for f in filas]
-    AT.tabla("rg_tornado", "Valores del tornado")   # PAT 134: «?» de la tabla
+    AT.tabla("rg_tornado", "Valores del tornado")
     C.mostrar_tabla(tab, [("n", "Supuesto", "txt", 0), ("bajo", "Valor bajo", "cen", 0), ("alto", "Valor alto", "cen", 0),
                           ("vb", "VAN con el bajo (M$)", "mm", 1), ("va", "VAN con el alto (M$)", "mm", 1), ("amp", "Amplitud (M$)", "mm", 1)])
 
-    C.ayuda("Cada supuesto se muestrea de una distribución triangular con mínimo y máximo del tornado y moda en el valor de la sesión.",   # PAT 134
+    C.ayuda("Cada supuesto se muestrea de una distribución triangular con mínimo y máximo del tornado y moda en el valor de la sesión.",
             "Monte Carlo", 5)
     a, b = st.columns(2)
     n = int(a.number_input("Número de simulaciones", 100, 20000, 2000, 100, key="rg_n"))
     semilla = int(b.number_input("Semilla", 0, 10**9, 133, 1, key="rg_semilla", help="Con la misma semilla se repiten exactamente los resultados."))
-    llave = (pl.rubro, comb, round(s["desplazado"], 6), tuple(sorted(s["base"].items())), n, semilla, C.version_planta())   # PAT 136
+    llave = (pl.rubro, comb, round(s["desplazado"], 6), tuple(sorted(s["base"].items())), n, semilla, C.version_planta())
     if st.button("Simular", type="primary", key="rg_simular"):
         with st.spinner("Simulando…"):
             ss["rg_resultado"] = (llave, R.monte_carlo(s["base"], s["distribuciones"], s["fn"], n=n, semilla=semilla))
@@ -113,9 +114,9 @@ def mostrar(pl, r, E, titulo=None):
     clases = R.histograma(mc["valores"], 30)
     df = pd.DataFrame({"Simulaciones": [c for _a, _b, c in clases]}, index=[round((a_ + b_) / 2, 1) for a_, b_, _c in clases])
     st.bar_chart(df, x_label="VAN (M$, marca de clase)", y_label="Simulaciones")
-    AT.tabla("rg_percentiles", "Percentiles del VAN")   # PAT 134: «?» de la tabla
+    AT.tabla("rg_percentiles", "Percentiles del VAN")
     C.mostrar_tabla([dict(n="Percentil 5", v=mc["p5"]), dict(n="Mediana (percentil 50)", v=mc["p50"]), dict(n="Percentil 95", v=mc["p95"])],
                     [("n", "Estadístico", "txt", 0), ("v", "VAN (M$)", "mm", 1)])
     st.caption(f"{C.fmt(mc['n'], 0)} simulaciones con la semilla {mc['semilla']}.")
-    C.ayuda("random.Random de Python, reproducible con la misma semilla. "   # PAT 134
+    C.ayuda("random.Random de Python, reproducible con la misma semilla. "
             "Los supuestos se muestrean independientes entre sí; no se modelan correlaciones entre el precio y el dólar.")

@@ -1,4 +1,5 @@
-"""PAT 135, T14: selección de equipos comerciales, disponibilidad k de n, línea en serie, redundancia, aplicar y costeo."""
+# Título: Selección de equipos comerciales, disponibilidad k de n, línea en serie, redundancia, aplicar y costeo
+"""Selección de equipos comerciales, disponibilidad k de n, línea en serie, redundancia, aplicar y costeo."""
 import math
 import pytest
 from pat_sim.datos.bd import BaseDatos
@@ -13,9 +14,9 @@ ESC = dict(tomate=agrozzi, pellet=pellet, chip=chip, lena=lena)
 def test_disponibilidad_y_k_de_n_valores_conocidos():
     assert S.disponibilidad(90, 10) == pytest.approx(0.9)
     assert S.k_de_n(0.9, 1, 1) == pytest.approx(0.9)
-    assert S.k_de_n(0.9, 2, 1) == pytest.approx(0.99)            # 1 − 0,1²
+    assert S.k_de_n(0.9, 2, 1) == pytest.approx(0.99)
     assert S.k_de_n(0.9, 2, 2) == pytest.approx(0.81)
-    assert S.k_de_n(0.9, 3, 2) == pytest.approx(0.972)           # 0,9³ + 3·0,9²·0,1
+    assert S.k_de_n(0.9, 3, 2) == pytest.approx(0.972)
     assert S.k_de_n(0.9, 3, 4) == 0.0 and S.k_de_n(0.5, 3, 0) == 1.0
     assert sum(S.prob_disponibles(5, 0.7)) == pytest.approx(1.0)
     with pytest.raises(ValueError):
@@ -25,10 +26,9 @@ def test_disponibilidad_y_k_de_n_valores_conocidos():
 def test_serie_y_capacidades_esperadas():
     assert S.serie([0.9, 0.95, 0.99]) == pytest.approx(0.9 * 0.95 * 0.99)
     assert S.capacidad_esperada(10, 3, 0.9) == pytest.approx(27.0)
-    # dos unidades de 10 t/h con D = 15: P(2) = 0,81 → 15; P(1) = 0,18 → 10; P(0) → 0
     assert S.capacidad_util(10, 2, 0.9, 15) == pytest.approx(0.81 * 15 + 0.18 * 10)
     assert S.capacidad_ociosa(10, 2, 0.9, 15) == pytest.approx(0.81 * 5)
-    assert S.capacidad_ociosa(10, 3, 0.9, 15, k=2) == pytest.approx(S.k_de_n(0.9, 3, 2) * 5)   # la reserva no opera
+    assert S.capacidad_ociosa(10, 3, 0.9, 15, k=2) == pytest.approx(S.k_de_n(0.9, 3, 2) * 5)
     assert S.crf(0.0, 10) == pytest.approx(0.1)
     assert S.crf(0.10, 20) == pytest.approx(0.1 * 1.1 ** 20 / (1.1 ** 20 - 1))
 
@@ -59,7 +59,7 @@ def test_catalogo_en_la_base_idempotente_y_editable(tmp_path):
 
 def test_paralelo_suma_al_menos_la_capacidad():
     pl = pellet.crear(); r = S.seleccionar(pl, CAT)
-    a1 = next(e for e in r["etapas"] if e["equipo"] == "A1")      # pelletizadora de 5,15 t/h, modelos de 0,5 a 3 t/h
+    a1 = next(e for e in r["etapas"] if e["equipo"] == "A1")
     for a in a1["alternativas"]:
         assert a["k"] * a["capacidad_modelo"] >= a1["requerida"] - 1e-9
         assert (a["k"] - 1) * a["capacidad_modelo"] < a1["requerida"]
@@ -107,7 +107,7 @@ def test_aplicar_a_la_planta_no_cambia_el_balance_y_la_linea_usa_lo_elegido():
     assert eq.v("unidades") == 6 and eq.v("unidades_requeridas") == 5 and eq.v("modelo") == a["modelo"]
     assert eq.v("capacidad") == pytest.approx(a["instalada_t_h"])
     pl.resolver()
-    assert pl.equipos["W1"].resultado.detalle["Q_kW"] == pytest.approx(Q_hb)          # R9: el balance no cambia
+    assert pl.equipos["W1"].resultado.detalle["Q_kW"] == pytest.approx(Q_hb)
     assert pl.servicio_total("vapor_kW") == pytest.approx(vapor)
     f = LF.fallas_defecto(eq)
     assert f["origen"] == "Selección de equipos"
@@ -115,7 +115,6 @@ def test_aplicar_a_la_planta_no_cambia_el_balance_y_la_linea_usa_lo_elegido():
     assert mttr == pytest.approx(a["mttr_h"])
     A_eq = mtbf / (mtbf + mttr)
     assert A_eq == pytest.approx(a["cap_util_t_h"] / min(a["instalada_t_h"], e["carga_t_h"]))
-    # un solo equipo: la Línea usa el MTBF y el MTTR del modelo
     e2 = next(x for x in r["etapas"] if x["equipo"] == "W2"); b = e2["mejor"]
     S.aplicar(pl, {"W2": b}); mt, mr, _n = S.fallas_equivalentes(pl.equipos["W2"])
     assert (mt, mr) == (pytest.approx(b["mtbf_h"]), pytest.approx(b["mttr_h"]))

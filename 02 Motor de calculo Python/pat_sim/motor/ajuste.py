@@ -1,4 +1,5 @@
-"""Ajuste de distribuciones a datos medidos, como ExpertFit de FlexSim (PAT 134).
+# Título: Ajuste de distribuciones a datos medidos, como ExpertFit de FlexSim
+"""Ajuste de distribuciones a datos medidos, como ExpertFit de FlexSim.
 
 Método de Law (2015, cap. 6): se estiman los parámetros de cada distribución candidata por máxima verosimilitud, se compara
 el histograma con la densidad ajustada y se aplican tres pruebas de bondad de ajuste (chi-cuadrado con intervalos
@@ -21,14 +22,15 @@ import html as _h
 import math
 import random
 import numpy as np
+from .formato import cifra as _cl
 from .operacion import Supuesto
 
 NOMBRES = ["normal", "lognormal", "exponencial", "weibull", "gamma", "triangular", "uniforme"]
 ETIQUETA = dict(normal="Normal", lognormal="Lognormal", exponencial="Exponencial", weibull="Weibull", gamma="Gamma",
                 triangular="Triangular", uniforme="Uniforme", empirica="Empírica lineal por tramos")
 POSITIVAS = {"lognormal", "exponencial", "weibull", "gamma"}
-KS_CRITICO = {0.10: 1.224, 0.05: 1.358}      # Stephens (1974): D·(√n + 0,12 + 0,11/√n), todos los parámetros conocidos
-AD_CRITICO = {0.10: 1.933, 0.05: 2.492}      # Stephens (1974): A², todos los parámetros conocidos
+KS_CRITICO = {0.10: 1.224, 0.05: 1.358}
+AD_CRITICO = {0.10: 1.933, 0.05: 2.492}
 NIVELES = (0.05, 0.10)
 CRITERIO = ("Se ordena por el estadístico de Anderson-Darling (menor es mejor), que pesa más las colas de la distribución "
             "(Law, 2015, cap. 6); en empate decide Kolmogorov-Smirnov. Una distribución pasa a un nivel cuando ninguna de las "
@@ -36,7 +38,7 @@ CRITERIO = ("Se ordena por el estadístico de Anderson-Darling (menor es mejor),
 SUPUESTOS = [
     Supuesto("k_chi2", "Número de intervalos equiprobables de la prueba chi-cuadrado", 0, "intervalos",
              "Law (2015, cap. 6) pide intervalos equiprobables, k ≥ 3 y al menos 5 datos esperados por intervalo (n/k ≥ 5); dentro de "
-             "eso se usa k = mín(⌊n/5⌋, ⌈2·n^0,4⌉), regla práctica de PAT 134 para no partir la muestra en intervalos muy chicos"),
+             "eso se usa k = mín(⌊n/5⌋, ⌈2·n^0,4⌉), regla práctica para no partir la muestra en intervalos muy chicos"),
     Supuesto("extremos", "Mínimo y máximo de la triangular y la uniforme", 0, "—",
              "Se amplían el mínimo y el máximo de la muestra en (máximo − mínimo)/(n − 1), el estimador insesgado de los extremos de "
              "la uniforme; así ningún dato cae justo en el borde, donde Anderson-Darling no está definido. La moda de la triangular es "
@@ -44,7 +46,6 @@ SUPUESTOS = [
 ]
 
 
-# ----------------------------------------------------------------------------------------------- funciones especiales
 def digamma(x: float) -> float:
     """Función digamma ψ(x) por recurrencia y serie asintótica (x > 0)."""
     if x <= 0:
@@ -107,10 +108,10 @@ def chi2_critico(alfa: float, gl: int) -> float:
 
 
 def _phi(z: float) -> float:
+    """Función de distribución acumulada de la normal estándar en z, calculada con la función de error."""
     return 0.5 * (1 + math.erf(z / math.sqrt(2)))
 
 
-# ----------------------------------------------------------------------------------------------- validación y lectura
 def validar(valores, positivos: bool = False) -> list[float]:
     """Lista de floats finitos; ValueError en español si hay menos de 5, si todos son iguales o, con positivos, si hay
     valores negativos (o cero, que tampoco admiten la lognormal, Weibull y gamma)."""
@@ -130,8 +131,9 @@ def validar(valores, positivos: bool = False) -> list[float]:
 
 
 def _numero(tok: str) -> float:
+    """Convierte un texto numérico (con coma o punto decimal y separadores de miles) en float; levanta ValueError si no es un número."""
     t = tok.strip().replace(" ", "").replace(" ", "")
-    if "," in t and "." in t:                     # 1.234,5 (miles con punto) o 1,234.5
+    if "," in t and "." in t:
         t = t.replace(".", "").replace(",", ".") if t.rfind(",") > t.rfind(".") else t.replace(",", "")
     elif "," in t:
         t = t.replace(",", ".")
@@ -163,11 +165,12 @@ def leer_csv(texto: str) -> dict:
     elif any("\t" in l for l in lineas):
         sep = "\t"
     elif all(re.fullmatch(r"\s*-?\d+(,\d+)?\s*", l) for l in lineas[1:] or lineas):
-        sep = None                                 # una columna con coma decimal
+        sep = None
     else:
         sep = ","
     filas = [[c.strip().strip('"') for c in (l.split(sep) if sep else [l])] for l in lineas]
     def es_num(c):
+        """Indica si la celda c se puede interpretar como número."""
         try:
             _numero(c); return True
         except ValueError:
@@ -184,8 +187,8 @@ def leer_csv(texto: str) -> dict:
     return out
 
 
-# ----------------------------------------------------------------------------------------------- distribuciones
 def _g(v: float) -> str:
+    """Formatea v con 6 cifras significativas como texto."""
     return f"{v:.6g}"
 
 
@@ -236,6 +239,7 @@ def crear(nombre: str, nota: str = "", **parametros) -> dict:
 
 
 def cdf(dist: dict, x: float) -> float:
+    """Función de distribución acumulada de dist (diccionario con nombre y parámetros) evaluada en x."""
     n, p = dist["nombre"], dist["parametros"]
     if n == "normal":
         return _phi((x - p["media"]) / p["desviacion"])
@@ -272,6 +276,7 @@ def cdf(dist: dict, x: float) -> float:
 
 
 def pdf(dist: dict, x: float) -> float:
+    """Función de densidad de probabilidad de dist evaluada en x; vale 0 fuera del soporte de la distribución."""
     n, p = dist["nombre"], dist["parametros"]
     if n == "normal":
         s = p["desviacion"]; return math.exp(-0.5 * ((x - p["media"]) / s) ** 2) / (s * math.sqrt(2 * math.pi))
@@ -304,6 +309,7 @@ def pdf(dist: dict, x: float) -> float:
 
 
 def _momentos(dist: dict) -> tuple:
+    """Media y varianza teóricas de dist, devueltas como tupla (media, varianza)."""
     n, p = dist["nombre"], dist["parametros"]
     if n == "normal":
         return p["media"], p["desviacion"] ** 2
@@ -356,17 +362,16 @@ def muestrear(dist: dict, rng: random.Random) -> float:
         return rng.triangular(p["minimo"], p["maximo"], p["moda"])
     if n == "uniforme":
         return rng.uniform(p["minimo"], p["maximo"])
-    if n == "empirica":                          # inversa de la empírica lineal por tramos (Law, 2015, cap. 6)
+    if n == "empirica":
         X = p["puntos"]; m = len(X) - 1; P = m * rng.random(); i = min(m - 1, int(P))
         return X[i] + (P - i) * (X[i + 1] - X[i])
     raise ValueError(f"Distribución desconocida: {n}.")
 
 
-# ----------------------------------------------------------------------------------------------- máxima verosimilitud
 def _weibull(x: np.ndarray) -> tuple:
     """Forma y escala de Weibull por máxima verosimilitud (Newton sobre la ecuación de la forma; Law, 2015, cap. 6)."""
     y = x / x.max(); ly = np.log(y); mly = ly.mean(); n = len(x)
-    a = ((6 / math.pi ** 2) * (np.sum(ly ** 2) - np.sum(ly) ** 2 / n) / (n - 1)) ** -0.5   # valor de partida
+    a = ((6 / math.pi ** 2) * (np.sum(ly ** 2) - np.sum(ly) ** 2 / n) / (n - 1)) ** -0.5
     for _ in range(200):
         ya = y ** a; s0 = ya.sum(); s1 = (ya * ly).sum(); s2 = (ya * ly * ly).sum()
         f = s1 / s0 - 1 / a - mly
@@ -383,7 +388,7 @@ def _weibull(x: np.ndarray) -> tuple:
 def _gamma(x: np.ndarray) -> tuple:
     """Forma y escala de gamma por máxima verosimilitud: ln α − ψ(α) = ln(media) − media(ln x), Newton con trigamma."""
     A = math.log(x.mean()) - float(np.log(x).mean())
-    a = (3 - A + math.sqrt((A - 3) ** 2 + 24 * A)) / (12 * A)         # valor de partida cercano
+    a = (3 - A + math.sqrt((A - 3) ** 2 + 24 * A)) / (12 * A)
     for _ in range(200):
         f = math.log(a) - digamma(a) - A; fp = 1 / a - trigamma(a)
         nuevo = a - f / fp
@@ -399,7 +404,7 @@ def _triangular(x: np.ndarray) -> tuple:
     """Extremos ampliados (Supuesto «extremos») y moda de máxima verosimilitud entre los datos con esos extremos fijos."""
     xs = np.sort(x); n = len(xs); r = xs[-1] - xs[0]
     a = xs[0] - r / (n - 1); b = xs[-1] + r / (n - 1)
-    pre = np.concatenate([[0.0], np.cumsum(np.log(xs - a))])          # suma de ln(x − a) de los datos bajo la moda
+    pre = np.concatenate([[0.0], np.cumsum(np.log(xs - a))])
     suf = np.concatenate([np.cumsum(np.log(b - xs)[::-1])[::-1], [0.0]])
     r_ = np.arange(n); c = xs
     L = pre[r_] - r_ * np.log(c - a) + suf[r_] - (n - r_) * np.log(b - c)
@@ -437,7 +442,6 @@ def empirica(valores) -> dict:
                                   "máximo medidos", puntos=x)
 
 
-# ----------------------------------------------------------------------------------------------- pruebas de bondad de ajuste
 def k_chi2(n: int) -> int:
     """Intervalos equiprobables de la prueba chi-cuadrado (Supuesto «k_chi2»)."""
     return max(3, min(n // 5, math.ceil(2 * n ** 0.4)))
@@ -468,6 +472,7 @@ def pruebas(valores, dist: dict, k: int | None = None) -> dict:
 
 
 def log_verosimilitud(valores, dist: dict) -> float:
+    """Logaritmo de la verosimilitud de dist para los valores dados; una densidad nula aporta -1e300 en vez de menos infinito."""
     s = 0.0
     for v in valores:
         f = pdf(dist, float(v))
@@ -514,7 +519,6 @@ def ajustar(valores) -> dict:
                       "libertad: con parámetros estimados las pruebas son conservadoras (Law, 2015, cap. 6)."))
 
 
-# ----------------------------------------------------------------------------------------------- histograma y gráfico
 def histograma(valores, dist: dict | None = None, k: int | None = None) -> dict:
     """Histograma de k clases iguales (por defecto la regla de Sturges, 1926) con la densidad de la distribución escalada a
     frecuencia (n × ancho × f(x)) y la frecuencia esperada de cada clase (n × (F(b) − F(a)))."""
@@ -536,10 +540,6 @@ def histograma(valores, dist: dict | None = None, k: int | None = None) -> dict:
     return out
 
 
-def _cl(v: float, d: int = 1) -> str:
-    return f"{v:,.{d}f}".replace(",", "X").replace(".", ",").replace("X", ".")
-
-
 def grafico_svg(valores, dist: dict | None = None, k: int | None = None, ancho: int = 760, alto: int = 300, titulo: str | None = None,
                 unidad: str = "h") -> str:
     """Histograma de los datos con la curva de la distribución en SVG, sin dependencias (estilo de temporada.gantt_svg)."""
@@ -555,7 +555,7 @@ def grafico_svg(valores, dist: dict | None = None, k: int | None = None, ancho: 
          f'aria-label="{_h.escape(tit)}" style="font-family:sans-serif;background:#fff">',
          f'<rect x="0" y="0" width="{ancho}" height="{alto}" fill="#fff"/>',
          f'<text x="{izq}" y="20" font-size="13" fill="#36586c">{_h.escape(tit)} (n = {hg["n"]}, {hg["k"]} clases)</text>']
-    for i in range(5):                                   # líneas de frecuencia
+    for i in range(5):
         v = ymax * i / 4; y = Y(v)
         p.append(f'<path d="M{izq} {y:.1f}H{ancho - der}" stroke="#eef1f2"/><text x="{izq - 6}" y="{y + 4:.1f}" font-size="10" '
                  f'text-anchor="end" fill="#555">{_cl(v, 0 if ymax > 8 else 1)}</text>')
@@ -576,7 +576,6 @@ def grafico_svg(valores, dist: dict | None = None, k: int | None = None, ancho: 
     return "".join(p)
 
 
-# ----------------------------------------------------------------------------------------------- series de ejemplo
 SERIES = {"descarga_h": "Tiempo de descarga de un camión (h)", "falla_h": "Duración de una detención correctiva (h)"}
 _EJ = "Serie didáctica generada al azar, sin datos medidos de la planta"
 _DESC = ("La media es cercana al tiempo de descarga de la pestaña Temporada (carga del camión dividida por la capacidad de recepción "
@@ -584,7 +583,7 @@ _DESC = ("La media es cercana al tiempo de descarga de la pestaña Temporada (ca
          "derecha es la habitual de los tiempos de servicio")
 _FALLA = ("La media es cercana a la detención del simulador didáctico de referencia (SCORM de pellet, runShift: un turno con falla "
           "conserva 0,36 de su capacidad, es decir, unas 5,1 h detenidas de 8 h)")
-EJEMPLOS = {   # rubro -> serie -> (distribución que la genera, parámetros, semilla, n, decimales)
+EJEMPLOS = {
     "tomate": {"descarga_h": ("lognormal", dict(mu=math.log(0.048) - 0.5 * 0.35 ** 2, sigma=0.35), 134001, 120, 4),
                "falla_h": ("weibull", dict(forma=1.6, escala=5.1 / math.gamma(1 + 1 / 1.6)), 134002, 80, 2)},
     "pellet": {"descarga_h": ("gamma", dict(forma=9.0, escala=2.2 / 9.0), 134011, 120, 3),

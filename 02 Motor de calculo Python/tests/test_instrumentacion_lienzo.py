@@ -1,4 +1,5 @@
-"""Pruebas de los instrumentos ISA-5.1 y elementos de lazo ISA-5.4 en el lienzo de Diseño (PAT 134, equipo G):
+# Título: Pruebas de los instrumentos ISA-5.1 y elementos de lazo ISA-5.4 en el lienzo de Diseño
+"""Pruebas de los instrumentos ISA-5.1 y elementos de lazo ISA-5.4 en el lienzo de Diseño:
 catálogo, eventos del lienzo, líneas de señal, historial, carga de versiones antiguas, diagrama de flujo, lazos para la pestaña
 Instrumentación, aviso «Mínimo …» de un parámetro acotado y motivo de una especificación imposible en el diagnóstico."""
 import json, os, sys
@@ -35,13 +36,13 @@ def test_catalogo_isa_completo():
     for c in ins:
         assert c["svg"].startswith("<g>") and c["svg"].endswith("</g>") and c["nombre"] and c["letras"] and c["fuente"]
         if c["isa51"]:
-            isa51.interpretar(c["letras"])          # las letras por defecto son válidas en la tabla de ISA-5.1
+            isa51.interpretar(c["letras"])
 
 
 def test_burbujas_por_tipo_y_ubicacion_son_distintas():
     svgs = {isa51.burbuja("TIC", "1", 0, 0, u, 16, f) for f in isa51.FUNCIONES for u in isa51.LUGARES}
     assert len(svgs) == 16
-    assert isa51.burbuja("TIC", "1", 0, 0, "dcs") == isa51.burbuja("TIC", "1", 0, 0, "dcs", 16, None)   # lectura anterior intacta
+    assert isa51.burbuja("TIC", "1", 0, 0, "dcs") == isa51.burbuja("TIC", "1", 0, 0, "dcs", 16, None)
     assert "<rect" in isa51.burbuja("TIC", "1", 0, 0, "panel", 16, "compartido") and "stroke-dasharray" in isa51.burbuja("TI", "1", 0, 0, "detras_panel", 16, "discreto")
 
 
@@ -53,7 +54,7 @@ def test_lineas_de_senal_y_codigos():
     with pytest.raises(ValueError):
         isa51.validar_codigo("caja_conexiones", "J-B")
     with pytest.raises(ValueError):
-        isa51.validar_codigo("discreto", "TU")                       # U no es letra sucesiva en la tabla
+        isa51.validar_codigo("discreto", "TU")
 
 
 def test_agregar_sobre_equipo_en_el_aire_y_en_una_corriente(pl):
@@ -78,20 +79,20 @@ def test_editar_valida_letras_numero_parametro_y_renombra_referencias(pl):
     assert ev(pl, "conectar_senal", origen="TIC-101", tipo="instrumento", destino=k, senal="electrica")["ok"]
     r = ev(pl, "instrumento", id=k, letras="tt", numero="101", descripcion="Temperatura de salida", parametro="T_salida")
     assert r["ok"] and r["id"] == "TT-101" and "Temperatura transmisor" in r["mensaje"]
-    assert IN.buscar(pl, "TIC-101").conexiones[0]["destino"] == "TT-101"       # la línea sigue llegando con la nueva etiqueta
+    assert IN.buscar(pl, "TIC-101").conexiones[0]["destino"] == "TT-101"
     assert IN.buscar(pl, "TT-101").parametro == "T_salida" and IN.buscar(pl, "TT-101").descripcion == "Temperatura de salida"
     n = len(pl.instrumentos)
-    assert not ev(pl, "instrumento", id="TT-101", letras="T1")["ok"]                      # no es una letra de la tabla
-    assert not ev(pl, "instrumento", id="TT-101", letras="TIC")["ok"]                     # TIC-101 ya existe
+    assert not ev(pl, "instrumento", id="TT-101", letras="T1")["ok"]
+    assert not ev(pl, "instrumento", id="TT-101", letras="TIC")["ok"]
     assert not ev(pl, "instrumento", id="TT-101", numero="")["ok"]
     assert not ev(pl, "instrumento", id="TT-101", parametro="no_existe")["ok"]
     assert not ev(pl, "instrumento", id="TT-101", ubicacion="luna")["ok"]
-    assert len(pl.instrumentos) == n and IN.buscar(pl, "TT-101").letras == "TT"          # todo o nada
-    assert ev(pl, "instrumento", id="TT-101", equipo="W4")["ok"] and IN.buscar(pl, "TT-101").parametro is None   # W4 no tiene T_salida
+    assert len(pl.instrumentos) == n and IN.buscar(pl, "TT-101").letras == "TT"
+    assert ev(pl, "instrumento", id="TT-101", equipo="W4")["ok"] and IN.buscar(pl, "TT-101").parametro is None
     assert ev(pl, "instrumento", id="TT-101", simbolo="compartido", ubicacion="panel")["ok"]
-    assert ev(pl, "instrumento", id="TIC-101", simbolo="plc")["ok"] and IN.buscar(pl, "TIC-101").ubicacion == "panel"   # dcs antiguo → panel
+    assert ev(pl, "instrumento", id="TIC-101", simbolo="plc")["ok"] and IN.buscar(pl, "TIC-101").ubicacion == "panel"
     j = ev(pl, "agregar_instrumento", clave="caja_conexiones", x=10, y=10)["id"]
-    assert not ev(pl, "instrumento", id=j, simbolo="discreto")["ok"]                     # una caja no se vuelve burbuja
+    assert not ev(pl, "instrumento", id=j, simbolo="discreto")["ok"]
     assert ev(pl, "instrumento", id=j, letras="jb", numero="7")["ok"] and IN.buscar(pl, "JB-7")
 
 
@@ -148,9 +149,9 @@ def test_mover_instrumento_y_seguir_al_equipo(pl):
     x0, y0 = pl.equipos["W5"].x, pl.equipos["W5"].y
     a0 = IN.posiciones(pl)["TIC-401"]
     assert ev(pl, "mover", id="W5", x=x0 + 100, y=y0 + 40)["ok"]
-    assert (IN.buscar(pl, k).x, IN.buscar(pl, k).y) == (710.0, 280.0)                    # con posición propia: se desplaza
+    assert (IN.buscar(pl, k).x, IN.buscar(pl, k).y) == (710.0, 280.0)
     a1 = IN.posiciones(pl)["TIC-401"]
-    assert (a1[0] - a0[0], a1[1] - a0[1]) == (100, 40)                                    # junto al equipo: lo sigue
+    assert (a1[0] - a0[0], a1[1] - a0[1]) == (100, 40)
     d = next(i for i in LZ.datos_lienzo(pl, pl, None, {})["instrumentos"] if i["id"] == k)
     assert (d["dx"], d["dy"]) == (710.0 - pl.equipos["W5"].x, 280.0 - pl.equipos["W5"].y) and not d["auto"]
 
@@ -172,7 +173,7 @@ def test_deshacer_y_rehacer_instrumentos(pl):
 
 def test_version_antigua_sin_posicion_se_carga(pl):
     d = json.loads(a_json(planta_a_dict(pl)))
-    for i in d["instrumentos"]:                       # así se guardaban antes de PAT 134
+    for i in d["instrumentos"]:
         for c in ("x", "y", "simbolo", "conexiones"):
             i.pop(c)
     nueva = planta_desde_dict(d)
@@ -180,7 +181,6 @@ def test_version_antigua_sin_posicion_se_carga(pl):
     t = nueva.instrumentos[0]
     assert "TIC" in isa54.lazo_svg(t.letras, t.numero, t.descripcion, t.equipo, t.ubicacion)
     assert planta_svg(nueva).count("<circle") >= 6 and len(LZ.datos_lienzo(nueva, None, None, {})["instrumentos"]) == 6
-    # y lo nuevo se guarda y se vuelve a leer igual
     ev(pl, "agregar_instrumento", clave="valvula_motor", x=520, y=60)
     ev(pl, "conectar_senal", origen="TIC-101", tipo="instrumento", destino="FV-502", senal="electromagnetica")
     otra = planta_desde_json(a_json(planta_a_dict(pl)), resolver=False)

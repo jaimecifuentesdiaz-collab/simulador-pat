@@ -1,14 +1,36 @@
-"""Formato chileno de números (PAT 133, mejora 21): miles con punto y decimales con coma, para mostrar y para leer lo que
+# Título: Formato chileno de números
+"""Formato chileno de números: miles con punto y decimales con coma, para mostrar y para leer lo que
 el usuario escribe en los campos de la aplicación."""
 from __future__ import annotations
+import math
 import re
 
 _MILES = re.compile(r"^[+-]?\d{1,3}(\.\d{3})+$")
 
 
 def escribir(v, d: int = 2, miles: bool = True) -> str:
+    """Formatea v con d decimales en notación chilena, con punto de miles (si miles es verdadero) y coma decimal."""
     s = f"{float(v):,.{d}f}" if miles else f"{float(v):.{d}f}"
     return s.replace(",", "X").replace(".", ",").replace("X", ".")
+
+
+def cifra(v, d: int = 1) -> str:
+    """Formatea v con d decimales (1 por omisión) en notación chilena, con punto de miles y coma decimal."""
+    return escribir(v, d)
+
+
+def esc_xml(s) -> str:
+    """Escapa en el texto los caracteres &, <, > y las comillas dobles para usarlo en HTML o SVG."""
+    return str(s).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
+
+
+def numero_finito(x):
+    """Convierte x en float; devuelve None si no es numérico o no es finito."""
+    try:
+        x = float(x)
+    except (TypeError, ValueError):
+        return None
+    return x if math.isfinite(x) else None
 
 
 def leer(texto) -> float:
@@ -25,6 +47,7 @@ def leer(texto) -> float:
 
 
 def decimales(fmt: str | None, paso, es_entero: bool) -> int:
+    """Cantidad de decimales de un campo numérico: 0 si es entero, los del formato %.nf si lo tiene, los del paso si no, y 2 por defecto."""
     if es_entero:
         return 0
     m = re.search(r"%\.(\d+)f", fmt or "")

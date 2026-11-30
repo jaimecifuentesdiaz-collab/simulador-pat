@@ -1,4 +1,5 @@
-"""Pestaña Temporada (PAT 133, mejoras 6 y 7): llegada de materia prima por día, cola de camiones en el patio frente a la
+# Título: Pestaña Temporada
+"""Pestaña Temporada: llegada de materia prima por día, cola de camiones en el patio frente a la
 capacidad de recepción (simulación de eventos discretos, Kingman y ley de Little) y programa de producción de la temporada
 (Gantt) con arranque, limpiezas, paradas programadas y parada final. Funciona en los cuatro rubros."""
 from __future__ import annotations
@@ -6,10 +7,16 @@ import pandas as pd
 import streamlit as st
 from pat_sim.motor import temporada as TM
 from . import comun as C
-from . import ayudas_tablas as AT   # PAT 134: «?» de cada tabla
+from . import ayudas_tablas as AT
 
 MATERIA = {"tomate": "tomate", "pellet": "aserrín", "chip": "rollizos", "lena": "trozas", "agar": "alga seca"}
 BASES = {"recepcion": "Primer equipo de la línea (capacidad de partida)", "linea": "Recurso crítico de la línea"}
+
+
+def _supuestos_de(rubro: str) -> list:
+    """Supuestos de la temporada del rubro leídos del catálogo (o del código si no hay lectura); sin el rubro, los del pellet."""
+    todos = TM.supuestos_por_rubro()
+    return todos.get(rubro, todos["pellet"])
 
 
 def _parametros(pl) -> dict:
@@ -58,6 +65,7 @@ def _parametros(pl) -> dict:
 
 
 def mostrar():
+    """Dibuja la pestaña Temporada: llegada de materia prima por camiones (simulación de eventos discretos), cola y espera por día, y programa de producción con sus horas y calor no aprovechado."""
     pl = C.planta()
     st.subheader("Temporada: llegada de materia prima y programa de producción")
     if not C.exigir_resuelta():
@@ -77,13 +85,13 @@ def mostrar():
         st.warning(f"No se pudo simular la temporada: {e}")
         return
     _dd = st.session_state.get("distribuciones", {}).get("descarga_h")
-    if _dd:                                      # PAT 134: tiempo de descarga ajustado en Datos de entrada
+    if _dd:
         st.info(C.esc(f"Tiempo de descarga con la distribución ajustada `{_dd['expresion']}` ({_dd.get('origen', 'Datos de entrada')}): "
                       "reemplaza la variación de la descarga y la capacidad de recepción del formulario. Se quita en Datos de entrada."))
     for a in ll["avisos"]:
         st.warning(a)
 
-    C.ayuda(C.esc(f"Capacidad: {ll['origen_capacidad']}. Simulación de eventos discretos con random.Random({P['semilla']}): cada camión "   # PAT 134: ayuda «?»
+    C.ayuda(C.esc(f"Capacidad: {ll['origen_capacidad']}. Simulación de eventos discretos con random.Random({P['semilla']}): cada camión "
                   "llega al azar dentro de las horas de operación y se descarga en orden de llegada. Kingman (Hopp y Spearman, 2008) y "
                   "Little (1961), como la calculadora de la pestaña Calculadoras."), "Cola de camiones en el patio")
     m1, m2, m3, m4 = st.columns(4)
@@ -111,7 +119,7 @@ def mostrar():
     with st.expander("Tabla por día"):
         paso = 1 if len(D) <= 90 else 7
         filas = [x for x in D if (x["dia"] - 1) % paso == 0 or x["dia"] == len(D)]
-        AT.tabla("tem_dia", "Llegadas, cola y espera por día")   # PAT 134: «?» de la tabla
+        AT.tabla("tem_dia", "Llegadas, cola y espera por día")
         C.mostrar_tabla(filas, [("dia", "Día", "num", 0), ("camiones", "Camiones", "num", 0), ("llegada_t", "Llegada (t)", "num", 1),
                                 ("procesado_t", "Procesado (t)", "num", 1), ("cola_t", "En cola (t)", "num", 1), ("degradado_t", "Degradado (t)", "num", 2),
                                 ("camiones_espera_prom", "Camiones en espera, promedio", "num", 2), ("camiones_espera_max", "Camiones en espera, máximo", "num", 0),
@@ -135,7 +143,7 @@ def mostrar():
     st.html(TM.svg_como_img(TM.gantt_svg(pr)))
     cnr = pr["calor_no_recuperado_por_tipo_MWh"]
     filas = [dict(t=TM.NOMBRE_TIPO[k], n=sum(1 for b in pr["barras"] if b["tipo"] == k), h=h[k], q=cnr.get(k)) for k, _n, _c in TM.TIPOS if h[k] > 0]
-    AT.tabla("tem_programa", "Horas y calor no aprovechado por actividad")   # PAT 134: «?» de la tabla
+    AT.tabla("tem_programa", "Horas y calor no aprovechado por actividad")
     C.mostrar_tabla(filas, [("t", "Actividad", "txt", 0), ("n", "Barras", "num", 0), ("h", "Horas", "num", 0), ("q", "Calor recuperable no aprovechado (MWh)", "num", 0)])
     comb = pr["combustible_no_evitado"]
     if comb.get("combustible") == "gas":
@@ -144,6 +152,6 @@ def mostrar():
     elif comb.get("combustible") == "biomasa":
         st.caption(f"En las horas detenidas la cascada no desplaza {C.fmt(comb['t'], 0)} t de biomasa combustible ({C.fmt(comb['m3'], 0)} m³ estéreo).")
     with st.expander("Supuestos de la temporada"):
-        AT.tabla("tem_supuestos", "Supuestos")   # PAT 134: «?» de la tabla
-        C.mostrar_tabla([dict(n=s.nombre, v=s.valor, u=s.unidad, j=s.justificacion) for s in TM.SUPUESTOS.get(pl.rubro, TM.SUPUESTOS["pellet"])],
+        AT.tabla("tem_supuestos", "Supuestos")
+        C.mostrar_tabla([dict(n=s.nombre, v=s.valor, u=s.unidad, j=s.justificacion) for s in _supuestos_de(pl.rubro)],
                         [("n", "Supuesto", "txt", 0), ("v", "Valor", "num", 3), ("u", "Unidad", "txt", 0), ("j", "Justificación", "txt", 0)])

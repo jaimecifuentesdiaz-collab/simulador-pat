@@ -1,4 +1,5 @@
-"""Pruebas de las herramientas de cálculo (PAT 132) con los ejemplos resueltos de la literatura y recalculados a mano."""
+# Título: Pruebas de las herramientas de cálculo con los ejemplos resueltos de la literatura y recalculados a mano
+"""Pruebas de las herramientas de cálculo con los ejemplos resueltos de la literatura y recalculados a mano."""
 import math, os, sys
 import pytest
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
@@ -16,8 +17,8 @@ def test_intercambiador_lmtd_F_y_efectividad():
     r = K.intercambiador(10, 3.9, 25, 70, 95, 60, 1500)
     assert r["Q_kW"] == pytest.approx(1755) and r["LMTD"] == pytest.approx(29.72, abs=0.01)
     assert r["A_contracorriente_m2"] == pytest.approx(39.37, abs=0.05) and r["NTU"] == pytest.approx(1.514, abs=0.005)
-    assert r["efectividad"] == pytest.approx(0.643, abs=0.001) and r["avisos"]          # F de 1-2 bajo 0,75
-    assert K.factor_F_12(150, 100, 30, 60) == pytest.approx(0.96, abs=0.02)            # caso holgado: F cercano a 1
+    assert r["efectividad"] == pytest.approx(0.643, abs=0.001) and r["avisos"]
+    assert K.factor_F_12(150, 100, 30, 60) == pytest.approx(0.96, abs=0.02)
 
 
 def test_vapor_evaporador_y_caldera():
@@ -41,7 +42,7 @@ def test_secador_letalidad_y_tuberia():
     t = K.tuberia(50, 100, 100)
     assert t["Re"] == pytest.approx(176800, rel=0.01) and t["f"] == pytest.approx(0.0189, abs=0.0003) and t["dp_kPa"] == pytest.approx(29.5, rel=0.02)
     assert K.tuberia(50, 100, 0, dz_m=30)["potencia_kW"] == pytest.approx(6.29, abs=0.02)
-    p = K.tuberia(10, 50, 20, rho=1150, K=15, n=0.35)                                   # pasta de tomate: laminar
+    p = K.tuberia(10, 50, 20, rho=1150, K=15, n=0.35)
     assert p["regimen"] == "laminar" and p["f"] == pytest.approx(64 / p["Re"])
 
 

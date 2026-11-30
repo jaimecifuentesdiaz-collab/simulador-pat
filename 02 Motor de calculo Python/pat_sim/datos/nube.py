@@ -1,4 +1,5 @@
-"""Conexión opcional a Supabase: cuentas con rol y proyectos guardados en la nube (PAT 144 b, tarea T8, 20-11-2026).
+# Título: Conexión opcional a Supabase
+"""Conexión opcional a Supabase: cuentas con rol y proyectos guardados en la nube.
 
 Patrón del curso (mazo Supabase del 18-10-2026): la aplicación lleva solo datos públicos, la URL del proyecto y la clave
 publicable (sb_publishable_...), y lo que cada cuenta ve o cambia lo deciden las reglas RLS de la base. Por eso cada sesión de
@@ -8,7 +9,7 @@ secreta (service_role) nunca se usa: si la configurada no es publicable, el mód
 Secretos (st.secrets o variables de entorno): SUPABASE_URL y SUPABASE_KEY; opcional SUPABASE_DOMINIO, el dominio de los
 usuarios cortos («usuario01» equivale a «usuario01@<dominio>», por defecto pat-sim.cl).
 
-Sin claves, sin el paquete supabase o sin red, estado() lo informa y la aplicación sigue en modo local (SQLite). Nada de este
+Sin claves, sin el paquete supabase o sin red, estado lo informa y la aplicación sigue en modo local (SQLite). Nada de este
 módulo guarda ni registra contraseñas: la contraseña solo pasa a sign_in_with_password.
 
 AlmacenNube ofrece los mismos métodos de proyectos que BaseDatos (guardar_proyecto_usuario, listar_proyectos_usuario,
@@ -26,16 +27,14 @@ from .bd import (NombreRepetido, limpiar_nombre, nombre_automatico, leer_nombre_
 DOMINIO_DEFECTO = "pat-sim.cl"
 ROLES = ("docente", "estudiante", "visita")
 NOMBRE_ROL = {"docente": "docente", "estudiante": "estudiante", "visita": "visita"}
-CACHE_S = 8.0                     # segundos que se reutiliza la lista de proyectos entre dos ejecuciones de la página
+CACHE_S = 8.0
 ZONA = "America/Santiago"
 _COLS = ("id,owner_id,nombre,persona,nota,resumen,version,es_ejemplo,creado,updated_at,autoguardado_en,"
          "perfiles(usuario,nombre)")
 
-# Fábrica del cliente: None usa supabase.create_client. Las pruebas ponen aquí un cliente falso (sin red).
 FABRICA = None
 
 
-# ---------------------------------------------------------------- errores
 class ErrorNube(Exception):
     """Error de la nube con un mensaje para mostrar (nunca trae la contraseña)."""
 
@@ -52,6 +51,11 @@ class SinPermiso(ErrorNube, PermissionError):
     pass
 
 
+class TopeGuardado(ErrorNube):
+    """Un guardado supera un tope de la nube (tamaño del proyecto, proyectos de la cuenta o versiones del proyecto). El mensaje se
+    explica solo y se muestra tal cual."""
+
+
 class ConflictoVersion(ErrorNube):
     """Otra sesión guardó una versión numerada después de que esta sesión cargó o guardó el proyecto."""
 
@@ -62,7 +66,6 @@ class ConflictoVersion(ErrorNube):
                          "o cargue la versión más nueva")
 
 
-# ---------------------------------------------------------------- configuración
 def _leer(nombre: str, secretos=None) -> str:
     v = None
     try:
@@ -70,7 +73,7 @@ def _leer(nombre: str, secretos=None) -> str:
             import streamlit as st
             secretos = st.secrets
         v = secretos[nombre]
-    except Exception:                       # sin Streamlit, sin secrets.toml o sin la clave
+    except Exception:
         v = None
     return (str(v).strip() if v else "") or os.environ.get(nombre, "").strip()
 
@@ -142,7 +145,6 @@ def crear_cliente(cfg: dict):
     return create_client(cfg["url"], cfg["key"])
 
 
-# ---------------------------------------------------------------- utilidades
 def fecha_local(t) -> str | None:
     """Fecha de PostgreSQL (UTC, con zona) a «2026-11-20T16:39:05» en hora de Chile, como las fechas de la base local."""
     if not t:
@@ -153,7 +155,7 @@ def fecha_local(t) -> str | None:
         s = str(t).strip().replace(" ", "T")
         if s.endswith("Z"):
             s = s[:-1] + "+00:00"
-        s = re.sub(r"\.(\d+)", lambda m: "." + (m.group(1) + "000000")[:6], s)    # fracciones de segundo de largo variable
+        s = re.sub(r"\.(\d+)", lambda m: "." + (m.group(1) + "000000")[:6], s)
         try:
             d = datetime.fromisoformat(s)
         except ValueError:
@@ -163,7 +165,7 @@ def fecha_local(t) -> str | None:
     try:
         from zoneinfo import ZoneInfo
         d = d.astimezone(ZoneInfo(ZONA))
-    except Exception:                       # sin datos de zonas horarias: queda en UTC
+    except Exception:
         d = d.astimezone(timezone.utc)
     return d.replace(tzinfo=None).isoformat(timespec="seconds")
 
@@ -195,9 +197,16 @@ def _es_red(e) -> bool:
         x in n for x in ("ConnectError", "ConnectTimeout", "ReadTimeout", "NetworkError", "RemoteProtocolError", "TimeoutException"))
 
 
+TOPE_GUARDADO_BYTES = 5 * 1024 * 1024   # el mismo tope por guardado de supabase/02_funciones.sql
+
+
 def _datos(planta, estado: dict | None) -> dict:
-    """Planta y estado como JSON puro (los tipos de numpy pasan a números)."""
-    return json.loads(a_json(dict(planta=planta_completa_a_dict(planta), estado=estado or {})))
+    """Planta y estado como JSON puro (los tipos de numpy pasan a números). Si pesan más que TOPE_GUARDADO_BYTES lanza TopeGuardado
+    antes de enviar nada a la nube."""
+    texto = a_json(dict(planta=planta_completa_a_dict(planta), estado=estado or {}))
+    if len(texto.encode("utf-8")) > TOPE_GUARDADO_BYTES:
+        raise TopeGuardado("El proyecto pesa más de 5 MB y no se guardó. Quite lo que no necesite y guarde de nuevo")
+    return json.loads(texto)
 
 
 def json_seguro(x):
@@ -230,7 +239,6 @@ def _sin_meta(estado: dict | None) -> dict:
     return e
 
 
-# ---------------------------------------------------------------- sesión
 class SesionNube:
     """Una sesión de una cuenta: cliente propio (clave publicable + token de la sesión) y su perfil."""
 
@@ -238,7 +246,6 @@ class SesionNube:
         self.cliente, self.cfg, self.perfil = cliente, cfg, perfil
         self._almacen = None
 
-    # ---- ingreso y salida
     @classmethod
     def ingresar(cls, usuario: str, clave: str, secretos=None, cfg: dict | None = None) -> "SesionNube":
         """Ingresa con usuario corto o correo y contraseña. Lanza CredencialesInvalidas, SinConexion o ErrorNube."""
@@ -262,9 +269,10 @@ class SesionNube:
         sesion = getattr(r, "session", None); user = getattr(r, "user", None) or getattr(sesion, "user", None)
         if sesion is None or user is None:
             raise CredencialesInvalidas("Usuario o contraseña incorrectos.")
-        try:                                                       # las consultas viajan con el token de esta sesión
+        try:
             cliente.postgrest.auth(sesion.access_token)
         except Exception:
+            # Si el cliente no acepta el token en postgrest, las consultas siguen con la sesión ya iniciada.
             pass
         s = cls(cliente, cfg, dict(id=str(user.id), email=str(getattr(user, "email", "") or correo)))
         s.perfil = s.leer_perfil()
@@ -273,7 +281,7 @@ class SesionNube:
     def cerrar(self):
         try:
             self.cliente.auth.sign_out()
-        except Exception:                                          # sin red: la sesión local se cierra igual
+        except Exception:
             pass
         self._almacen = None
 
@@ -300,7 +308,6 @@ class SesionNube:
         return dict(usuario=self.usuario, rol=self.rol, nombre=self.perfil.get("nombre") or "", email=self.perfil.get("email") or "",
                     id=self.id)
 
-    # ---- llamadas con manejo de errores
     def _ejecutar(self, fn):
         """Ejecuta una llamada; si el token venció, renueva la sesión y reintenta una vez. Traduce los errores."""
         for intento in (1, 2):
@@ -332,6 +339,8 @@ class SesionNube:
                     raise NombreRepetido(msg.split("«")[-1].rstrip("»") if "«" in msg else "", {}, "") from None
                 if cod == "42501":
                     raise SinPermiso(msg) from None
+                if cod == "54000":
+                    raise TopeGuardado(msg) from None
                 if cod == "P0002":
                     raise KeyError(msg) from None
                 raise ErrorNube(f"La nube respondió con un error ({cod or type(e).__name__}): {msg[:200]}") from None
@@ -343,7 +352,7 @@ class SesionNube:
     def leer_perfil(self) -> dict:
         filas = self._ejecutar(lambda: self.cliente.table("perfiles").select("id,email,usuario,nombre,rol")
                                .eq("id", self.perfil["id"]).execute()) or []
-        if not filas:                                              # la cuenta existe pero su perfil no (falta el disparador)
+        if not filas:
             return dict(self.perfil, usuario=(self.perfil.get("email") or "").split("@")[0], nombre="", rol="visita")
         f = filas[0]
         return dict(id=str(f["id"]), email=f.get("email") or self.perfil.get("email") or "", usuario=f.get("usuario") or "",
@@ -354,7 +363,6 @@ class SesionNube:
             self._almacen = AlmacenNube(self)
         return self._almacen
 
-    # ---- docente: cuentas, roles y asignaciones
     def listar_perfiles(self) -> list[dict]:
         return list(self._ejecutar(lambda: self.cliente.table("perfiles").select("id,email,usuario,nombre,rol")
                                    .order("usuario").execute()) or [])
@@ -370,7 +378,7 @@ class SesionNube:
         self.rpc("preasignar", dict(p_email=correo_de(email, self.cfg.get("dominio", DOMINIO_DEFECTO)), p_rol=rol, p_nombre=nombre or ""))
 
     def publicar_asignaciones(self, filas: list[dict]) -> int:
-        """filas: {estudiante_id, curso, familia, datos}. Escribe (o reemplaza) la asignación de cada estudiante."""
+        """Filas: {estudiante_id, curso, familia, datos}. Escribe (o reemplaza) la asignación de cada estudiante."""
         if not filas:
             return 0
         filas = [dict(estudiante_id=f["estudiante_id"], curso=f.get("curso") or "", familia=f.get("familia") or "",
@@ -384,7 +392,6 @@ class SesionNube:
         return filas[0] if filas else None
 
 
-# ---------------------------------------------------------------- proyectos en la nube (misma interfaz que BaseDatos)
 class AlmacenNube:
     """Proyectos de la cuenta en la nube con los métodos de proyectos de BaseDatos (ui/proyectos.py no distingue)."""
 
@@ -399,7 +406,7 @@ class AlmacenNube:
 
     def __init__(self, sesion: SesionNube):
         self.s = sesion
-        self.conocidas: dict[int, int] = {}       # versión de cada proyecto al cargarlo o guardarlo en esta sesión
+        self.conocidas: dict[int, int] = {}
         self._cache: tuple[float, list[dict]] | None = None
         self._igual: dict[tuple, bool] = {}
 
@@ -407,7 +414,6 @@ class AlmacenNube:
     def solo_lectura(self) -> bool:
         return not self.s.puede_editar()
 
-    # ---- lectura
     def _invalidar(self):
         self._cache = None
 
@@ -501,7 +507,7 @@ class AlmacenNube:
     def cargar_proyecto_usuario(self, proyecto_id: int, version: int | None = None, resolver: bool = True) -> dict:
         p = self.obtener_proyecto_usuario(proyecto_id) or self._fila(self._fila_completa(proyecto_id, _COLS))
         f = self._version(proyecto_id, version)
-        if f is None and version is None:                          # sin versiones numeradas: los datos de la fila
+        if f is None and version is None:
             r = self._fila_completa(proyecto_id, "datos,resumen,version")
             f = dict(numero=0, datos=r.get("datos") or {}, resumen=r.get("resumen") or {})
         if f is None:
@@ -557,7 +563,6 @@ class AlmacenNube:
         self._igual[clave] = igual
         return igual
 
-    # ---- escritura
     def _exigir_edicion(self):
         if self.solo_lectura:
             raise SinPermiso("La cuenta de visita es de solo lectura: puede abrir los ejemplos y descargarlos (.json), pero no guardar.")
@@ -570,7 +575,7 @@ class AlmacenNube:
         persona = limpiar_nombre(persona)
         actual = self.obtener_proyecto_usuario(proyecto_id) if proyecto_id is not None else None
         if proyecto_id is not None and actual is None:
-            proyecto_id = None                                     # se eliminó (o no se ve): se crea de nuevo
+            proyecto_id = None
         if actual is not None and not actual["propio"]:
             raise SinPermiso(f"El proyecto «{actual['nombre']}» es de otra cuenta: guárdelo como un proyecto nuevo")
         nombre = limpiar_nombre(nombre) or (actual["nombre"] if actual else self.nombre_sugerido(persona))
@@ -580,7 +585,7 @@ class AlmacenNube:
             if not sobrescribir:
                 raise NombreRepetido(nombre, otro, self.nombre_sugerido(otro["persona"] or (auto[0] if auto else persona)))
             proyecto_id, actual = otro["id"], otro
-            esperada = otro["version"]                             # sobrescribir lo pide la persona: va sobre la versión vigente
+            esperada = otro["version"]
         elif proyecto_id is not None and otro is not None and otro["id"] != proyecto_id:
             raise NombreRepetido(nombre, otro, self.nombre_sugerido(otro["persona"] or (auto[0] if auto else persona)))
         else:
@@ -614,7 +619,7 @@ class AlmacenNube:
         datos = _datos(planta, estado); res = json.loads(a_json(resumen or {}))
         if actual is None:
             nombre = self.nombre_sugerido(persona)
-            for _ in range(3):                                     # otra pestaña pudo tomar el mismo nombre al mismo tiempo
+            for _ in range(3):
                 try:
                     r = self.s.rpc("autoguardar_proyecto", dict(p_id=None, p_datos=datos, p_resumen=res, p_huella=huella or "",
                                                                  p_nombre=nombre, p_persona=persona))
@@ -630,9 +635,10 @@ class AlmacenNube:
             return dict(id=int(r["id"]), nombre=r["nombre"], fecha=fecha_local(r.get("fecha")), nuevo=True)
         nombre = actual["nombre"]; auto = leer_nombre_automatico(nombre)
         if persona and not actual.get("n_versiones") and auto and not auto[0]:
-            try:                                                   # «Proyecto 3» pasa a «Proyecto de <persona> <n>»
+            try:
                 nombre = self.renombrar_proyecto_usuario(actual["id"], self.nombre_sugerido(persona))
             except Exception:
+                # Renombrar el proyecto es cosmético: si falla se conserva el nombre actual y el autoguardado continúa.
                 pass
         r = self.s.rpc("autoguardar_proyecto", dict(p_id=int(actual["id"]), p_datos=datos, p_resumen=res, p_huella=huella or "",
                                                      p_nombre=None, p_persona=persona))

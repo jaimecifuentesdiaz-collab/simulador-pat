@@ -1,9 +1,11 @@
+# Título: Utilidades comunes de la interfaz
 """Utilidades comunes de la interfaz: rutas, formato chileno, tablas con alineación del informe y estado de la sesión."""
 from __future__ import annotations
+import re
 import sys
 from pathlib import Path
 
-RAIZ = Path(__file__).resolve().parents[2]                 # …\Aplicacion simulador
+RAIZ = Path(__file__).resolve().parents[2]
 MOTOR = RAIZ / "02 Motor de calculo Python"
 if str(MOTOR) not in sys.path:
     sys.path.insert(0, str(MOTOR))
@@ -13,15 +15,13 @@ import streamlit as st
 from pat_sim.datos.bd import BaseDatos, NOMBRE_AGROZZI
 from pat_sim.escenarios import agrozzi
 
-# Cifras y fuentes de la economía (Modelo_PAT_Agrozzi_v2.xlsx, hoja COMBUSTIBLE)
-HENRY_HUB = 2.77            # US$/MMBtu, agosto de 2026
+HENRY_HUB = 2.77
 FUENTE_HH = "CNE (2026c), Reporte mensual sector energético, septiembre de 2026, p. 12"
-DOLAR = 990.35              # $/US$, 26-10-2026
+DOLAR = 990.35
 FUENTE_DOLAR = "Banco Central de Chile (2026), indicadores diarios, 26-10-2026"
 PMM = (("Clientes libres", 84.004), ("SEN", 93.417), ("Licitaciones de largo plazo", 108.81))
 FUENTE_PMM = "CNE (2026b), Precio medio de mercado, 7-08-2026"
-# Biomasa combustible de los rubros pellet, chip y leña (astilla de pino con corteza puesta en planta, sin IVA)
-PRECIO_BIOMASA = 6750.0     # $/m³ estéreo, punto medio de 6.000 a 7.500
+PRECIO_BIOMASA = 6750.0
 FUENTE_BIOMASA = "INFOR (Pardo, 2025), Boletín de precios forestales N.° 193, junio de 2025, pp. 12-13"
 
 
@@ -37,15 +37,19 @@ def fmt(v, d: int = 1) -> str:
 
 
 def esc(t: str) -> str:
-    """Escapa el signo $ para que Streamlit no lo lea como fórmula."""
-    return t.replace("$", "\\$")
+    """Escapa el signo $ para que Streamlit no lo lea como fórmula. Es idempotente: un $ que ya lleva barra delante no se
+    vuelve a escapar, de modo que un texto escapado dos veces (una en la función que lo arma y otra al mostrarlo) no deja
+    barras sobrantes a la vista."""
+    return re.sub(r"(?<!\\)\$", lambda _m: "\\$", t)
 
 
 def pct(v, d: int = 1) -> str:
+    """Formatea una fracción como porcentaje con d decimales y el signo %; devuelve la marca de dato faltante si el valor es None."""
     return "—" if v is None else fmt(100 * float(v), d) + " %"
 
 
 def clp(v, d: int = 1) -> str:
+    """Formatea un monto en pesos con el prefijo $ y d decimales; devuelve la marca de dato faltante si el valor es None."""
     return "—" if v is None else "$" + fmt(v, d)
 
 
@@ -55,7 +59,7 @@ def tabla(filas: list[dict], cols: list[tuple], clase: str = "pat", anchos: dict
     h = [f'<div class="tabla-desliz"><table class="{clase}"><thead><tr>']
     for clave_col, tit, tipo, _d in cols:
         al = {"txt": "left", "cen": "center", "num": "center", "pct": "center", "clp": "right", "mm": "right"}[tipo]
-        mw = f";min-width:{int(anchos[clave_col])}px" if anchos and clave_col in anchos else ""     # PAT 140 f: ancho mínimo para que el texto no pase de 3 líneas
+        mw = f";min-width:{int(anchos[clave_col])}px" if anchos and clave_col in anchos else ""
         h.append(f'<th style="text-align:{al}{mw}">{_html.escape(tit)}</th>')
     h.append("</tr></thead><tbody>")
     for f in filas:
@@ -80,8 +84,6 @@ def tabla(filas: list[dict], cols: list[tuple], clase: str = "pat", anchos: dict
 
 ESTILO = """
 <style>
-/* PAT 134 (04-11-2026): letra más grande donde hay espacio, con la jerarquía título > subtítulo > texto > notas.
-   Streamlit fija el tamaño en el contenedor de cada markdown (texto 1rem; etiquetas, captions y pestañas 0,875rem). */
 [data-testid="stMarkdown"] [data-testid="stMarkdownContainer"],
 [data-testid="stAlertContainer"] [data-testid="stMarkdownContainer"]{font-size:1.0625rem}
 [data-testid="stCaptionContainer"]{font-size:0.92rem}
@@ -90,8 +92,6 @@ ESTILO = """
 [data-testid="stMetricLabel"] [data-testid="stMarkdownContainer"]{font-size:0.9rem}
 [data-testid="stMetricDelta"], [data-testid="stMetricDelta"] [data-testid="stMarkdownContainer"]{font-size:0.9rem}
 [data-testid="stTabs"] button[role="tab"] [data-testid="stMarkdownContainer"]{font-size:1rem}
-/* PAT 141 (pedido de Jaime, 19-11-2026): las pestañas (st.tabs) se ven como botones grandes, para que se note que cada una
-   cambia la vista; la elegida va rellena. En Streamlit 1.65 cada pestaña es un div con data-testid="stTab". */
 [data-testid="stTabs"] [role="tablist"]{gap:8px;flex-wrap:wrap;padding-bottom:6px}
 [data-testid="stTab"]{padding:9px 20px;border:1px solid #b9cbc1;border-radius:8px;background:#f2f6f4;cursor:pointer;height:auto;transition:background .15s}
 [data-testid="stTab"]:hover{background:#e1ebe5;border-color:#1b7a5a}
@@ -105,7 +105,6 @@ ESTILO = """
 table.pat{border-collapse:collapse;font-size:0.95rem;margin:0.3rem 0 0.8rem 0;width:100%}
 table.pat th{background:#eef3f0;border-bottom:2px solid #1b7a5a;padding:5px 8px;font-weight:600;line-height:1.25}
 table.pat td{border-bottom:1px solid #e3e3e3;padding:4px 8px;line-height:1.35}
-/* PAT 141: el cuadro para subir archivos de Streamlit 1.65 viene en inglés («Upload», «200MB per file»); se muestra en español */
 [data-testid="stFileUploaderDropzone"] button [data-testid="stMarkdownContainer"]{display:none}
 [data-testid="stFileUploaderDropzone"] button::after{content:"Seleccionar archivo";font-size:0.875rem;margin-left:0.3rem}
 [data-testid="stFileUploaderDropzoneInstructions"] *{font-size:0}
@@ -113,7 +112,6 @@ table.pat td{border-bottom:1px solid #e3e3e3;padding:4px 8px;line-height:1.35}
 div.contenedor-svg{overflow:auto;border:1px solid #ddd;border-radius:6px;background:#fff}
 .nota{color:#5a5a5a;font-size:0.9rem}
 div.tabla-desliz{overflow-x:auto;-webkit-overflow-scrolling:touch}
-/* PAT 134: ayudas desplegables «?» (C.ayuda): clic despliega, otro clic oculta, sin JavaScript */
 details.ayuda{margin:0 0 0.35rem 0;padding:0}
 details.ayuda > summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:0.45rem;width:fit-content;max-width:100%;outline:none}
 details.ayuda > summary::-webkit-details-marker{display:none}
@@ -132,9 +130,6 @@ details.ayuda div.ayuda-txt p{margin:0 0 0.35rem 0}
 details.ayuda div.ayuda-txt ul, details.ayuda div.ayuda-txt ol{margin:0.15rem 0 0.35rem 1.2rem;padding:0}
 details.ayuda div.ayuda-txt > :last-child{margin-bottom:0}
 details.ayuda div.ayuda-txt code{font-size:0.88rem;background:#e8eeea;padding:0 3px;border-radius:3px}
-/* PAT 140 (16-11-2026): mientras Streamlit vuelve a ejecutar la página no se ve «en blanco». Los elementos anteriores quedan al
-   85 % de opacidad (Streamlit los deja al 33 %), un indicador fijo con un círculo que gira dice que está trabajando y, en los pasos
-   lentos, st.spinner (C.cargando) cambia el texto por el motivo y queda fijo en el mismo lugar. Es lo que hace el ERP en Power Apps. */
 [data-stale="true"]{opacity:0.85 !important;transition:opacity 0.2s ease}
 [data-testid="stApp"][data-test-script-state="running"]::after{content:"Actualizando la pantalla…";position:fixed;top:38%;left:50%;
   transform:translate(-50%,-50%);z-index:1000001;pointer-events:none;box-sizing:border-box;width:420px;max-width:calc(100vw - 2rem);
@@ -145,9 +140,6 @@ details.ayuda div.ayuda-txt code{font-size:0.88rem;background:#e8eeea;padding:0 
 @keyframes pat-aparece{to{opacity:1}}
 @keyframes pat-gira{to{transform:rotate(360deg)}}
 [data-testid="stApp"]:has([data-testid="stSpinner"])::after{display:none}
-/* PAT 140 c (pedido de Jaime, 16-11-2026): el aviso de carga más grande y visible, un cuadro centrado de 420 px con letra de 19 px, un
-   círculo de 36 px que gira y sombra. Solo aparece mientras Streamlit está corriendo (estado «running» o st.spinner): no tapa la
-   pantalla de forma permanente y no recibe clics (pointer-events:none). */
 [data-testid="stSpinner"]{position:fixed !important;top:38%;left:50%;transform:translate(-50%,-50%);z-index:1000002;width:420px !important;
   max-width:calc(100vw - 2rem);display:flex;align-items:center;gap:1rem;box-sizing:border-box;padding:1.15rem 1.4rem;border:2px solid #1b7a5a;
   border-radius:14px;background:#fff;box-shadow:0 12px 36px rgba(18,52,73,0.28);color:#145c44;font-weight:700;pointer-events:none}
@@ -155,7 +147,6 @@ details.ayuda div.ayuda-txt code{font-size:0.88rem;background:#e8eeea;padding:0 
   border-color:#d9e6df !important;border-top-color:#1b7a5a !important;border-radius:50% !important;border-style:solid !important;
   animation:pat-gira 0.8s linear infinite !important}
 [data-testid="stSpinner"] [data-testid="stMarkdownContainer"],[data-testid="stSpinner"] [role="status"]{font-size:19px;line-height:1.35}
-/* PAT 133, mejora 21: vista para celular */
 @media (max-width: 640px){
   .block-container{padding:0.6rem 0.5rem 2rem 0.5rem !important}
   div[data-baseweb="tab-list"]{overflow-x:auto;flex-wrap:nowrap;scrollbar-width:thin}
@@ -176,8 +167,7 @@ details.ayuda div.ayuda-txt code{font-size:0.88rem;background:#e8eeea;padding:0 
 """
 
 
-# ---------------------------------------------------------------- PAT 140: textos de carga (círculo que gira con el motivo)
-TXT_ACTUALIZANDO = "Actualizando la pantalla…"                       # el mismo texto que el indicador fijo de ESTILO
+TXT_ACTUALIZANDO = "Actualizando la pantalla…"
 TXT_RECALCULANDO = "Recalculando la planta…"
 TXT_BUSCANDO_EQUIPOS = "Buscando equipos reales (Tavily y base de respaldo)…"
 TXT_BUSCANDO_RESPALDO = "Buscando equipos reales (base de respaldo)…"
@@ -189,25 +179,25 @@ def cargando(texto: str):
     return st.spinner(texto)
 
 
-# ---------------------------------------------------------------- PAT 134: ayudas desplegables «?» (pedido de Jaime, 04-11-2026)
 import re as _re
 _COLOR_MD = {"red": "#d43a2c", "orange": "#e0891a", "green": "#2e9e5b", "blue": "#1f6fb2", "violet": "#7b3fb0",
              "gray": "#6b6b6b", "grey": "#6b6b6b"}
 
 
 def _md_linea(t: str) -> str:
-    """Markdown simple de una línea a HTML: `código`, [enlace](url), :red[…] y demás colores, **negrita** y *cursiva*;
+    """Markdown simple de una línea a HTML: `código`, [enlace](url),:red[…] y demás colores, **negrita** y *cursiva*;
     el resto se escapa. Es lo que usan las ayudas de la interfaz."""
     t = t.replace("\\$", "$")
     codigos = []
 
     def _cod(m):
+        """Reemplaza un fragmento de código en línea por un marcador y guarda su versión HTML escapada para restituirla después."""
         codigos.append("<code>" + _html.escape(m.group(1), quote=False) + "</code>")
         return f"\x00{len(codigos) - 1}\x00"
     t = _re.sub(r"`([^`]+)`", _cod, t)
     t = _html.escape(t, quote=False)
     t = _re.sub(r"\[([^\]]+)\]\((https?://[^)\s]+)\)", r'<a href="\2" target="_blank" rel="noopener">\1</a>', t)
-    for _ in range(2):                         # colores con negrita o cursiva adentro
+    for _ in range(2):
         t = _re.sub(r":(red|orange|green|blue|violet|gray|grey)\[([^\[\]]*)\]",
                     lambda m: f'<span style="color:{_COLOR_MD[m.group(1)]}">{m.group(2)}</span>', t)
     t = _re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", t)
@@ -222,10 +212,12 @@ def md_html(texto: str) -> str:
     bloques, lista, tipo, parr = [], [], None, []
 
     def _cerrar_parr():
+        """Cierra el párrafo en curso: lo agrega como bloque HTML y vacía el acumulador."""
         if parr:
             bloques.append("<p>" + " ".join(parr) + "</p>"); parr.clear()
 
     def _cerrar_lista():
+        """Cierra la lista en curso: la agrega como bloque HTML, ordenado o no según su tipo, vacía el acumulador y reinicia el tipo."""
         nonlocal tipo
         if lista:
             bloques.append(f"<{tipo}>" + "".join(f"<li>{x}</li>" for x in lista) + f"</{tipo}>"); lista.clear()
@@ -242,7 +234,7 @@ def md_html(texto: str) -> str:
                 _cerrar_lista()
             tipo = t; lista.append(_md_linea((m_ul or m_ol).group(1)))
         elif lista and crudo[:1] in (" ", "\t"):
-            lista[-1] += " " + _md_linea(lin)      # continuación de un ítem
+            lista[-1] += " " + _md_linea(lin)
         else:
             _cerrar_lista()
             parr.append(_md_linea(lin) + ("<br>" if crudo.endswith("  ") else ""))
@@ -262,38 +254,41 @@ def ayuda_html(texto: str, titulo: str | None = None, nivel: int = 4) -> str:
 
 
 def ayuda(texto: str, titulo: str | None = None, nivel: int = 4, dg=None):
-    """PAT 134: descripción pequeña (cómo leer, cómo se usa, de dónde sale una cifra, supuestos) oculta detrás de un «?»
-    en un círculo. Con título, dibuja el título (h4, o el nivel pedido) con el «?» a su derecha; sin título, solo el «?».
+    """Descripción pequeña (cómo leer, cómo se usa, de dónde sale una cifra, supuestos) oculta detrás de un «?»
+    en un círculo. Con título, dibuja el título con el «?» a su derecha; sin título, solo el «?».
     Clic despliega el texto ahí mismo y otro clic lo oculta. dg: columna o contenedor donde dibujarla (por omisión, st)."""
     (dg if dg is not None else st).html(ayuda_html(texto, titulo, nivel))
 
 
 def mostrar_tabla(filas, cols, anchos: dict | None = None):
+    """Dibuja en pantalla la tabla HTML de las filas con las columnas indicadas y, si se dan, sus anchos."""
     st.html(tabla(filas, cols, anchos=anchos))
 
 
 @st.cache_resource(show_spinner="Abriendo la base de datos…")
 def obtener_bd() -> BaseDatos:
+    """Base de datos del simulador con sus tablas cargadas de antemano."""
     b = BaseDatos()
     b.precargar()
     return b
 
 
 def iniciar_estado():
-    """PAT 136 (T22, punto 5): la sesión parte en carta en blanco, una planta vacía del tipo de planta de la asignación del
+    """La sesión parte en carta en blanco, una planta vacía del tipo de planta de la asignación del
     estudiante o del desafío en curso (por omisión, pasta de tomate) con su demanda. La planta basada en Agrozzi y los escenarios
     de pellet, chip y leña se cargan como ejemplo (botón de Diseño, selector de Escenario o «Cargar versión»).
-    PAT 136 (punto 12): en cada ejecución se revisa la huella de la planta única y, si cambió, sube su versión (version_planta)."""
+    en cada ejecución se revisa la huella de la planta única y, si cambió, sube su versión (version_planta)."""
     ss = st.session_state
+    _catalogos_sesion()
     if "pl" in ss:
-        if ss.get("_proyecto_por_cargar"):         # PAT 138: carga de un proyecto pedida en la ejecución anterior
+        if ss.get("_proyecto_por_cargar"):
             from . import proyectos
             proyectos.aplicar_pendiente()
         _sincronizar_version()
         return
     obtener_bd()
     ss.pid = ss.vid = None
-    if modo_inicio() == "ejemplo":                 # pruebas históricas (todas las pantallas en una pasada) o PAT_INICIO=ejemplo
+    if modo_inicio() == "ejemplo":
         ss.pl = agrozzi.crear()
         try:
             ss.pid = (obtener_bd().obtener_proyecto(NOMBRE_AGROZZI) or {}).get("id")
@@ -306,10 +301,18 @@ def iniciar_estado():
     _sincronizar_version()
 
 
-# ---------------------------------------------------------------- PAT 136 (T22): carta en blanco, ejemplos y estado único
+def _catalogos_sesion():
+    """Versiones de los catálogos fijas por sesión y activas en esta ejecución (ui/nube_ui.preparar_catalogos); nunca detiene la página."""
+    try:
+        from . import nube_ui
+        nube_ui.preparar_catalogos()
+    except Exception:
+        pass
+
+
 def modo_inicio() -> str:
-    """«blanco» (por omisión: carta en blanco) o «ejemplo» (la planta basada en Agrozzi, como hasta PAT 135). Solo la variable de
-    entorno PAT_INICIO lo cambia. PAT 137: se quitó el caso especial del banco de pruebas; parte_a carga el ejemplo con el botón
+    """«blanco» (por omisión: carta en blanco) o «ejemplo». Solo la variable de
+    entorno PAT_INICIO lo cambia. se quitó el caso especial del banco de pruebas; parte_a carga el ejemplo con el botón
     «Cargar ejemplo» de Diseño, como un usuario, y las demás pruebas que revisan las cifras de Agrozzi fijan PAT_INICIO=ejemplo."""
     import os
     m = (os.environ.get("PAT_INICIO") or "").strip().lower()
@@ -324,7 +327,7 @@ def tipo_planta_sesion() -> tuple[str, str]:
     if a.get("planta_id") in PG.PLANTAS:
         return a["planta_id"], "asignación del estudiante"
     d = ss.get("desafio") or {}
-    if d.get("tipo_planta") in PG.PLANTAS:           # PAT 138: desafío armado con el catálogo de 10 plantas en la pantalla Desafío
+    if d.get("tipo_planta") in PG.PLANTAS:
         return d["tipo_planta"], "desafío en curso"
     t = next((k for k, v in PG.PLANTAS.items() if v["rubro"] == d.get("rubro")), None)
     if t:
@@ -340,13 +343,13 @@ def demanda_sesion(tipo: str) -> str:
     if a.get("planta_id") == tipo and a.get("demanda_id") in PG.DEMANDAS:
         return a["demanda_id"]
     d = ss.get("desafio") or {}
-    if d.get("perfil_demanda") in PG.DEMANDAS and d.get("tipo_planta") in (None, tipo):   # PAT 138: la del desafío solo si es de este tipo de planta
+    if d.get("perfil_demanda") in PG.DEMANDAS and d.get("tipo_planta") in (None, tipo):
         return d["perfil_demanda"]
     return PG.planta(tipo)["demanda_defecto"]
 
 
 def tomate_sesion() -> tuple[str, str] | None:
-    """PAT 138: (variante de la planta de tomate, distribución de la llegada) del desafío en curso, o None si el desafío no es
+    """(variante de la planta de tomate, distribución de la llegada) del desafío en curso, o None si el desafío no es
     de tomate con variante (catalogos/plantas_tomate.py y motor/demanda.DISTRIBUCIONES)."""
     from pat_sim.catalogos import plantas_tomate as PT
     from pat_sim.motor import demanda as DM
@@ -358,12 +361,12 @@ def tomate_sesion() -> tuple[str, str] | None:
 
 
 def planta_inicial(tipo: str | None = None):
-    """Carta en blanco del tipo de planta de la sesión, con su demanda y el desafío en curso. PAT 138: en el tomate con desafío,
+    """Carta en blanco del tipo de planta de la sesión, con su demanda y el desafío en curso. en el tomate con desafío,
     la variante y la llegada del desafío."""
     from pat_sim.motor import sintesis as SI
     t = tipo or tipo_planta_sesion()[0]
     tom = tomate_sesion() if t == "tomate" else None
-    if tom:                                        # la demanda es la serie del desafío (con su variante y su distribución)
+    if tom:
         d = st.session_state.get("desafio")
         return SI.planta_en_blanco(t, d, d, variante=tom[0])
     return SI.planta_en_blanco(t, demanda_sesion(t), st.session_state.get("desafio"))
@@ -371,7 +374,7 @@ def planta_inicial(tipo: str | None = None):
 
 EJEMPLOS = {"tomate": ("Planta basada en Agrozzi (pasta de tomate)", "agrozzi"), "pellet": ("Planta de pellet de madera", "pellet"),
             "chip": ("Planta de chip de madera", "chip"), "lena": ("Planta de leña seca", "lena"),
-            "agar": ("Planta de agar agar", "agar")}      # PAT 143 b
+            "agar": ("Planta de agar agar", "agar")}
 
 
 def cargar_ejemplo(rubro: str = "tomate"):
@@ -390,7 +393,7 @@ def cargar_ejemplo(rubro: str = "tomate"):
 
 
 def fijar_planta(pl, pid=None, vid=None):
-    """Reemplaza la planta única de la sesión y sube su versión: todas las pantallas la leen con C.planta() y se recalculan."""
+    """Reemplaza la planta única de la sesión y sube su versión: todas las pantallas la leen con C.planta y se recalculan."""
     ss = st.session_state
     ss.pl = pl; ss.pid = pid; ss.vid = vid
     for k in ("rc_dT", "rc_Tfin", "esc_rubro", "op", "op_compra", "lienzo_historial"):
@@ -399,6 +402,7 @@ def fijar_planta(pl, pid=None, vid=None):
 
 
 def _huella(pl) -> int:
+    """Huella de la planta: hash de su identidad y de su instantánea del lienzo; si la instantánea falla, usa el número de equipos y de conexiones."""
     from pat_sim.motor.lienzo import instantanea
     try:
         return hash((id(pl), instantanea(pl)))
@@ -429,7 +433,7 @@ def version_planta() -> int:
 
 
 def costeo_vigente() -> dict | None:
-    """PAT 137 (estado único): el costeo guardado por la pantalla Costeo solo vale para la versión de la planta con que se calculó.
+    """El costeo guardado por la pantalla Costeo solo vale para la versión de la planta con que se calculó.
     Si la planta cambió después (Diseño, Planta real, Calidad, Datos de planta, Excel o un ejemplo), devuelve None y quien lo usa
     vuelve a su valor por omisión hasta que se abra Costeo de nuevo."""
     c = st.session_state.get("costeo")
@@ -439,12 +443,13 @@ def costeo_vigente() -> dict | None:
 
 
 def costeo_desactualizado() -> bool:
+    """Indica si el costeo guardado en la sesión se calculó con una versión de la planta distinta de la actual."""
     c = st.session_state.get("costeo")
     return isinstance(c, dict) and c.get("version", version_planta()) != version_planta()
 
 
 def layout_vigente(pl=None) -> dict | None:
-    """PAT 137 (estado único): el layout de la sesión al día con la planta. Si la planta cambió desde la última vez que se abrió
+    """El layout de la sesión al día con la planta. Si la planta cambió desde la última vez que se abrió
     Layout, se recalculan aquí las longitudes de cañería y los cables con las mismas posiciones y supuestos (los equipos nuevos
     toman la posición que les da el motor), para que Costeo y Equipos auxiliares no usen largos de una planta anterior.
     Devuelve None si no hay layout de esta planta o si no se pudo recalcular."""
@@ -464,20 +469,22 @@ def layout_vigente(pl=None) -> dict | None:
 
 
 def con_capacidades(pl):
-    """PAT 132: una versión guardada antes de las capacidades de partida (o sin ninguna) recibe las del escenario base,
+    """Una versión guardada antes de las capacidades de partida (o sin ninguna) recibe las del escenario base,
     para que la vista de teoría de restricciones muestre la utilización con su semáforo desde el inicio."""
     from pat_sim.escenarios import capacidades as CAP
     if pl.resuelta and not any(e.params["capacidad"].valor for e in pl.equipos.values() if "capacidad" in e.params):
         CAP.aplicar(pl)
-    try:                                       # PAT 133, mejora 19: repone las marcas «Medido» de los datos de planta
+    try:
         from pat_sim.motor.datos_planta import restaurar_medidos
         restaurar_medidos(pl)
     except Exception:
+        # Los datos medidos son opcionales: sin ellos la planta se usa tal como está.
         pass
     return pl
 
 
 def planta():
+    """Planta vigente de la sesión."""
     return st.session_state.pl
 
 
@@ -488,7 +495,7 @@ def resolver(pl=None) -> bool:
         pl.resolver()
         st.session_state.error_resolucion = None
         return True
-    except Exception as e:                    # error de la planta (falta alimentación, ciclo, parámetro)
+    except Exception as e:
         pl.resuelta = False
         st.session_state.error_resolucion = str(e)
         st.error(f"No se pudo resolver la planta: {e}")
@@ -496,6 +503,7 @@ def resolver(pl=None) -> bool:
 
 
 def exigir_resuelta() -> bool:
+    """Comprueba que la planta vigente esté resuelta; si no lo está, avisa en pantalla con el motivo y devuelve False."""
     pl = planta()
     if not pl.resuelta:
         motivo = st.session_state.get("error_resolucion")
@@ -524,13 +532,13 @@ def operacion():
 
 
 def resumen_o_nada():
+    """Resumen de resultados de la planta vigente, o None si no se puede calcular."""
     try:
         return resumen_actual()
     except Exception:
         return None
 
 
-# ---------------------------------------------------------------- PAT 133, mejora 21: campos numéricos con formato chileno
 _NI_ORIG = None
 
 
@@ -554,7 +562,7 @@ def _numero_cl(dg, label, min_value=None, max_value=None, value="min", step=None
     if key is not None:
         tk, tv = f"{key}__cl", f"{key}__clv"
         if tk in ss and key in ss and tv in ss and ss[key] != ss[tv] and ss[key] is not None:
-            ss[tk] = FM.escribir(ss[key], d)          # el programa cambió el valor por la sesión: se muestra el nuevo
+            ss[tk] = FM.escribir(ss[key], d)
         elif tk not in ss:
             ss[tk] = FM.escribir(ss[key], d) if key in ss and ss[key] is not None else texto
         t = dg.text_input(label, key=tk, help=help, **extra)
@@ -582,7 +590,7 @@ def _activar_formato_cl():
     global _NI_ORIG
     try:
         from streamlit.delta_generator import DeltaGenerator
-    except Exception:                 # sustituto de Streamlit del banco de pruebas
+    except Exception:
         return
     if getattr(DeltaGenerator, "_pat_cl", False):
         _NI_ORIG = DeltaGenerator._pat_ni_orig

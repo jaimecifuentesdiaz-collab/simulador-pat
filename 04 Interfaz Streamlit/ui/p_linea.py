@@ -1,4 +1,5 @@
-"""Pestaña Línea (PAT 134): simulación de la línea por *ticks* como la Fluid Library de FlexSim, con tanques pulmón entre
+# Título: Pestaña Línea
+"""Pestaña Línea: simulación de la línea por *ticks* como la Fluid Library de FlexSim, con tanques pulmón entre
 equipos, la capacidad efectiva de cada equipo como tasa máxima, bloqueo y hambre, fallas MTBF/MTTR por equipo y las paradas
 del programa de la temporada (como las Time Tables). Motor: pat_sim/motor/linea_fluida.py. El último resultado queda en
 st.session_state.linea_resultado para la animación y los tableros. Funciona en los cuatro rubros."""
@@ -10,13 +11,13 @@ from pat_sim.motor import ajuste as AJ
 from pat_sim.motor import linea_fluida as LF
 from pat_sim.motor import temporada as TM
 from . import comun as C
-from . import ayudas_tablas as AT   # PAT 134: «?» de cada tabla
+from . import ayudas_tablas as AT
 from . import s_animacion as AN
 
 DISTS = {"exponencial": "Exponencial", "gamma": "Gamma (CV 0,5)", "lognormal": "Lognormal (CV 0,5)", "uniforme": "Uniforme (±50 %)"}
 AJUSTADA = "Ajustada en Datos de entrada"
 BASES = {"operando": "Solo mientras opera", "todo": "Todo el tiempo"}
-CV_FORMA = 0.5        # Supuesto PAT 134: coeficiente de variación de gamma y lognormal cuando solo se da la media
+CV_FORMA = 0.5
 
 
 def _dist(nombre: str, media: float, ajustada: dict | None = None) -> dict:
@@ -34,6 +35,7 @@ def _dist(nombre: str, media: float, ajustada: dict | None = None) -> dict:
 
 
 def _filas_defecto(pl) -> tuple[list, list]:
+    """Filas iniciales de fallas por equipo y de tanques pulmón de la línea principal; devuelve (fallas, tanques)."""
     ids, _av = LF.linea_principal(pl)
     eqs = [pl.equipos[k] for k in ids]; cargas = [float(e.resultado.detalle.get("carga_t_h") or 0) for e in eqs]
     fal = []
@@ -50,6 +52,7 @@ def _filas_defecto(pl) -> tuple[list, list]:
 
 
 def _parametros(pl) -> dict:
+    """Formulario de parámetros de la simulación de la línea (horas, tick, semilla, alimentación, fallas y tanques), guardado por rubro; devuelve los parámetros."""
     ss = st.session_state; todos = ss.setdefault("ln_parametros", {})
     fal0, tq0 = _filas_defecto(pl)
     P = todos.get(pl.rubro)
@@ -76,7 +79,7 @@ def _parametros(pl) -> dict:
                         help="Las barras que no son producción detienen toda la línea, como las *Time Tables* de FlexSim. Usa los parámetros de la pestaña Temporada.")
         ini = c.number_input("Hora de la temporada en que parte la simulación", 0.0, 10000.0, float(P["inicio"]), 24.0, key=f"ln_ini_{r}")
         mu = d.number_input("Muestra de los gráficos cada (min)", 1.0, 240.0, float(P["muestra"]), 5.0, key=f"ln_mu_{r}")
-        AT.tabla("ln_fallas", "Fallas por equipo", 5,   # PAT 134: «?» de la tabla
+        AT.tabla("ln_fallas", "Fallas por equipo", 5,
                  antes="La distribución ajustada en Datos de entrada se puede elegir como MTTR." if falla_aj else None)
         df_f0 = pd.DataFrame(P["fallas"])
         df_f = st.data_editor(df_f0, key=f"ln_tabla_fallas_{r}", width="stretch", hide_index=True, num_rows="fixed",
@@ -87,7 +90,7 @@ def _parametros(pl) -> dict:
                                              "MTBF (h)": st.column_config.NumberColumn("MTBF (h)", min_value=0.01, format="%.2f"),
                                              "MTTR (h)": st.column_config.NumberColumn("MTTR (h)", min_value=0.0, format="%.2f")})
         df_f = df_f0 if df_f is None else df_f
-        AT.tabla("ln_tanques", "Tanques pulmón", 5)   # PAT 134: «?» de la tabla
+        AT.tabla("ln_tanques", "Tanques pulmón", 5)
         df_t0 = pd.DataFrame(P["tanques"])
         df_t = st.data_editor(df_t0, key=f"ln_tabla_tanques_{r}", width="stretch", hide_index=True, num_rows="fixed", disabled=["Tanque", "Entre"],
                               column_config={"Capacidad (t)": st.column_config.NumberColumn("Capacidad (t)", min_value=0.0, format="%.2f"),
@@ -102,6 +105,7 @@ def _parametros(pl) -> dict:
 
 
 def _programa(pl, P):
+    """Programa de paradas y limpiezas de la temporada, recortado a la ventana simulada; None si no está activado."""
     if not P["con_programa"]:
         return None
     T = (st.session_state.get("temporada") or {}).get(pl.rubro) or {}
@@ -113,6 +117,7 @@ def _programa(pl, P):
 
 
 def _fallas(P, falla_aj):
+    """Convierte la tabla de fallas en distribuciones de MTBF y MTTR por equipo (None si el equipo no falla); devuelve False si las fallas están desactivadas."""
     if not P["con_fallas"]:
         return False
     inv_d = {v: k for k, v in DISTS.items()}; inv_b = {v: k for k, v in BASES.items()}; out = {}
@@ -127,11 +132,13 @@ def _fallas(P, falla_aj):
 
 
 def _firma(pl, P) -> tuple:
+    """Firma de la planta y de los parámetros, para saber si hay que volver a simular."""
     caps = tuple((k, e.capacidad_efectiva()) for k, e in pl.equipos.items())
-    return (pl.rubro, caps, repr({k: v for k, v in P.items() if not k.startswith("_")}), C.version_planta())   # PAT 136
+    return (pl.rubro, caps, repr({k: v for k, v in P.items() if not k.startswith("_")}), C.version_planta())
 
 
 def mostrar():
+    """Dibuja la pestaña Línea: simula la línea por ticks con tanques pulmón y fallas por equipo, y muestra el balance de masa, el resultado por equipo, los supuestos y las fallas simuladas."""
     pl = C.planta()
     st.subheader("Línea: simulación por *ticks* con tanques pulmón y fallas")
     if not C.exigir_resuelta():
@@ -198,7 +205,7 @@ def mostrar():
         st.line_chart(pd.DataFrame({nom[k] + " (t/h)": v for k, v in res["tasas"].items()}, index=pd.Index(th, name="h")),
                       x_label="Hora de la simulación", y_label="t/h de la carga de cada equipo")
 
-    AT.tabla("ln_resultado", "Resultado por equipo", 4)   # PAT 134: «?» de la tabla
+    AT.tabla("ln_resultado", "Resultado por equipo", 4)
     filas = []
     for e in eqs:
         v = res["por_equipo"][e["id"]]; h = v["horas_por_estado"]
@@ -210,21 +217,20 @@ def mostrar():
                             ("es", "Esperando (h)", "num", 1), ("fa", "En falla (h)", "num", 1), ("ma", "En mantenimiento (h)", "num", 1),
                             ("de", "Detenido programado (h)", "num", 1), ("nf", "Fallas", "num", 0), ("di", "Disponibilidad", "pct", 1),
                             ("dt", "MTBF/(MTBF + MTTR)", "pct", 1)])
-    st.markdown("#### Animación de la línea")      # PAT 134: vista 2D como la del modelo de FlexSim
+    st.markdown("#### Animación de la línea")
     AN.mostrar(res)
     with st.expander("Supuestos y datos de la simulación"):
-        AT.tabla("ln_supuestos", "Supuestos")   # PAT 134: «?» de la tabla
+        AT.tabla("ln_supuestos", "Supuestos")
         C.mostrar_tabla(res["supuestos"], [("nombre", "Supuesto", "txt", 0), ("valor", "Valor", "num", 2), ("unidad", "Unidad", "txt", 0),
                                            ("justificacion", "Justificación", "txt", 0)])
         fa = res["parametros"]["fallas"]
-        AT.tabla("ln_fallas_usadas", "Fallas simuladas")   # PAT 134: «?» de la tabla
+        AT.tabla("ln_fallas_usadas", "Fallas simuladas")
         C.mostrar_tabla([dict(eq=nom[k], mtbf=v["mtbf"]["expresion"] if v else "sin fallas", mttr=v["mttr"]["expresion"] if v else "—",
                               base=BASES.get(v["base"], v["base"]) if v else "—", ori=v["origen"] if v else "—") for k, v in fa.items()],
                         [("eq", "Equipo", "txt", 0), ("mtbf", "Tiempo entre fallas (h)", "txt", 0), ("mttr", "Tiempo de reparación (h)", "txt", 0),
                          ("base", "Reloj de falla", "txt", 0), ("ori", "Origen", "txt", 0)])
-        AT.tabla("ln_tanques_usados", "Tanques simulados")   # PAT 134: «?» de la tabla
+        AT.tabla("ln_tanques_usados", "Tanques simulados")
         C.mostrar_tabla([dict(id=t["id"], c=t["capacidad_t"], n=t["nivel_inicial_t"], o="anulado" if t["anulado"] else t["origen"]) for t in res["tanques"]],
                         [("id", "Tanque", "txt", 0), ("c", "Capacidad (t)", "num", 2), ("n", "Nivel inicial (t)", "num", 2), ("o", "Origen", "txt", 0)])
-        # PAT 140: el supuesto de gamma, lognormal y uniforme ya está en el «?» de la tabla «Fallas simuladas»
         st.caption(C.esc("Método de fallas por tiempo ocupado o calendario: Law (2015, cap. 14); fuente de FlexSim: manual "
                          "público (*Fluid Library*, *Ticker* y MTBF/MTTR)."))

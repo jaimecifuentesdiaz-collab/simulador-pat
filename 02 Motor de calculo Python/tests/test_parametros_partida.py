@@ -1,4 +1,5 @@
-"""PAT 135: parámetros económicos de partida desde el mantenedor, defectos de equipos nuevos y planta vacía en todos los rubros."""
+# Título: Parámetros económicos de partida desde el mantenedor, defectos de equipos nuevos y planta vacía en todos los rubros
+"""Parámetros económicos de partida desde el mantenedor, defectos de equipos nuevos y planta vacía en todos los rubros."""
 import pytest
 from pat_sim.datos.bd import BaseDatos
 from pat_sim.datos import mantenedor as M

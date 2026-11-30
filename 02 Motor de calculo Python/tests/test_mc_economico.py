@@ -1,4 +1,5 @@
-"""Pruebas del Montecarlo económico con confiabilidad y demanda (PAT 135, tarea T7.2)."""
+# Título: Pruebas del Montecarlo económico con confiabilidad y demanda
+"""Pruebas del Montecarlo económico con confiabilidad y demanda."""
 import math
 import numpy as np
 import pytest
@@ -26,14 +27,12 @@ def _ctx(plantas, rubro, **kw):
     return M.contexto(pl, r, E, **kw)
 
 
-# PAT 135: margen_defecto
 def test_margen_defecto_por_rubro():
     assert M.margen_defecto("tomate") == M.MARGEN["tomate"]
     assert M.margen_defecto("otro") == M.MARGEN["pellet"]
     assert all(v > 0 for v in M.MARGEN.values())
 
 
-# PAT 135: disponibilidad
 def test_disponibilidad_mtbf_mttr():
     assert M.disponibilidad(80.0, 1.5) == pytest.approx(80 / 81.5)
     assert M.disponibilidad(10.0, 0.0) == 1.0
@@ -41,20 +40,18 @@ def test_disponibilidad_mtbf_mttr():
         M.disponibilidad(0.0, 1.0)
 
 
-# PAT 135: equipos
 @pytest.mark.parametrize("rubro", list(ESCENARIOS))
 def test_equipos_de_la_linea_con_fallas(plantas, rubro):
     pl, _r = plantas[rubro]
     eqs, _av = M.equipos(pl)
     assert eqs and all(0 < e["disponibilidad"] < 1 and e["tasa_mp"] > 0 for e in eqs)
-    assert min(e["tasa_mp"] for e in eqs) == pytest.approx(TM.capacidad_linea(pl), rel=1e-9)   # el cuello es el de Temporada
+    assert min(e["tasa_mp"] for e in eqs) == pytest.approx(TM.capacidad_linea(pl), rel=1e-9)
     k = eqs[0]["id"]; eqs2, _ = M.equipos(pl, {k: (50.0, 5.0)})
     assert eqs2[0]["mtbf"] == 50.0 and eqs2[0]["disponibilidad"] == pytest.approx(50 / 55) and eqs2[0]["origen"] == "Pestaña Línea"
     eqs3, _ = M.equipos(pl, {k: None})
     assert len(eqs3) == len(eqs) - 1
 
 
-# PAT 135: capacidad_fallas
 def test_capacidad_fallas_tiempo_caido_medio_es_h_por_uno_menos_a():
     rng = np.random.default_rng(1); h = np.array([168.0, 168.0])
     eq = dict(tasa_mp=10.0, mtbf=80.0, mttr=1.5)
@@ -65,18 +62,16 @@ def test_capacidad_fallas_tiempo_caido_medio_es_h_por_uno_menos_a():
     cap0, _ = M.capacidad_fallas(np.random.default_rng(1), h, [], (3, 1, 2))
     assert np.isinf(cap0).all()
     _c, c_pm = M.capacidad_fallas(np.random.default_rng(1), h, [eq], (20000, 1, 2), reduccion_pm=0.5)
-    assert c_pm[0].mean() < 0.6 * caidas[0].mean()         # con preventivo baja la tasa de falla
+    assert c_pm[0].mean() < 0.6 * caidas[0].mean()
 
 
-# PAT 135: estacional
 def test_estacional_conserva_el_total():
     v = np.full(12, 10.0); w = M.estacional(v, 0.35)
     assert w.sum() == pytest.approx(120.0) and w.max() > 12 and w.min() < 8
-    assert np.argmax(w) in (5, 6)                          # peak a mitad
+    assert np.argmax(w) in (5, 6)
     assert np.allclose(M.estacional(v, 0.0), v)
 
 
-# PAT 135: periodos
 @pytest.mark.parametrize("rubro", list(ESCENARIOS))
 def test_periodos_desde_temporada(plantas, rubro):
     pl, _r = plantas[rubro]; d = TM.datos_planta(pl)
@@ -97,29 +92,26 @@ def test_periodos_desde_el_desafio(plantas):
         M.periodos(pl, demanda=[1.0, -2.0])
 
 
-# PAT 135: capacidad_estrategia
 def test_capacidad_estrategias():
     dem = np.array([10.0, 30.0, 50.0, 10.0]); h = np.full(4, 10.0)
     seg = M.capacidad_estrategia(dem, h, 100.0, "seguimiento")
     uno = M.capacidad_estrategia(dem, h, 100.0, "un_nivel")
     dos = M.capacidad_estrategia(dem, h, 100.0, "dos_niveles")
     assert np.allclose(seg, dem) and np.allclose(uno, 25.0)
-    assert np.allclose(dos, [10.0, 40.0, 40.0, 10.0])        # alta: períodos 2 y 3; baja: 1 y 4
+    assert np.allclose(dos, [10.0, 40.0, 40.0, 10.0])
     assert dos.sum() == pytest.approx(dem.sum()) and uno.sum() == pytest.approx(dem.sum())
     assert np.allclose(M.capacidad_estrategia(dem, h, 100.0, "seguimiento", 0.1), dem * 1.1)
-    assert M.capacidad_estrategia(dem, h, 3.0, "seguimiento").max() == pytest.approx(30.0)   # tope de la línea
+    assert M.capacidad_estrategia(dem, h, 3.0, "seguimiento").max() == pytest.approx(30.0)
     with pytest.raises(ValueError):
         M.capacidad_estrategia(dem, h, 100.0, "otra")
 
 
-# PAT 135: cambios_capacidad
 def test_cambios_capacidad():
     h = np.full(4, 10.0)
     assert M.cambios_capacidad([25.0] * 4, h) == 0.0
     assert M.cambios_capacidad([10.0, 40.0, 40.0, 10.0], h) == pytest.approx(60.0)
 
 
-# PAT 135: contexto
 @pytest.mark.parametrize("rubro", list(ESCENARIOS))
 def test_contexto_en_los_cuatro_rubros(plantas, rubro):
     c = _ctx(plantas, rubro)
@@ -128,11 +120,10 @@ def test_contexto_en_los_cuatro_rubros(plantas, rubro):
     assert 0 < c["disp_programa"] <= 1 and c["cap_t_h"] > 0
     c2 = _ctx(plantas, rubro, costeo={"total_clp": 2.5e9})
     assert c2["base"]["inversion_planta"] == pytest.approx(2500.0) and c2["base"]["alcance"] == "planta"
-    assert c2["base"]["inversion"] == E["inversion"]                 # el recuperador sigue con la inversión de Economía
+    assert c2["base"]["inversion"] == E["inversion"]
     assert c["recuperador"]["disponibilidad"] == pytest.approx(160 / 162)
 
 
-# PAT 135: simular
 def test_simular_sin_variacion_coincide_con_economia(plantas):
     """Sin variación, sin fallas y con capacidad sobrada en seguimiento, el VAN es el de economia.evaluacion menos el ajuste."""
     c = _ctx(plantas, "chip", aplicar_programa=False, estacionalidad=0.0)
@@ -167,7 +158,7 @@ def test_simular_mas_fallas_baja_el_van(plantas):
 
 
 def test_van_incremental_del_recuperador_no_depende_del_margen(plantas):
-    """PAT 135 (corrección del coordinador): el margen perdido ocurre con y sin recuperador y se cancela."""
+    """El margen perdido ocurre con y sin recuperador y se cancela."""
     for rubro in ("tomate", "pellet"):
         c = _ctx(plantas, rubro)
         a = M.simular(c, dict(margen=1.0, frac_ocioso=0.0), n=300, semilla=4)
@@ -203,7 +194,6 @@ def test_simular_rapido_con_miles_de_replicas(plantas):
     assert s["n"] == 5000 and s["segundos"] < 20
 
 
-# PAT 135: rangos_tornado y tornado
 def test_rangos_tornado_contienen_la_base(plantas):
     c = _ctx(plantas, "lena"); rg = M.rangos_tornado(c)
     for k, (lo, hi) in rg.items():
@@ -212,7 +202,7 @@ def test_rangos_tornado_contienen_la_base(plantas):
 
 def test_tornado_ordenado(plantas):
     c = _ctx(plantas, "chip")
-    assert "margen" not in M.rangos_tornado(c)                        # en el recuperador el margen se cancela
+    assert "margen" not in M.rangos_tornado(c)
     cp = _ctx(plantas, "chip", costeo={"total_clp": 2e9})
     assert {"margen", "inversion_planta"} <= set(M.rangos_tornado(cp))
     t = M.tornado(c, "dos_niveles", n=100)
@@ -221,7 +211,6 @@ def test_tornado_ordenado(plantas):
     assert all(f["nombre"] == M.NOMBRES[f["clave"]] for f in t)
 
 
-# PAT 135: histograma
 def test_histograma_cuenta_todo():
     v = np.arange(100.0)
     h = M.histograma(v, 10)

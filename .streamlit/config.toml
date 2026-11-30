@@ -1,9 +1,14 @@
 [server]
 headless = true
 port = 8501
+# Tope de subida en MB (el valor por omisión de Streamlit es 200).
+maxUploadSize = 20
 
 [client]
 toolbarMode = "minimal"
+# Sin detalle de excepciones para el visitante; en el computador propio se puede ver con
+# STREAMLIT_CLIENT_SHOW_ERROR_DETAILS=full.
+showErrorDetails = "none"
 
 [browser]
 gatherUsageStats = false

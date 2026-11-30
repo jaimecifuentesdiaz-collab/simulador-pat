@@ -1,3 +1,4 @@
+# Título: Escenario
 """Escenario: planta de pellet de madera a partir de aserrín verde de pino radiata (rubro pellet).
 
 Línea: recepción, secador rotatorio, molino de martillos, pelletizadora de matriz anular, enfriador en contracorriente,
@@ -9,10 +10,11 @@ from ..motor.planta import Instrumento
 from ..catalogos import biomasa as B
 from .biomasa_comun import nueva_planta, fijar_produccion
 from . import capacidades as _cap
+from ..datos import catalogos as _CAT, catalogos_adaptadores_etapa4a as _AD4
 
 NOMBRE = "Planta de pellet de madera (escenario base)"
 BASE = dict(produccion=5.0, M0=0.55, Mseco=0.10, Tae=255.0, Tas=90.0, dias=330, hpd=24, finos=0.03, Tfin=30.0, dT=5.0)
-PARAMS = [  # (clave, etiqueta, mínimo, máximo, paso, formato) para la pestaña Escenario
+PARAMS = [
     ("produccion", "Pellet producido (t/h)", 0.5, 30.0, 0.5, "%.1f"),
     ("M0", "Humedad del aserrín verde (base húmeda)", 0.20, 0.65, 0.01, "%.2f"),
     ("Mseco", "Humedad a la salida del secador (base húmeda)", 0.06, 0.15, 0.01, "%.2f"),
@@ -25,8 +27,26 @@ PARAMS = [  # (clave, etiqueta, mínimo, máximo, paso, formato) para la pestañ
 ]
 
 
+def _partida() -> tuple[dict, list]:
+    """BASE y PARAMS del escenario de pellet desde cat_parametro_defecto (ámbito escenario); sin catálogo, las constantes del código."""
+    todos = _CAT.catalogo(_AD4.TABLA_PARTIDA, _AD4.escenarios_de_partida, lambda: {"pellet": (BASE, PARAMS)})
+    return todos.get("pellet", (BASE, PARAMS))
+
+
+def base() -> dict:
+    """Parámetros de partida del escenario (BASE), con lo que el docente cambió en el catálogo."""
+    return _partida()[0]
+
+
+def params() -> list:
+    """Parámetros que se pueden mover en la pantalla Escenario (PARAMS): clave, etiqueta, mínimo, máximo, paso y formato."""
+    return _partida()[1]
+
+
 def crear(capacidades=True, **kw):
-    p = dict(BASE); p.update(kw)
+    """Crea y resuelve la planta de pellet con sus equipos, conexiones, producción e instrumentos; los parámetros se
+    pueden reemplazar con argumentos y las capacidades se aplican si se pide. Devuelve la Planta."""
+    p = dict(base()); p.update(kw)
     pl = nueva_planta(NOMBRE, "pellet", p); E = pl.agregar
     E(B.AlimentacionBiomasa("B1", "Recepción de aserrín verde", 40, 120, materia="Aserrín verde de pino radiata", humedad=p["M0"],
                             dias=p["dias"], horas_dia=p["hpd"]))
@@ -52,6 +72,6 @@ def crear(capacidades=True, **kw):
     ]
     pl._p = p
     pl.resolver()
-    if capacidades:                       # capacidad nominal de partida (PAT 132), como el simulador del profesor
+    if capacidades:
         _cap.aplicar(pl)
     return pl

@@ -1,4 +1,5 @@
-"""Pruebas de la optimización sobre copias de la planta (mejora 10, PAT 133)."""
+# Título: Pruebas de la optimización sobre copias de la planta
+"""Pruebas de la optimización sobre copias de la planta."""
 import pytest
 from pat_sim.escenarios import agrozzi, pellet, chip, lena
 from pat_sim.motor.resumen import resumen_planta
@@ -48,7 +49,6 @@ def test_menor_aproximacion_da_mas_calor():
 
 
 def test_objetivo_propio_con_maximo_conocido():
-    # función de prueba sobre la planta: máximo en dT_min = 7,3 °C
     f = lambda p, r: -(p.globales["dT_min"] - 7.3) ** 2
     o = O.optimizar(agrozzi.crear(), [("dT_min", 1.0, 20.0)], f, n_grilla=11)
     assert o["optimo_lista"][0] == pytest.approx(7.3, abs=0.03)

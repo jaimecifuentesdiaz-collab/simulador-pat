@@ -1,4 +1,4 @@
--- Simulador PAT en Supabase, archivo 02 de 6: funciones (PAT 144 b, tarea T8, 20-11-2026).
+-- Simulador PAT en Supabase, archivo 02 de 6: funciones.
 -- Requiere 01_esquema.sql. Se puede volver a ejecutar («create or replace»).
 -- Todas las funciones son «security definer» con «set search_path = ''»: cada nombre va con su esquema (public., privado., auth.)
 -- y nadie puede desviar una función con un objeto propio del mismo nombre. Las que cambian datos revisan la sesión (auth.uid())
@@ -45,6 +45,9 @@ begin
   if p_perfil = auth.uid() then
     raise exception 'Nadie puede cambiar su propio rol' using errcode = '42501';
   end if;
+  if p_rol = 'docente' or (select p.rol from public.perfiles p where p.id = p_perfil) = 'docente' then
+    raise exception 'Las cuentas docentes se crean y se retiran solo desde el SQL Editor' using errcode = '42501';
+  end if;
   if p_rol is null or p_rol not in ('docente', 'estudiante', 'visita') then
     raise exception 'Rol no válido: %', coalesce(p_rol, 'vacío') using errcode = '22023';
   end if;
@@ -59,7 +62,7 @@ begin
   return jsonb_build_object('id', v_fila.id, 'usuario', v_fila.usuario, 'nombre', v_fila.nombre, 'rol', v_fila.rol);
 end;
 $$;
-comment on function public.asignar_perfil(uuid, text, text) is 'El docente cambia el rol (y el nombre) de otra cuenta; nunca el propio';
+comment on function public.asignar_perfil(uuid, text, text) is 'El docente cambia el rol (y el nombre) de otra cuenta, nunca el propio y nunca a o desde docente (esas cuentas se manejan desde el SQL Editor)';
 
 create or replace function public.preasignar(p_email text, p_rol text, p_nombre text default '')
 returns void
@@ -68,6 +71,9 @@ as $$
 begin
   if auth.uid() is null or not public.es_docente() then
     raise exception 'Solo una cuenta con el rol docente preasigna roles' using errcode = '42501';
+  end if;
+  if p_rol = 'docente' then
+    raise exception 'Las cuentas docentes se crean solo desde el SQL Editor' using errcode = '42501';
   end if;
   if p_rol is null or p_rol not in ('docente', 'estudiante', 'visita') then
     raise exception 'Rol no válido: %', coalesce(p_rol, 'vacío') using errcode = '22023';
@@ -96,6 +102,7 @@ declare
   v_uid    uuid := auth.uid();
   v_nombre text := btrim(coalesce(p_nombre, ''));
   v_fila   public.proyectos%rowtype;
+  v_usado  bigint;
 begin
   if v_uid is null then
     raise exception 'Se requiere una sesión iniciada' using errcode = '28000';
@@ -106,11 +113,20 @@ begin
   if p_datos is null or jsonb_typeof(p_datos) <> 'object' then
     raise exception 'Los datos del proyecto no son válidos' using errcode = '22023';
   end if;
-  if octet_length(p_datos::text) > 15728640 then
-    raise exception 'El proyecto supera los 15 MB' using errcode = '54000';
+  if octet_length(p_datos::text) > 5242880 then            -- tope por guardado: 5 MB (un proyecto real pesa unas decenas de KB)
+    raise exception 'El proyecto pesa más de 5 MB y no se guardó. Quite lo que no necesite y guarde de nuevo' using errcode = '54000';
+  end if;
+  -- tope por cuenta: 20 MB entre todas las versiones guardadas (el plan gratuito tiene 500 MB para todo el curso)
+  select coalesce(sum(octet_length(v.datos::text)), 0) into v_usado
+    from public.proyectos_versiones v join public.proyectos p on p.id = v.proyecto_id where p.owner_id = v_uid;
+  if v_usado + octet_length(p_datos::text) > 20971520 then
+    raise exception 'La cuenta llegó al máximo de 20 MB de versiones guardadas. Elimine proyectos que ya no use' using errcode = '54000';
   end if;
 
   if p_id is null then                                     -- proyecto nuevo: versión 1
+    if (select count(*) from public.proyectos where owner_id = v_uid) >= 30 then
+      raise exception 'La cuenta llegó al máximo de 30 proyectos. Elimine alguno que ya no use' using errcode = '54000';
+    end if;
     if v_nombre = '' then
       raise exception 'El proyecto necesita un nombre' using errcode = '22023';
     end if;
@@ -138,6 +154,9 @@ begin
   if v_fila.version <> p_version_esperada then             -- otra sesión guardó antes: se rechaza para no pisar su trabajo
     raise exception 'conflicto_version: otra sesión guardó la versión % de «%»', v_fila.version, v_fila.nombre
       using errcode = 'PT409', detail = v_fila.version::text;
+  end if;
+  if v_fila.version >= 100 then                            -- tope por proyecto: 100 versiones numeradas
+    raise exception 'El proyecto «%» llegó al máximo de 100 versiones. Guárdelo como un proyecto nuevo', v_fila.nombre using errcode = '54000';
   end if;
   begin
     update public.proyectos
@@ -184,8 +203,8 @@ begin
   if p_datos is null or jsonb_typeof(p_datos) <> 'object' then
     raise exception 'Los datos del proyecto no son válidos' using errcode = '22023';
   end if;
-  if octet_length(p_datos::text) > 15728640 then
-    raise exception 'El proyecto supera los 15 MB' using errcode = '54000';
+  if octet_length(p_datos::text) > 5242880 then            -- tope por guardado: 5 MB (un proyecto real pesa unas decenas de KB)
+    raise exception 'El proyecto pesa más de 5 MB y no se guardó. Quite lo que no necesite y guarde de nuevo' using errcode = '54000';
   end if;
 
   if p_id is null then                                     -- primer cambio de la sesión: proyecto sin versiones numeradas
@@ -250,7 +269,7 @@ begin
   select p.rol, p.nombre into v_rol, v_nombre from privado.preasignaciones p where p.email = v_email;
   insert into public.perfiles (id, email, usuario, nombre, rol)
   values (new.id, v_email, split_part(v_email, '@', 1),
-          coalesce(nullif(v_nombre, ''), new.raw_user_meta_data ->> 'nombre', ''),
+          coalesce(nullif(v_nombre, ''), ''),   -- el nombre visible no se toma de los metadatos que elige quien se registra
           coalesce(v_rol, 'visita'))
   on conflict (id) do nothing;
   return new;

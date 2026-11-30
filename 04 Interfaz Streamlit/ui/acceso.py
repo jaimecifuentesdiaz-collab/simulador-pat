@@ -1,12 +1,13 @@
-"""Acceso controlado por usuarios (PAT 138, tarea T25, 13-11-2026).
+# Título: Acceso controlado por usuarios
+"""Acceso controlado por usuarios.
 
 Se activa solo cuando la aplicación corre publicada con acceso controlado, por ejemplo en Hugging Face Spaces: la variable
 o el secreto PAT_ACCESO vale «usuarios». En el computador de Jaime y en las pruebas no se activa y todo sigue igual.
 
 Con el acceso activo, antes de abrir el simulador se pide nombre de usuario y clave:
-- Usuarios de la tabla usuarios de la base (pantalla Docente, PAT 136), con su clave PBKDF2 y sal.
-- El docente con la clave docente (secreto PROFESOR_CLAVE_SHA256), solo si ese secreto está configurado: la clave por
-  defecto del código no abre la aplicación publicada.
+- Usuarios de la tabla usuarios de la base, con su clave PBKDF2 y sal.
+- El docente con la clave docente (secreto PROFESOR_CLAVE_HASH), solo si ese secreto está configurado: no hay clave por
+  defecto en el código.
 - Usuarios iniciales del secreto PAT_USUARIOS, una línea por usuario con «usuario;rol;clave» o «usuario;rol;clave;nombre»
   (rol docente o estudiante). Se cargan en la base al arrancar, porque el espacio gratuito de Hugging Face no guarda la base
   entre reinicios: lo que el docente cree en la pantalla Docente dura hasta que el espacio se reinicie.
@@ -20,16 +21,18 @@ CLAVE_SESION = "usuario_acceso"
 
 
 def _secreto(nombre: str) -> str:
+    """Valor de una configuración secreta: primero la variable de entorno y luego los secretos de Streamlit; cadena vacía si no existe."""
     v = os.environ.get(nombre)
     if v:
         return str(v)
     try:
         return str(st.secrets.get(nombre) or "")
-    except Exception:                               # sin archivo de secretos, st.secrets lanza un error al leerlo
+    except Exception:
         return ""
 
 
 def activo() -> bool:
+    """Indica si el acceso por usuarios está activado, es decir, si el secreto de acceso vale «usuarios»."""
     return _secreto("PAT_ACCESO").strip().lower() == "usuarios"
 
 
@@ -57,11 +60,13 @@ def sembrar_usuarios(g, texto: str | None = None) -> int:
             g.crear_usuario(f["usuario"], f["nombre"], f["rol"], f["clave"])
             n += 1
         except ValueError:
+            # Usuario repetido o inválido: se omite y no se cuenta.
             pass
     return n
 
 
 def _genericos():
+    """Catálogo de equipos genéricos leído de la base de datos de la sesión."""
     from pat_sim.datos import genericos as GE
     return GE.genericos(C.obtener_bd())
 
@@ -74,21 +79,21 @@ def autenticar(g, usuario: str, clave: str) -> dict | None:
     u = g.autenticar(usuario, clave)
     if u is not None:
         return dict(usuario=u["nombre_usuario"], rol=u["rol"], nombre=u.get("nombre") or "")
-    from pat_sim.datos import mantenedor as M
-    esperado, origen = M.hash_esperado(None, {"PROFESOR_CLAVE_SHA256": _secreto("PROFESOR_CLAVE_SHA256")})
-    if origen != "defecto" and M.verificar_profesor(clave, esperado):
+    from pat_sim.datos import clave_docente as CD
+    esperado, origen = CD.hash_esperado(None, {CD.NOMBRE_SECRETO: _secreto(CD.NOMBRE_SECRETO),
+                                               CD.NOMBRE_SECRETO_ANTIGUO: _secreto(CD.NOMBRE_SECRETO_ANTIGUO)})
+    if CD.acceso_abierto(origen) and CD.verificar_clave_docente(clave, esperado):
         return dict(usuario=usuario, rol="docente", nombre="")
     return None
 
 
-# PAT 146: con la nube configurada el ingreso es obligatorio, en una pantalla propia como en un ERP
 _CSS_SIN_LATERAL = """<style>
 [data-testid="stSidebar"], [data-testid="stSidebarCollapsedControl"] {display: none !important;}
 </style>"""
 
 
 def nube_obligatoria() -> bool:
-    """PAT 146: True si la nube está configurada (claves, URL válida, clave publicable y paquete supabase). Nunca bota la aplicación."""
+    """True si la nube está configurada (claves, URL válida, clave publicable y paquete supabase). Nunca bota la aplicación."""
     try:
         from . import nube_ui as NU
         return bool(NU.estado().get("disponible"))
@@ -97,14 +102,14 @@ def nube_obligatoria() -> bool:
 
 
 def _mensaje_ingreso(msg: str) -> str:
-    """PAT 146: el mensaje de nube_ui.ingresar dice «sigue en modo local» cuando no hay red; con el ingreso obligatorio no se abre."""
+    """El mensaje de nube_ui.ingresar dice «sigue en modo local» cuando no hay red; con el ingreso obligatorio no se abre."""
     msg = (msg or "No se pudo ingresar.").replace("; el simulador sigue en modo local.", ". Revise la conexión e intente de nuevo.")
     return msg
 
 
 def pantalla_ingreso_nube() -> None:
-    """PAT 146: sin sesión de nube muestra solo la pantalla de ingreso (sin barra lateral, índice ni barra de etapas) y detiene la
-    página con st.stop(); ninguna pantalla se abre antes de ingresar, tampoco con ?p= en la dirección. Con sesión no hace nada."""
+    """Sin sesión de nube muestra solo la pantalla de ingreso (sin barra lateral, índice ni barra de etapas) y detiene la
+    página con st.stop; ninguna pantalla se abre antes de ingresar, tampoco con ?p= en la dirección. Con sesión no hace nada."""
     from . import nube_ui as NU
     if NU.activa():
         return
@@ -116,12 +121,12 @@ def pantalla_ingreso_nube() -> None:
         with st.form("ing_form", border=True):
             usuario = st.text_input("Usuario", key="ing_usuario", placeholder="usuario01",
                                     help="Su usuario, por ejemplo usuario01; también acepta el correo completo")
-            clave = st.text_input("Contraseña", type="password")      # sin key: la contraseña no queda en st.session_state
+            clave = st.text_input("Contraseña", type="password")
             entrar = st.form_submit_button("Ingresar", type="primary", width="stretch")
         if entrar:
             try:
                 ok, msg = NU.ingresar(usuario, clave)
-            except Exception as e:                               # nunca bota la aplicación
+            except Exception as e:
                 ok, msg = False, f"No se pudo ingresar a la nube ({type(e).__name__})."
             if ok:
                 st.rerun()
@@ -131,7 +136,7 @@ def pantalla_ingreso_nube() -> None:
 
 
 def limpiar_sesion() -> None:
-    """PAT 146: borra todas las claves de st.session_state (proyecto, planta y datos de la cuenta anterior) y la dirección ?p=.
+    """Borra todas las claves de st.session_state (proyecto, planta y datos de la cuenta anterior) y la dirección ?p=.
     Algunas claves de widgets no se dejan borrar en la misma ejecución: se saltan sin botar la aplicación."""
     ss = st.session_state
     for k in list(ss.keys()):
@@ -147,8 +152,8 @@ def limpiar_sesion() -> None:
 
 def exigir() -> None:
     """Con el acceso activo y sin sesión, muestra el ingreso y detiene la página. Con sesión, muestra quién entró y «Salir».
-    PAT 146: si la nube está configurada, manda el ingreso a la nube (pantalla_ingreso_nube) y el acceso T25 no se usa."""
-    if nube_obligatoria():                         # PAT 146
+    si la nube está configurada, manda el ingreso a la nube (pantalla_ingreso_nube) y el acceso T25 no se usa."""
+    if nube_obligatoria():
         pantalla_ingreso_nube()
         return
     if not activo():
@@ -168,7 +173,7 @@ def exigir() -> None:
         if not ss.get("_acc_sembrado"):
             sembrar_usuarios(g)
             ss._acc_sembrado = True
-    except Exception as e:                          # la base no responde: no se abre la aplicación sin control
+    except Exception as e:
         st.error(f"No se pudo abrir la base de usuarios: {e}")
         st.stop()
     st.title("Simulador PAT")

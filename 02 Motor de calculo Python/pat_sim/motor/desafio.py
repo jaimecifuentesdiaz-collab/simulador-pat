@@ -1,8 +1,9 @@
-"""Desafío en blanco (PAT 135, tarea T7.4): validar el desafío que carga el profesor, convertir su demanda a la serie que
+# Título: Desafío en blanco
+"""Desafío en blanco: validar el desafío que carga el profesor, convertir su demanda a la serie que
 usa el Montecarlo y crear la planta vacía del rubro elegido con los precios de venta del desafío.
 
 Un desafío es un diccionario (así se guarda en la tabla desafios de datos/mantenedor.py):
-    titulo, enunciado («diseñar una planta de…», se lee después de «Jaime Cifuentes, su desafío es»), producto, rubro,
+    titulo, enunciado, producto, rubro,
     demanda = {periodo, unidad, valores, etiquetas (opcional), fuente}, precios = [{producto, precio, moneda, unidad, fuente}],
     autor, fecha, activo.
 Idea de la reunión del 04-11-2026 con el profesor Torres (indicación 4): la herramienta parte de un desafío en blanco.
@@ -11,9 +12,7 @@ from __future__ import annotations
 import math
 from .planta import Planta
 
-# Horas de cada período, para pasar la demanda a t/h. «mes» = 8.760 h / 12 = 730 h (año de 365 días, sin bisiesto).
 PERIODOS = {"hora": 1.0, "turno": 8.0, "día": 24.0, "semana": 168.0, "mes": 730.0, "temporada": None, "año": 8760.0}
-# Unidades de masa con su factor a toneladas; las otras unidades (m³ estéreo, unidades) no se convierten.
 A_TONELADAS = {"kg": 0.001, "t": 1.0}
 UNIDADES = tuple(A_TONELADAS) + ("m³ estéreo", "m³", "unidades")
 MONEDAS = ("US$", "$", "UF", "€")
@@ -21,11 +20,13 @@ RUBROS_EXTRA = ("todos",)
 
 
 def _rubros() -> tuple:
+    """Tupla con los rubros del registro de catálogos más los rubros extra."""
     from ..catalogos.registro import RUBROS
     return tuple(RUBROS) + RUBROS_EXTRA
 
 
 def _finito(v) -> bool:
+    """Indica si v es un número finito (no None ni booleano); False si no se puede convertir a float."""
     try:
         return v is not None and not isinstance(v, bool) and math.isfinite(float(v))
     except (TypeError, ValueError):
@@ -83,6 +84,7 @@ def validar(d: dict) -> list[str]:
 
 
 def exigir_valido(d: dict) -> dict:
+    """Devuelve el desafío d si es válido; si no, levanta ValueError con la lista de errores de validación."""
     err = validar(d)
     if err:
         raise ValueError("Desafío no válido: " + "; ".join(err))

@@ -10,7 +10,7 @@ pip install -r requirements.txt
 python -m pytest -q tests
 ```
 
-Las pruebas de test_agrozzi.py comparan la aplicación con el modelo de la planta basada en Agrozzi (results.json y fuel.json, iguales al Modelo_PAT_Agrozzi_v2.xlsx): balance de materia, energía, siete corrientes, cascada (9.073,8 kW), pinch (9.722,9 kW), alternativa 2, gas, 18 sensibilidades, 2 aproximaciones mínimas, guardar y cargar, y símbolos.
+Las pruebas de test_agrozzi.py comparan la aplicación con el modelo de la planta basada en Agrozzi (results.json y fuel.json, iguales al Modelo Agrozzi v2): balance de materia, energía, siete corrientes, cascada (9.073,8 kW), pinch (9.722,9 kW), alternativa 2, gas, 18 sensibilidades, 2 aproximaciones mínimas, guardar y cargar, y símbolos.
 
 ## Estructura
 
@@ -53,29 +53,25 @@ Escenarios base (cifras de control en 06 Documentacion para el informe\Fase6_cat
 
 ## Pendiente
 
-- Hecho en PAT 121: fase 4 (base SQLite en `03 Base de datos`) y fase 5 (interfaz en `04 Interfaz Streamlit`); ahora son 45 pruebas.
-- Hecho en PAT 122: fase 6 (catálogos, escenarios y fuentes de biomasa); 65 pruebas del motor y la base de datos (20 de biomasa).
-- Hecho en PAT 123: fase 7 (Capítulos 2, 3 y 4 con la planta basada en Agrozzi); 67 pruebas.
-- Hecho en PAT 125: revisión independiente; correcciones de la interfaz (deslizadores y rubro), del secador de biomasa (el escape sigue la temperatura final de los residuales) y de los LEEME.
+- Hecho en fase 4 (base SQLite en `03 Base de datos`) y fase 5 (interfaz en `04 Interfaz Streamlit`); ahora son 45 pruebas.
+- Hecho en fase 6 (catálogos, escenarios y fuentes de biomasa); 65 pruebas del motor y la base de datos (20 de biomasa).
+- Hecho en fase 7 (Capítulos 2, 3 y 4 con la planta basada en Agrozzi); 67 pruebas.
+- Hecho en revisión independiente; correcciones de la interfaz (deslizadores y rubro), del secador de biomasa (el escape sigue la temperatura final de los residuales) y de los LEEME.
 
-## Fase 7 (PAT 123, 29-10-2026)
+## Fase 7 
 
 - `pat_sim/motor/costos.py`: inversión de orden de magnitud de intercambiadores (Shamoushaki et al., 2021, actualizada con el índice PCU332410332410 del BLS, factor de instalación 2,5) y de bombas de calor (Danish Energy Agency, 2026), con fuente y fecha en el encabezado. Resuelve el pendiente de la inversión del Capítulo 1.
 - `tests/test_costos.py`: 2 pruebas nuevas; con ellas pasan 67 (registro en `05 Pruebas y capturas/Pruebas_fase7_29oct2026.txt`).
-- Los Capítulos 2 a 4 se calcularon con este motor: `PAT/Capitulos 2 a 4 Agrozzi/scripts/calc_cap234.py`.
 
-## Fase 8 (PAT 124, 29-10-2026)
+## Fase 8 
 
 - Sin cambios en el motor. Se corrieron otra vez las 67 pruebas (pasan) y la interfaz con el banco sin internet (siete pestañas sin errores con las cuatro plantas): `05 Pruebas y capturas/Pruebas_fase8_29oct2026.txt`.
-- El Capítulo 5 (`PAT/Capitulo 5 Aplicacion`) documenta la aplicación con cifras calculadas por este motor.
 
 
-## Operación por turnos, calidad y evaluación (PAT 130, 02-11-2026)
+## Operación por turnos, calidad y evaluación 
 
 - `motor/operacion.py`: `Operacion` (estado de la práctica, se guarda en JSON), `linea` (producción planificada y real, materia prima por tonelada, equipo crítico), `correr_turno` (runShift del profesor), `tomar_muestra` y `entregar_muestras` (sampleLab y deliverLab), `spc` y `grafico_control` (drawSPC, con rango móvil), `evaluar` y `finalizar` (grade). Todas las cifras didácticas están en `SUPUESTOS` con su justificación; los números aleatorios dependen solo de la semilla (FNV-1a del nombre, como el profesor) y del turno.
 - `catalogos/calidad.py`: variables de calidad por rubro con la media tomada de la planta resuelta, la fuente del límite y las acciones correctivas.
 - `tests/test_operacion.py`: 15 pruebas (reproducibilidad, balance de materia prima, desgaste y mantenimiento, restricción, laboratorio diferido, especificaciones, SPC, gas por turno, evaluación de 100 puntos, JSON).
 
-## PAT 131 (02-11-2026)
-
-`escenarios/chip.py` y `escenarios/lena.py`: la humedad máxima del acopio citaba la fuente de ENplus aunque la norma fuera otra; ahora cita Alakangas et al. (2015), ISO 17225-4 M25, y Superintendencia del Medio Ambiente (2018), NCh2907. Los valores no cambian; 91 pruebas pasan (`05 Pruebas y capturas\Pruebas_PAT131_total_02nov2026.txt`). Se ve en el simulador al reiniciarlo.
+## `escenarios/chip.py` y `escenarios/lena.py`: la humedad máxima del acopio citaba la fuente de ENplus aunque la norma fuera otra; ahora cita Alakangas et al. (2015), ISO 17225-4 M25, y Superintendencia del Medio Ambiente (2018), NCh2907. Los valores no cambian; 91 pruebas pasan. Se ve en el simulador al reiniciarlo.

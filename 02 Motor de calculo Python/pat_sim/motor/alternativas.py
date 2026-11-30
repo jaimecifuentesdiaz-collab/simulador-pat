@@ -1,6 +1,7 @@
-"""Alternativas de recuperación de calor, comparación multicriterio y aproximación mínima óptima (PAT 133, mejoras 1, 2 y 4).
+# Título: Alternativas de recuperación de calor, comparación multicriterio y aproximación mínima óptima
+"""Alternativas de recuperación de calor, comparación multicriterio y aproximación mínima óptima.
 
-Lleva a la aplicación el cálculo de los Capítulos 2 a 4 (Capitulos 2 a 4 Agrozzi/scripts/calc_cap234.py) para cualquier
+Lleva a la aplicación el cálculo de los Capítulos 2 a 4 para cualquier
 planta del simulador:
 - A1: solo las corrientes sensibles (condensados), cada una en su etapa.
 - A2: cascada en serie con todas las corrientes.
@@ -15,15 +16,14 @@ from __future__ import annotations
 import math
 from . import recuperacion as rec, economia as eco, costos
 
-# U en W/m2K (bajo, medio, alto)
-U_LIQ = (500.0, 850.0, 1200.0)       # líquido contra tomate (Amon et al., 2015, Tabla 1, p. 528)
-U_COND = (625.6, 840.0, 910.9)       # vapor que condensa contra pulpa de tomate (Sangrame et al., 2000, p. 205)
-U_GAS = (25.0, 50.0, 100.0)          # Supuesto: gas de escape contra aire o sólido, orden de magnitud de Incropera et al. (2007, Tabla 11.2)
-IMPUESTO = 0.27                      # primera categoría, régimen general (DL 824, art. 20)
-VIDA = 15                            # años, maquinarias y equipos (SII, Res. Ex. 43/2002, n.o 15)
-OM_HX = 0.02                         # fracción de la inversión por año (Supuesto del Capítulo 4)
-HP_OM_FIJO, HP_OM_VAR = 2494.0, 3.60 # EUR/MW/año y EUR/MWh (Danish Energy Agency, 2026, hoja 2.a)
-PMM_LIBRES = 84.004                  # $/kWh, precio medio de mercado de clientes libres (CNE, 7-08-2026)
+U_LIQ = (500.0, 850.0, 1200.0)
+U_COND = (625.6, 840.0, 910.9)
+U_GAS = (25.0, 50.0, 100.0)
+IMPUESTO = 0.27
+VIDA = 15
+OM_HX = 0.02
+HP_OM_FIJO, HP_OM_VAR = 2494.0, 3.60
+PMM_LIBRES = 84.004
 NOMBRES = {"A1": "Condensados por separado", "A2": "Cascada en serie", "A3": "Colector común de condensados",
            "A4": "Bomba de calor"}
 CRITERIOS = (("cob", "Cobertura del sumidero", True), ("p_eq", "Precio de equilibrio del combustible", False),
@@ -31,11 +31,13 @@ CRITERIOS = (("cob", "Cobertura del sumidero", True), ("p_eq", "Precio de equili
 
 
 def _lmtd(a, b):
+    """Diferencia media logarítmica entre los extremos a y b (acotados a un mínimo de 1e-6); si son casi iguales devuelve a."""
     a = max(a, 1e-6); b = max(b, 1e-6)
     return a if abs(a - b) < 1e-9 else (a - b) / math.log(a / b)
 
 
 def _contexto(pl, r):
+    """Entrega el sumidero indicado en el resumen r, la caldera de la planta, las horas de operación y el combustible de la caldera (None si no hay caldera)."""
     from .resumen import _caldera, _horas
     snk = next(s for s in pl.sumideros() if s.equipo == r["sumidero"]["equipo"])
     cal = _caldera(pl)

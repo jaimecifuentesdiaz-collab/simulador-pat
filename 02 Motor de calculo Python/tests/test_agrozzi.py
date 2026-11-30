@@ -1,5 +1,6 @@
+# Título: La aplicación debe reproducir el modelo de la planta basada en Agrozzi (results.json y fuel.json de
 """La aplicación debe reproducir el modelo de la planta basada en Agrozzi (results.json y fuel.json de
-Modelo_PAT_Agrozzi, 26-10-2026). Tolerancia relativa 1e-6."""
+Modelo Agrozzi, 26-10-2026). Tolerancia relativa 1e-6."""
 import json, os, sys, pytest
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from pat_sim.escenarios import agrozzi
@@ -92,7 +93,6 @@ def test_aproximacion(dT):
 def test_F6():
     pl = agrozzi.crear(); snk = pl.sumideros()[0]
     res = pl.residuales(solo_mapa=False)
-    # en model.py F6 es todo el excedente de los dos MVR, latente a la temperatura de ebullición
     exc = sum(x.Q for x in res if x.nombre.startswith("F6"))
     m = rec.mapa(pl.residuales(), snk, 5, 30); m.corrientes.append(("F6", 70.0, None, None, exc))
     assert rec.cascada(m)[0] == rel(REF["sens"]["F6_on"]["casc"]); assert rec.pinch(m)[0] == rel(REF["sens"]["F6_on"]["tg"])
@@ -114,7 +114,6 @@ def test_simbolos_e_isa():
     assert "<svg" in isa54.lazo_svg("PIC", "301")
 
 
-# PAT 134: un °Brix imposible no deja la planta «resuelta» con caudales negativos (antes la pantalla quedaba con datos absurdos)
 @pytest.mark.parametrize("valor", [0.0, 0.10])
 def test_brix_de_la_pasta_imposible_se_rechaza(valor):
     from pat_sim.escenarios import agrozzi

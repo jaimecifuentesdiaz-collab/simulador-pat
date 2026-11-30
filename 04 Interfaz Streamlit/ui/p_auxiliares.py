@@ -1,14 +1,15 @@
-"""Pantalla Equipos auxiliares (PAT 136, tarea T23, 13-11-2026; punto 10c de los comentarios del profesor Torres).
-PAT 140 g (17-11-2026): el candidato se suelta en cualquier lugar libre del lienzo y las bombas se reconectan a otra línea.
+# Título: Pantalla Equipos auxiliares
+"""Pantalla Equipos auxiliares.
+el candidato se suelta en cualquier lugar libre del lienzo y las bombas se reconectan a otra línea.
 
 Tercera pantalla de construcción, después de la Planta ficticia (Diseño) y la Planta real (Selección de equipos): lo que no es una
 operación unitaria pero hace falta para que la planta funcione. Bombas y cañerías de las líneas de líquido (motor/hidraulica.py),
 válvulas de control y de bloqueo, estanques pulmón entre equipos (tiempo de residencia o pulmón por falla) y servicios: vapor, calor,
 agua, aire y electricidad, con su lista y su costo del costeo (motor/costeo.py). Motor: pat_sim/motor/auxiliares.py.
 Claves de widgets con prefijo «aux_».
-PAT 138 (13-11-2026): arriba de las tablas, el mismo lienzo de la Planta ficticia con la selección comercial y los equipos
+arriba de las tablas, el mismo lienzo de la Planta ficticia con la selección comercial y los equipos
 auxiliares dibujados (ui/lienzo.mostrar_vista, vista «auxiliares», clave aux_lienzo, solo lectura).
-PAT 139 (punto 6 de los comentarios del profesor Torres del 14-11-2026): elección en vivo de cada bomba, válvula de control, estanque
+elección en vivo de cada bomba, válvula de control, estanque
 pulmón y generación de vapor o calor entre candidatos ordenados por C = C_inv + C_op + C_inef (motor/eleccion_auxiliares.py), con el
 estado de Tavily, «Generar automáticamente», «Deshacer» (la misma pila de la Planta ficticia y de la Planta real) y la lista de
 candidatos que se arrastra sobre el lienzo."""
@@ -18,10 +19,10 @@ import streamlit as st
 from pat_sim.motor import auxiliares as AX, costeo as CO, costos, seleccion as SEL, eleccion_auxiliares as EA, eleccion_viva as EV
 from pat_sim.motor import tres_opciones as T3
 from . import comun as C, lienzo as LV, eleccion_comun as EC
-from . import validacion as VAL     # PAT 143: validador del diseño y botón «Pista»
+from . import validacion as VAL
 
 AYUDA = """
-**Elección en vivo (PAT 139).** Cada bomba, válvula de control, estanque pulmón y generación de vapor o calor tiene su lista de
+**Elección en vivo.** Cada bomba, válvula de control, estanque pulmón y generación de vapor o calor tiene su lista de
 candidatos con C = C_inv + C_op + C_inef, su disponibilidad A y la eficiencia η en operación, que se puede ordenar por cualquiera de esos
 valores: equipos reales de la base de respaldo o de Tavily cuando
 los hay, y tamaños escalados con Williams desde el precio de esta pantalla (uno del tamaño justo, uno más uno de reserva, dos de la
@@ -52,44 +53,43 @@ precio del estanque son Supuesto con su justificación (más abajo). Sin planta 
 
 
 def _lay(ss) -> tuple[dict | None, dict | None]:
-    lay = C.layout_vigente() or {}           # PAT 137 (estado único): largos del layout al día con la planta
+    """Longitudes de cañería y de cables del layout vigente, cada una como diccionario o None si no existe."""
+    lay = C.layout_vigente() or {}
     lg, cb = lay.get("longitudes_m"), lay.get("cables_m")
     return (lg if isinstance(lg, dict) else None), (cb if isinstance(cb, dict) else None)
 
 
 def _prec():
-    """PAT 143: tabla de precedencia de la Planta ficticia, para que el validador revise también esa pantalla."""
+    """Tabla de precedencia de la Planta ficticia, para que el validador revise también esa pantalla."""
     from . import p_diseno as PD
     return PD._precedencia()
 
 
 def mostrar():
+    """Dibuja la pestaña Equipos auxiliares: lienzo, elección de bombas, válvulas, estanques, cañerías y servicios, con sus candidatos y costos."""
     pl = C.planta()
     st.subheader("Equipos auxiliares: bombas, válvulas, estanques, cañerías y servicios")
     st.caption("Tercera pantalla de construcción: Planta ficticia (Diseño), Planta real (Selección de equipos) y Equipos auxiliares.")
     with st.expander("?  Cómo se hace, para qué y por qué"):
         st.markdown(C.esc(AYUDA))
-    # PAT 139: primero se aplican los eventos del lienzo y de los botones (con los candidatos que el estudiante vio), después se
-    # calculan los auxiliares con la planta al día y se dibujan arriba de las tablas, en este contenedor
     EC.mostrar_aviso("aux")
     t = EC.mostrar_estado_tavily()
     if pl.equipos:
         EC.resolver_si_hace_falta(pl)
         hist = EC.historial(pl)
-        # PAT 143: conexión libre (un candidato se aplica aunque no calce en el auxiliar donde se suelta; lo marca el validador)
         EC.procesar_eventos(pl, "aux_lienzo", lambda ev: EA.procesar_evento(pl, hist, ev, st.session_state.get("aux_objs_vigentes") or [],
                                                                             libre=True))
     caja = st.container()
     r = _auxiliares(pl)
     with caja:
         _vivo(pl, r, t)
-    VAL.redibujar_si_cambio("auxiliares")    # PAT 143: la franja del proceso se pone al día si cambió el bloqueo
+    VAL.redibujar_si_cambio("auxiliares")
 
 
 AYUDA_LIENZO = ("- Es la planta de la Planta real (modelo y unidades de cada equipo) con sus equipos auxiliares: bombas con sus "
                 "válvulas de bloqueo y de retención sobre las líneas de líquido, válvulas de control de los lazos, estanques pulmón "
                 "entre equipos consecutivos de la línea principal y el diámetro nominal de cada cañería en la etiqueta de la línea.\n"
-                "- A la izquierda, las 3 opciones de cada equipo auxiliar (PAT 140 c: 3 números de unidades n distintos, para cada n la de "
+                "- A la izquierda, las 3 opciones de cada equipo auxiliar (3 números de unidades n distintos, para cada n la de "
                 "menor C) con C_inv, C_op, C_inef, C, A, η en operación y origen, ordenadas por la columna que elija, sin marcar ninguna. "
                 "Arrástrela al lienzo: mientras la arrastra, su equipo queda marcado con un borde punteado verde y los de la misma clase con "
                 "capacidad parecida (±20 %), con uno azul. Suéltela en un lugar libre y se aplica a su equipo, que queda donde la soltó, unido "
@@ -103,6 +103,7 @@ AYUDA_LIENZO = ("- Es la planta de la Planta real (modelo y unidades de cada equ
 
 
 def _firma(r: dict, E: dict, en_linea: bool) -> str:
+    """Firma en texto JSON de las bombas, válvulas, estanques y servicios del resultado, de la economía y del estado en línea, para detectar si hay que recalcular."""
     b = [(x["id"], round(x["Q_m3h"], 6), x.get("costo_usd")) for x in r["bombas"]["filas"]]
     v = [(x["id"], x.get("Cv"), x.get("costo_usd")) for x in r["valvulas"]["control"]]
     e = [(x["id"], round(x["v_geo_m3"], 6), x.get("costo_usd")) for x in r["estanques"]["filas"]]
@@ -118,12 +119,12 @@ def _objetivos(pl, r: dict, en_linea: bool) -> dict:
     cache = ss.setdefault("aux_cand_cache", {})
     if f not in cache:
         try:
-            with C.cargando(C.TXT_BUSCANDO_EQUIPOS if en_linea else C.TXT_BUSCANDO_RESPALDO):    # PAT 140: círculo que gira con el motivo
+            with C.cargando(C.TXT_BUSCANDO_EQUIPOS if en_linea else C.TXT_BUSCANDO_RESPALDO):
                 o = EA.objetivos(pl, r, E, en_linea)
-        except Exception as e:                  # los auxiliares nunca deben botar la aplicación
+        except Exception as e:
             o = dict(objetivos=[], avisos=[f"No se pudieron armar los candidatos de los auxiliares: {e}"])
         o.pop("parametros", None)
-        for ob in o.get("objetivos") or []:            # PAT 140 c: 3 opciones de distinto n y su ficha comparativa
+        for ob in o.get("objetivos") or []:
             try:
                 ob["tres"] = T3.elegir_tres(ob.get("candidatos") or [])
                 ob["comparacion"] = T3.comparativa(ob["tres"], dict(equipo=ob["id"], nombre=ob["nombre"], requerida=ob["requerida"],
@@ -135,54 +136,42 @@ def _objetivos(pl, r: dict, en_linea: bool) -> dict:
 
 
 def _cb_generar():
-    pl = C.planta()
-    r = EA.generar_automaticamente(pl, EC.historial(pl), st.session_state.get("aux_objs_vigentes") or [])
-    C.marcar_cambio(); EC.anotar("aux", r)
+    """Genera automáticamente los auxiliares de la planta y anota el resultado en la pestaña."""
+    EC.cb_generar(EA, "aux", st.session_state.get("aux_objs_vigentes") or [])
 
 
 def _cb_deshacer():
+    """Deshace el último cambio de los auxiliares y anota el resultado en la pestaña."""
     EC.anotar("aux", EC.deshacer(C.planta(), EV.deshacer))
 
 
 def _cb_quitar():
-    pl = C.planta()
-    r = EA.quitar_todo(pl, EC.historial(pl))
-    C.marcar_cambio(); EC.anotar("aux", r)
+    """Quita todos los auxiliares elegidos y anota el resultado en la pestaña."""
+    EC.cb_quitar(EA, "aux")
 
 
 def _cb_elegir(c: dict):
-    """PAT 140 c: «Elegir esta opción» de la ficha comparativa (lo mismo que elegir en la lista, con un paso de «Deshacer»)."""
-    pl = C.planta()
-    r = EA.aplicar_candidato(pl, EC.historial(pl), c)
-    C.marcar_cambio(); EC.anotar("aux", r)
+    """«Elegir esta opción» de la ficha comparativa (lo mismo que elegir en la lista, con un paso de «Deshacer»)."""
+    EC.cb_elegir(EA, "aux", c)
 
 
 def _cb_elegir_select(oid: str):
-    ss = st.session_state
-    cid = ss.get(f"aux_viva_{oid}")
-    pl = C.planta()
-    if not cid:
-        def quitar(p):
-            el = EA.elecciones(p); el.pop(oid, None); EA._guardar(p, el)
-        r = EV.con_historial(pl, EC.historial(pl), f"quitar el auxiliar elegido en {oid}", quitar)
-        r["mensaje"] = f"{oid}: sin equipo elegido." if r["cambio"] else None
-    else:
-        c = EA.buscar_candidato(ss.get("aux_objs_vigentes") or [], cid)
-        if c is None:
-            return
-        r = EA.aplicar_candidato(pl, EC.historial(pl), c)
-    C.marcar_cambio(); EC.anotar("aux", r)
+    """Aplica la elección del selector de un auxiliar: si queda vacío quita el equipo elegido; si no, aplica el candidato elegido, siempre con historial para deshacer."""
+    def quitar(p):
+        """Borra de las elecciones de la planta el auxiliar elegido en el objetivo oid."""
+        el = EA.elecciones(p); el.pop(oid, None); EA._guardar(p, el)
+    EC.cb_elegir_select(EA, "aux", oid, st.session_state.get("aux_objs_vigentes") or [], f"quitar el auxiliar elegido en {oid}", quitar)
 
 
 def _vivo(pl, r: dict | None, t: dict) -> None:
     """Botones, indicadores, lienzo con los candidatos y panel de elección de los auxiliares."""
     ss = st.session_state
-    if not pl.equipos:               # PAT 140 d: el aviso de planta vacía ya está arriba; sin lienzo vacío que lo repita
+    if not pl.equipos:
         ss["aux_objs_vigentes"] = []
         return
     if not r:
         ss["aux_objs_vigentes"] = []
-        res = VAL.revisar("auxiliares", precedencia=_prec())       # PAT 143: errores de las pantallas anteriores
+        res = VAL.revisar("auxiliares", precedencia=_prec())
         VAL.panel("auxiliares", res)
         LV.mostrar_eleccion("auxiliares", "aux_lienzo", dict(modo="auxiliares", objetivos=[]), aux=r, libre=True, validacion=res)
         return
@@ -223,12 +212,12 @@ def _vivo(pl, r: dict | None, t: dict) -> None:
     for f, ob in zip(est["filas"], objs):
         cs = ob["candidatos"]
         payload.append(dict(id=ob["id"], nombre=ob["nombre"], grupo=ob["grupo"], nombre_largo=ob.get("nombre_largo") or ob["nombre"],
-                            clase=ob["clase"], requerida=ob["requerida"], unidad=ob["unidad"],     # PAT 140 g: destinos del arrastre
+                            clase=ob["clase"], requerida=ob["requerida"], unidad=ob["unidad"],
                             req=f"requiere {C.fmt(ob['requerida'], 1 if ob['requerida'] < 100 else 0)} {ob['unidad']}", dianas=ob["dianas"],
                             elegido=(f["elegido"] or {}).get("id"), etq_elegido=(f["elegido"] or {}).get("etiqueta") or "", n_todos=len(cs),
                             candidatos=[EC.para_lienzo(c) for c in (ob.get("tres") or cs[:3])],
                             comparacion=EC.para_lienzo_ficha(ob.get("comparacion"))))
-    res = VAL.revisar("auxiliares", precedencia=_prec(), aux=r, objetivos=objs)   # PAT 143: advertencia y botón «Pista»
+    res = VAL.revisar("auxiliares", precedencia=_prec(), aux=r, objetivos=objs)
     VAL.panel("auxiliares", res, avisos=True)
     LV.mostrar_eleccion("auxiliares", "aux_lienzo", dict(modo="auxiliares", titulo="Candidatos de los auxiliares", objetivos=payload,
                                                          moneda="US$/año", paralelo=EC.paralelo_elegidos(est["filas"], objs)),
@@ -252,7 +241,6 @@ def _vivo(pl, r: dict | None, t: dict) -> None:
     cs = EC.ordenar(ob["candidatos"], orden)
     k = f"aux_viva_{oid}"
     act = (fila["elegido"] or {}).get("id") or ""
-    # PAT 140 d: la comparación de las 3 opciones vive solo en la ficha (lienzo o este botón), sin repetir la tabla en la página
     if ob.get("comparacion") and ob.get("tres"):
         EC.boton_ficha("aux_ficha", oid, nombre.get(oid, oid),
                        lambda ka: EC.mostrar_comparativa(ob.get("comparacion"), ob.get("tres") or [], act, _cb_elegir, "aux_cmp",
@@ -276,18 +264,8 @@ def _vivo(pl, r: dict | None, t: dict) -> None:
                          ("c", "C (US$/año)", "mm", 0), ("a", "A", "pct", 2), ("eta", "η en operación", "pct", 1)])
 
 
-def _auxiliares(pl):
-    """Parámetros, cálculo y tablas de los equipos auxiliares; devuelve el resultado de AX.auxiliares para el lienzo (o None)."""
-    ss = st.session_state
-    if not pl.equipos:
-        st.info("La planta está vacía. Arme la planta en Diseño y resuélvala; después vuelva aquí para dimensionar sus equipos auxiliares.")
-        return
-    if not pl.resuelta:                         # PAT 143: si la causa es un error de diseño, la advertencia del lienzo lo explica
-        if not VAL.revisar("auxiliares", precedencia=_prec())["errores"]:
-            C.exigir_resuelta()
-        return
-    E = dict(ss.get("economia") or {}); P = ss.get("costeo_param") or {}
-    longitudes, cables_m = _lay(ss)
+def _parametros_aux():
+    """Recuadro de parámetros del dimensionamiento (método del pulmón, residencia, cobertura, electricidad y factor de instalación); devuelve sus valores."""
     with st.container(border=True):
         a, b, c, d, e = st.columns(5)
         metodo = a.selectbox("Dimensionar el pulmón con", list(AX.METODOS_PULMON), key="aux_metodo", format_func=lambda k: AX.NOMBRE_METODO[k],
@@ -300,30 +278,47 @@ def _auxiliares(pl):
                              help=C.esc("Por defecto: " + C.FUENTE_PMM + " (clientes libres)."))
         fi = e.number_input("Factor de instalación", 1.0, 6.0, float(costos.F_INSTALACION), 0.1, key="aux_finst",
                             help="Costo instalado / costo del equipo (motor/costos.py, Supuesto).")
+    return metodo, minutos, cob, kwh, fi
+
+
+def _dimensionar(pl, E: dict, P: dict, longitudes, cables_m, metodo, minutos, cob, kwh, fi):
+    """Dimensiona los equipos auxiliares, guarda el resumen en la sesión y muestra los avisos; devuelve el resultado o None si el cálculo falla."""
+    ss = st.session_state
     try:
         r = AX.auxiliares(pl, longitudes, cables_m, metodo, float(minutos), float(cob), float(kwh), f_inst=float(fi),
                           cepci_hoy=float(P.get("cepci", CO.CEPCI_HOY)), dolar=float(E.get("dolar", costos.DOLAR)))
-    except Exception as ex:                    # los auxiliares nunca deben botar la aplicación
+    except Exception as ex:
         st.error(f"No se pudieron dimensionar los equipos auxiliares: {ex}")
         return None
-    r = EA.aplicar_lineas(pl, r)               # PAT 140 g: bombas que el estudiante conectó a otra línea
+    r = EA.aplicar_lineas(pl, r)
     ss["auxiliares"] = dict(total_usd=r["total_usd"], total_instalado_usd=r["total_instalado_usd"], total_clp=r["total_clp"],
                             total_instalado_clp=r["total_instalado_clp"], resumen=r["resumen"], metodo=metodo)
     for x in r["avisos"]:
         st.warning(x)
-    dolar = float(E.get("dolar", costos.DOLAR))
+    return r
+
+
+def _indicadores_aux(r: dict, fi) -> None:
+    """Cuatro indicadores: inversión, inversión instalada, potencia de bombeo y volumen de los pulmones."""
     m1, m2, m3, m4 = st.columns(4)
     m1.metric("Inversión en equipos auxiliares", C.esc("$" + C.fmt(r["total_clp"] / 1e6, 1) + " M"), f"US$ {C.fmt(r['total_usd'] / 1e6, 2)} M", delta_color="off")
     m2.metric(f"Instalada (factor {C.fmt(fi, 1)})", C.esc("$" + C.fmt(r["total_instalado_clp"] / 1e6, 1) + " M"))
     m3.metric("Potencia de bombeo", f"{C.fmt(r['bombas']['total_kw'], 1)} kW")
     m4.metric("Volumen de los pulmones", f"{C.fmt(sum(x['v_geo_m3'] for x in r['estanques']['filas']), 0)} m³")
+
+
+def _resumen_rubro(r: dict, E: dict) -> None:
+    """Tabla de resumen por rubro con la nota del dólar y de la fuente de los costos."""
+    dolar = float(E.get("dolar", costos.DOLAR))
     st.markdown("#### Resumen por rubro")
     C.mostrar_tabla([dict(rubro=x["rubro"], n=x["cantidad"], usd=x["costo_usd"], clp=x["costo_clp"], inst=x["instalado_usd"]) for x in r["resumen"]],
                     [("rubro", "Rubro", "txt", 0), ("n", "Cantidad", "num", 0), ("usd", "Costo comprado (US$)", "mm", 0),
                      ("clp", "Costo comprado ($)", "clp", 0), ("inst", "Costo instalado (US$)", "mm", 0)])
     st.caption(C.esc(f"Dólar ${C.fmt(dolar, 2)}. Costos del costeo (precio guardado, bibliografía o Supuesto, con CEPCI) salvo el estanque, que es Supuesto."))
 
-    # ------------------------------------------------ bombas
+
+def _seccion_bombas(r: dict) -> None:
+    """Sección Bombas: tabla de las bombas dimensionadas y su potencia total, o aviso si no hay líquidos por cañería."""
     st.markdown("#### Bombas")
     b = r["bombas"]
     if b["filas"]:
@@ -337,7 +332,9 @@ def _auxiliares(pl):
     else:
         st.caption("La planta no mueve líquidos por cañería: no hay bombas que dimensionar.")
 
-    # ------------------------------------------------ válvulas
+
+def _seccion_valvulas(r: dict) -> None:
+    """Sección Válvulas: tabla de las válvulas de control y nota de las válvulas de bloqueo y retención."""
     st.markdown("#### Válvulas")
     v = r["valvulas"]
     if v["control"]:
@@ -345,11 +342,13 @@ def _auxiliares(pl):
                         [("id", "Válvula", "txt", 0), ("nb", "Lazo", "txt", 0), ("cv", "Cv", "num", 1), ("usd", "Costo (US$)", "mm", 0),
                          ("nota", "Nota", "txt", 0)])
     else:
-        st.caption("La planta no tiene lazos con válvula de control (se agregan en Lazos de control).")   # PAT 142
+        st.caption("La planta no tiene lazos con válvula de control (se agregan en Lazos de control).")
     st.caption(C.esc(f"Válvulas de bloqueo y retención de las bombas: {v['n_bloqueo']} de bloqueo y {v['n_retencion']} de retención. "
                      "El costeo no trae un precio para ellas: no suman a la inversión."))
 
-    # ------------------------------------------------ estanques pulmón
+
+def _seccion_estanques(r: dict) -> None:
+    """Sección Estanques pulmón entre equipos: tabla de pulmones con el método y las fuentes, o aviso si no hay."""
     st.markdown("#### Estanques pulmón entre equipos")
     es = r["estanques"]
     if es["filas"]:
@@ -365,7 +364,9 @@ def _auxiliares(pl):
     else:
         st.caption("No hay pulmones: la línea principal tiene menos de dos equipos de proceso.")
 
-    # ------------------------------------------------ cañerías
+
+def _seccion_canerias(r: dict, longitudes) -> None:
+    """Sección Cañerías: tablas de líneas y de largo por diámetro nominal, con la nota si no hay layout."""
     st.markdown("#### Cañerías")
     cn = r["canerias"]
     if cn["lineas"]:
@@ -380,7 +381,9 @@ def _auxiliares(pl):
     else:
         st.caption("La planta no tiene líneas de líquido: no hay cañerías que dimensionar.")
 
-    # ------------------------------------------------ servicios
+
+def _seccion_servicios(r: dict, kwh) -> None:
+    """Sección Servicios: tabla de vapor, calor, agua, aire y electricidad, con la energía eléctrica anual."""
     st.markdown("#### Servicios: vapor, calor, agua, aire y electricidad")
     sv = r["servicios"]
     C.mostrar_tabla([dict(s=x["servicio"], d=x["demanda"], u=x["unidad"], g=x["genera"], usd=x["costo_usd"], f=x["fuente"], n=x["nota"]) for x in sv["filas"]],
@@ -389,6 +392,32 @@ def _auxiliares(pl):
     if sv.get("energia_kwh") is not None:
         st.caption(C.esc(f"Energía eléctrica: {C.fmt(sv['energia_kwh'] / 1e6, 2)} GWh por año con {C.fmt(sv['horas'], 0)} h, "
                          f"${C.fmt(sv['energia_clp'] / 1e6, 1)} M por año a ${C.fmt(float(kwh), 1)}/kWh."))
+
+
+def _auxiliares(pl):
+    """Parámetros, cálculo y tablas de los equipos auxiliares; devuelve el resultado de AX.auxiliares para el lienzo (o None)."""
+    ss = st.session_state
+    if not pl.equipos:
+        st.info("La planta está vacía. Arme la planta en Diseño y resuélvala; después vuelva aquí para dimensionar sus equipos auxiliares.")
+        return
+    if not pl.resuelta:
+        if not VAL.revisar("auxiliares", precedencia=_prec())["errores"]:
+            C.exigir_resuelta()
+        return
+    E = dict(ss.get("economia") or {}); P = ss.get("costeo_param") or {}
+    longitudes, cables_m = _lay(ss)
+    metodo, minutos, cob, kwh, fi = _parametros_aux()
+    r = _dimensionar(pl, E, P, longitudes, cables_m, metodo, minutos, cob, kwh, fi)
+    if r is None:
+        return None
+    _indicadores_aux(r, fi)
+    _resumen_rubro(r, E)
+
+    _seccion_bombas(r)
+    _seccion_valvulas(r)
+    _seccion_estanques(r)
+    _seccion_canerias(r, longitudes)
+    _seccion_servicios(r, kwh)
     with st.expander("Supuestos de los equipos auxiliares"):
         C.mostrar_tabla([dict(n=s.nombre, v=s.valor, u=s.unidad, j=s.justificacion) for s in AX.SUPUESTOS.values()],
                         [("n", "Supuesto", "txt", 0), ("v", "Valor", "num", 2), ("u", "Unidad", "cen", 0), ("j", "Justificación", "txt", 0)])

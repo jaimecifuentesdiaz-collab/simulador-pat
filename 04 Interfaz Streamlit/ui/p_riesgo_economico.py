@@ -1,4 +1,5 @@
-"""Pantalla Riesgo económico (PAT 135, tarea T7.2): Montecarlo del VAN con la confiabilidad de los equipos (MTBF y MTTR de la
+# Título: Pantalla Riesgo económico
+"""Pantalla Riesgo económico: Montecarlo del VAN con la confiabilidad de los equipos (MTBF y MTTR de la
 Línea) y la fluctuación de la demanda (Temporada o el desafío), con las estrategias de capacidad de seguimiento, un nivel y
 dos niveles. Indicación 2 del profesor Torres (04-11-2026). Motor: pat_sim/motor/mc_economico.py. Funciona en los cuatro rubros."""
 from __future__ import annotations
@@ -7,7 +8,7 @@ import pandas as pd
 import streamlit as st
 from pat_sim.motor import mc_economico as M
 from . import comun as C
-from . import s_riesgo   # PAT 135: se reutiliza el dibujo del tornado
+from . import s_riesgo
 
 COMPARAR = "Comparar las tres"
 OPC_ESTRATEGIA = {COMPARAR: None, **{v: k for k, v in M.NOMBRE_ESTRATEGIA.items()}}
@@ -21,7 +22,7 @@ def mm(v) -> str:
 
 
 def _fallas_linea(pl) -> dict | None:
-    """PAT 135: MTBF y MTTR que el usuario dejó en la pestaña Línea para este rubro ({id: (mtbf, mttr) o None})."""
+    """MTBF y MTTR que el usuario dejó en la pestaña Línea para este rubro ({id: (mtbf, mttr) o None})."""
     P = (st.session_state.get("ln_parametros") or {}).get(pl.rubro)
     if not P or not P.get("fallas"):
         return None
@@ -37,6 +38,7 @@ def _fallas_linea(pl) -> dict | None:
 
 
 def _ayuda():
+    """Muestra el cuadro desplegable que explica para qué sirve el riesgo económico, cómo se simula y sus supuestos."""
     with st.expander("?  Cómo se hace, para qué y por qué", expanded=False):
         st.markdown(C.esc(
             "**Para qué.** Lleva a la evaluación económica la incertidumbre de la confiabilidad de "
@@ -68,7 +70,7 @@ def _ayuda():
             "**Límites.** Sin inventario entre períodos; las paradas de equipos distintos no se suman (cota optimista frente a una línea "
             "en serie sin pulmones); el margen, la holgura, la estacionalidad y los costos de ociosidad, ajuste y preventivo son Supuestos "
             "didácticos sin fuente de la planta."))
-        st.markdown("**Supuestos de partida (PAT 135)**")
+        st.markdown("**Supuestos de partida**")
         C.mostrar_tabla([dict(n=s.nombre, v=s.valor, u=s.unidad, j=s.justificacion) for s in M.SUPUESTOS.values()],
                         [("n", "Supuesto", "txt", 0), ("v", "Valor", "num", 2), ("u", "Unidad", "txt", 0), ("j", "Justificación", "txt", 0)])
 
@@ -84,7 +86,6 @@ def _parametros(pl, hay_desafio: bool, alcance0: str) -> dict:
                             ajuste=M.SUPUESTOS["frac_ajuste"].valor * 100, n=2000, semilla=135, alcance=M.NOMBRE_ALCANCE[alcance0],
                             alcance_auto=True)
     if P.get("alcance_auto", True) and P["alcance"] != M.NOMBRE_ALCANCE[alcance0]:
-        # PAT 135: mientras el usuario no elija el alcance, sigue al costeo (planta si hay costo total, recuperador si no)
         P["alcance"] = M.NOMBRE_ALCANCE[alcance0]; ss[f"mce_alc_{r}"] = P["alcance"]
     with st.form(f"mce_form_{r}"):
         st.markdown("##### Demanda y estrategia")
@@ -125,6 +126,7 @@ def _parametros(pl, hay_desafio: bool, alcance0: str) -> dict:
 
 
 def _grafico_periodos(ctx, res, est):
+    """Gráfico de líneas por período de la estrategia elegida: demanda esperada, capacidad planificada, capacidad disponible media con fallas y producción media."""
     x = res["estrategias"][est]["por_periodo"]; et = ctx["periodos"]["etiquetas"]
     df = pd.DataFrame({"Demanda esperada": x["demanda"], "Capacidad planificada": x["capacidad"],
                        "Capacidad disponible media (con fallas)": x["disponible"], "Producción media": x["produccion"]},
@@ -133,17 +135,8 @@ def _grafico_periodos(ctx, res, est):
                   if ctx["periodos"]["origen"] == "temporada" else "Período del desafío", y_label="t de producto por período")
 
 
-def mostrar():
-    ss = st.session_state; pl = C.planta(); E = ss.economia
-    st.subheader("Riesgo económico: confiabilidad y demanda")
-    if not C.exigir_resuelta():
-        return
-    _ayuda()
-    r = C.resumen_actual()
-    demanda = (ss.get("desafio") or {}).get("demanda") or None
-    costeo = C.costeo_vigente()              # PAT 137 (estado único): solo el costeo de la versión actual de la planta
-    if C.costeo_desactualizado():
-        st.caption("La planta cambió después del último costeo: se usa la inversión de Economía hasta que se abra Costeo de nuevo.")
+def _contexto_montecarlo(pl, r: dict, E: dict, demanda, costeo):
+    """Parámetros del panel y contexto del Montecarlo económico; devuelve (parámetros, contexto) o None si no se puede armar (con su aviso en pantalla)."""
     alcance0 = "planta" if costeo and (costeo.get("total_clp") or 0) > 0 else "recuperador"
     P = _parametros(pl, bool(demanda), alcance0)
     try:
@@ -155,6 +148,12 @@ def mostrar():
     if ctx is None:
         st.info("La planta no tiene una caldera o un generador de calor con horas de operación: no hay ahorro que evaluar.")
         return
+    return P, ctx
+
+
+def _simular_riesgo(pl, E: dict, P: dict, ctx: dict, demanda, costeo):
+    """Muestra los avisos del contexto y corre o reutiliza la simulación; devuelve los parámetros del modelo, la llave de caché y el resultado."""
+    ss = st.session_state
     for a in ctx["avisos"]:
         st.info(C.esc(a))
     if demanda:
@@ -165,13 +164,17 @@ def mostrar():
         st.warning("El alcance planta completa suma el margen de toda la producción, pero la inversión es la de Economía (el recuperador): "
                    "el VAN queda sobrestimado hasta que exista el costeo de la planta.")
     llave = (pl.rubro, repr(sorted(P.items())), repr(sorted((k, v) for k, v in E.items() if isinstance(v, (int, float, str)))),
-             repr(costeo and costeo.get("total_clp")), repr(demanda), repr(_fallas_linea(pl)), id(pl), pl.nombre, C.version_planta())   # PAT 136
+             repr(costeo and costeo.get("total_clp")), repr(demanda), repr(_fallas_linea(pl)), id(pl), pl.nombre, C.version_planta())
     g = ss.get("mce_resultado")
     if not g or g[0] != llave:
         with st.spinner("Simulando…"):
             ss["mce_resultado"] = g = (llave, M.simular(ctx, params, n=P["n"], semilla=P["semilla"]))
     res = g[1]
+    return params, llave, res
 
+
+def _elegir_estrategia(res: dict):
+    """Selector de estrategia de capacidad con los cuatro indicadores del VAN; devuelve la estrategia mostrada y las estrategias del histograma."""
     sel = st.selectbox("Estrategia de capacidad", list(OPC_ESTRATEGIA), index=0, key="mce_estrategia",
                        help="Seguimiento, un nivel o dos niveles; «Comparar las tres» muestra las tres en el histograma y la tabla.")
     est = OPC_ESTRATEGIA[sel]
@@ -185,7 +188,11 @@ def mostrar():
     m2.metric("Percentiles 5 y 95", C.esc(C.fmt(x["p5"], 0) + " a " + C.fmt(x["p95"], 0) + " M$"))
     m3.metric("P(VAN < 0)", C.pct(x["prob_negativo"]))
     m4.metric("Nivel de servicio", C.pct(x["servicio"]))
+    return est, vistas
 
+
+def _histograma_van(res: dict, vistas: list) -> None:
+    """Histograma del VAN de las estrategias elegidas con la leyenda de réplicas, años, períodos y semilla."""
     st.markdown("#### Distribución del VAN")
     todos = np.concatenate([res["estrategias"][k]["van"] for k in vistas])
     lo, hi = float(todos.min()), float(todos.max())
@@ -196,6 +203,9 @@ def mostrar():
     st.caption(f"{C.fmt(res['n'], 0)} réplicas × {res['anios']} años × {res['periodos']} períodos con la semilla {res['semilla']}, "
                f"en {C.fmt(res['segundos'], 2)} s. Alcance: {M.NOMBRE_ALCANCE[res['alcance']].lower()}.")
 
+
+def _tablas_resultados(res: dict, costeo) -> None:
+    """Tablas de resultados por estrategia (VAN, percentiles, producción y componentes según el alcance) con sus notas."""
     st.markdown("#### Resultados por estrategia")
     filas = []
     for k in M.ESTRATEGIAS:
@@ -212,7 +222,6 @@ def mostrar():
                                 ("ah", "Ahorro de energía (M$/año)", "mm", 1), ("oc", "Capacidad ociosa (M$/año)", "mm", 1),
                                 ("aj", "Ajuste de capacidad (M$/año)", "mm", 1), ("fl", "Flujo medio (M$/año)", "mm", 1),
                                 ("perd", "Margen perdido, informativo (M$/año)", "mm", 1)])
-        # PAT 140: con el costeo, la inversión de la planta ya está en el aviso de arriba («En el alcance planta la inversión es…»)
         inv_txt = "" if costeo and (costeo.get("total_clp") or 0) > 0 else f"Inversión de la planta: {C.fmt(res['inversion'], 1)} M$. "
         st.caption(C.esc(inv_txt + f"Preventivo: {C.fmt(res['costo_pm'], 1)} M$/año. "
                          f"Costo anual: {C.fmt(res['params']['costo_anual'], 1)} M$/año. El margen perdido ya está en la menor producción."))
@@ -225,14 +234,14 @@ def mostrar():
                          "perdido y la capacidad ociosa ocurren igual sin recuperador: no entran al VAN y se muestran como indicadores."))
     st.caption("Déficit y exceso en t de producto por año: indicadores operacionales en ambos alcances.")
 
-    st.markdown("#### Demanda y capacidad por período: " + M.NOMBRE_ESTRATEGIA[est].lower())
-    _grafico_periodos(ctx, res, est)
 
+def _tabla_confiabilidad(ctx: dict, res: dict) -> None:
+    """Tabla de confiabilidad de los equipos de la línea (y del recuperador) con la capacidad y la disponibilidad del programa."""
     st.markdown("#### Confiabilidad de los equipos de la línea")
     eqf = [dict(id=e["id"], n=e["nombre"], t=e["tasa_mp"], mtbf=e["mtbf"], mttr=e["mttr"], a=e["disponibilidad"],
                 hc=float(np.mean(c)) if c is not None else None, o=e["origen"]) for e, c in zip(ctx["equipos"], res["horas_caidas"])]
     rc = ctx.get("recuperador")
-    if rc is not None:      # PAT 135: el recuperador no limita la línea; sus paradas solo quitan ahorro
+    if rc is not None:
         eqf.append(dict(id="—", n=rc["nombre"] + " (sin ahorro mientras está detenido)", t=None, mtbf=rc["mtbf"], mttr=rc["mttr"],
                         a=rc["disponibilidad"], hc=float(np.mean(res["horas_caidas_recuperador"])), o=rc["origen"]))
     C.mostrar_tabla(eqf, [("id", "Equipo", "txt", 0), ("n", "Nombre", "txt", 0), ("t", "Tasa máxima (t/h de materia prima)", "num", 1),
@@ -241,6 +250,10 @@ def mostrar():
     st.caption(C.esc(f"Capacidad de la línea: {C.fmt(ctx['cap_t_h'], 1)} t/h de materia prima. Disponibilidad del programa de la temporada: "
                      f"{C.pct(ctx['disp_programa'])}. Los MTBF y MTTR se cambian en la pestaña Línea."))
 
+
+def _tornado(ctx: dict, est: str, params: dict, P: dict, llave: tuple) -> None:
+    """Tornado del VAN medio de la estrategia mostrada, que se calcula solo si se marca la casilla."""
+    ss = st.session_state
     st.markdown("#### Tornado del VAN medio: " + M.NOMBRE_ESTRATEGIA[est].lower())
     if st.checkbox("Calcular el tornado (unos segundos)", value=False, key="mce_tornado"):
         lt = (llave, est)
@@ -255,4 +268,38 @@ def mostrar():
                          ("vb", "VAN con el bajo (M$)", "mm", 1), ("va", "VAN con el alto (M$)", "mm", 1), ("amp", "Amplitud (M$)", "mm", 1)])
         st.caption("Cada variable va a su mínimo y a su máximo con las demás en el valor base; cada punto es un Montecarlo de hasta 400 "
                    "réplicas con la misma semilla. Rangos: precio, tasa e inversión como en Economía; margen ±30 %; variación de la demanda "
-                   "de 5 a 30 %; MTBF y MTTR de 0,5 a 1,5 veces; holgura de 0 a 25 % (Supuesto PAT 135).")
+                   "de 5 a 30 %; MTBF y MTTR de 0,5 a 1,5 veces; holgura de 0 a 25 % (Supuesto).")
+
+
+def mostrar():
+    """Dibuja la pestaña Riesgo económico: simula por réplicas la confiabilidad y la demanda para cada estrategia de capacidad y muestra el VAN medio, los percentiles y los gráficos."""
+    ss = st.session_state; pl = C.planta(); E = ss.economia
+    st.subheader("Riesgo económico: confiabilidad y demanda")
+    if not C.exigir_resuelta():
+        return
+    _ayuda()
+    from . import p_economia as PE
+    k_alt, r, E = PE.evaluada(pl, C.resumen_actual(), E)
+    if k_alt is not None:
+        st.caption(C.esc(f"Se evalúa la alternativa {k_alt} con su calor recuperado y la inversión de Economía, como en esa pestaña."))
+    demanda = (ss.get("desafio") or {}).get("demanda") or None
+    costeo = C.costeo_vigente()
+    if C.costeo_desactualizado():
+        st.caption("La planta cambió después del último costeo: se usa la inversión de Economía hasta que se abra Costeo de nuevo.")
+    cx = _contexto_montecarlo(pl, r, E, demanda, costeo)
+    if cx is None:
+        return
+    P, ctx = cx
+    params, llave, res = _simular_riesgo(pl, E, P, ctx, demanda, costeo)
+
+    est, vistas = _elegir_estrategia(res)
+    _histograma_van(res, vistas)
+
+    _tablas_resultados(res, costeo)
+
+    st.markdown("#### Demanda y capacidad por período: " + M.NOMBRE_ESTRATEGIA[est].lower())
+    _grafico_periodos(ctx, res, est)
+
+    _tabla_confiabilidad(ctx, res)
+
+    _tornado(ctx, est, params, P, llave)

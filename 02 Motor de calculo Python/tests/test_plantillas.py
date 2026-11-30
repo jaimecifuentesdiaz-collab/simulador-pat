@@ -1,4 +1,5 @@
-"""Plantillas mínimas por rubro y biblioteca de proyectos de ejemplo (PAT 133, mejora 14)."""
+# Título: Plantillas mínimas por rubro y biblioteca de proyectos de ejemplo
+"""Plantillas mínimas por rubro y biblioteca de proyectos de ejemplo."""
 import pytest
 from pat_sim.escenarios import plantillas as PLT
 from pat_sim.motor.resumen import resumen_planta

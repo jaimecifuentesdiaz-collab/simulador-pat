@@ -1,4 +1,5 @@
-"""Operación por turnos, laboratorio, control estadístico y evaluación (PAT 130): adaptación de runShift, sampleLab,
+# Título: Operación por turnos, laboratorio, control estadístico y evaluación
+"""Operación por turnos, laboratorio, control estadístico y evaluación: adaptación de runShift, sampleLab,
 deliverLab, drawSPC y grade del simulador del profesor."""
 import math
 import pytest
@@ -22,7 +23,7 @@ def _correr(n=6, nombre="escenario", **kw):
 
 def test_semilla_como_el_profesor():
     assert OP.semilla_texto("escenario") == OP.semilla_texto("escenario") and OP.semilla_texto("Ana") != OP.semilla_texto("Luis")
-    assert OP.semilla_texto("") == 2166136261                     # base de FNV-1a, la misma del randomSeed del profesor
+    assert OP.semilla_texto("") == 2166136261
     assert 0 <= OP.azar(1, 2.5) < 1 and OP.azar(1, 2.5) == OP.azar(1, 2.5)
 
 
@@ -39,7 +40,7 @@ def test_balance_de_materia_prima_y_producto():
     assert math.isclose(ln["mp_por_t"], ln["alimentacion"] / ln["plan"])
     stock0 = OP.S["stock_inicial"] * ln["alimentacion"] * 8
     reg = OP.correr_turno(op, pl, 0.9, 2000.0, "ninguno", resumen_planta(pl))
-    merma = stock0 * OP.S["merma_patio"]                             # tomate que esperó un turno
+    merma = stock0 * OP.S["merma_patio"]
     assert math.isclose(op.stock, stock0 - merma + reg["recibido"] - reg["materia_prima"], rel_tol=1e-9)
     assert reg["producido"] <= ln["real"] * 8 * 0.9 + 1e-9 and math.isclose(reg["materia_prima"], reg["producido"] * ln["mp_por_t"])
     assert math.isclose(reg["conforme"] + reg["no_conforme"], reg["producido"]) and reg["vendido"] <= reg["demanda"] + 1e-9
@@ -56,7 +57,7 @@ def test_desgaste_y_mantenimiento_preventivo():
     pl = agrozzi.crear(); op = _op(pl)
     OP.correr_turno(op, pl, 0.9, None, "ninguno")
     est = OP.linea(pl)["estados"]
-    assert all(0.996 - 1e-9 <= v <= 0.998 + 1e-9 for v in est.values())     # baja entre 0,002 y 0,004
+    assert all(0.996 - 1e-9 <= v <= 0.998 + 1e-9 for v in est.values())
     crit = OP.linea(pl)["critico"]; antes = est[crit]
     OP.correr_turno(op, pl, 0.9, None, "preventivo")
     assert op.mantenimientos == 1 and OP.linea(pl)["estados"][crit] > antes
@@ -81,18 +82,16 @@ def test_variables_de_la_pasta_siguen_a_la_planta():
     pl = agrozzi.crear(); v = {x.id: x for x in Q.variables(pl)}
     assert math.isclose(v["brix"].media, 30.0, abs_tol=1e-6) and v["t_est"].lo == 103.0
     assert v["howard"].hi == 50.0 and v["ph"].hi == 4.5
-    # PAT 135 (T8): la DIA exige más de 103 °C y el balance deja la consigna en 103 °C; sin banda de guarda la mitad de
-    # las muestras quedaría bajo el mínimo. Con la banda el lazo opera a 103 + 3 x 0,6 = 104,8 °C y la consigna se guarda.
     assert math.isclose(OP.prob_conforme(103.0, 0.6, 103.0, 110.0), 0.5, abs_tol=1e-9)
     assert math.isclose(v["t_est"].media, 104.8, abs_tol=1e-9) and v["t_est"].consigna == 103.0
     assert math.isclose(OP.conformidad(pl), OP.S["conf_max"], abs_tol=1e-3)
     acc = [a for a in Q.acciones(pl) if a["variable"] == "t_est"][0]
-    assert Q.aplicar_accion(pl, acc, 100.0); pl.resolver()          # bajo el mínimo de la DIA: casi todo no conforme
+    assert Q.aplicar_accion(pl, acc, 100.0); pl.resolver()
     assert OP.conformidad(pl) < 0.01
 
 
 def test_banda_de_guarda_no_deja_la_conformidad_en_50():
-    """PAT 135 (T8): con las consignas de diseño en el límite (esterilizador 103 °C, humedad 10 % ENplus A1 y 25 % del
+    """Con las consignas de diseño en el límite (esterilizador 103 °C, humedad 10 % ENplus A1 y 25 % del
     chip) la conformidad era 50 % y el OEE de los turnos 41,5 %."""
     for mod in (agrozzi, pellet, chip, lena):
         pl = mod.crear(); pl.resolver()
@@ -105,11 +104,11 @@ def test_banda_de_guarda_mueve_solo_lo_que_esta_en_el_borde():
     v = Q.Variable("x", "x", "", None, 10.0, 0.2, 10.0, "", "")
     assert math.isclose(Q.banda_guarda(v).media, 9.4) and v.consigna == 10.0
     v = Q.Variable("x", "x", "", 10.0, 20.0, 1.0, 15.0, "", "")
-    assert Q.banda_guarda(v).media == 15.0 and v.consigna is None          # centrada: no se toca
+    assert Q.banda_guarda(v).media == 15.0 and v.consigna is None
     v = Q.Variable("x", "x", "", 10.0, 20.0, 1.0, 9.0, "", "")
-    assert Q.banda_guarda(v).media == 9.0 and v.consigna is None           # fuera de especificación: no se toca
+    assert Q.banda_guarda(v).media == 9.0 and v.consigna is None
     v = Q.Variable("x", "x", "", 10.0, 12.0, 1.0, 10.2, "", "")
-    assert Q.banda_guarda(v).media == 10.2                                 # rango más estrecho que la banda
+    assert Q.banda_guarda(v).media == 10.2
 
 
 def test_oee_de_los_turnos_sobre_75():
@@ -125,7 +124,7 @@ def test_variables_de_biomasa():
     for mod, n in ((pellet, 6), (chip, 2), (lena, 2)):
         pl = mod.crear(); vs = Q.variables(pl)
         assert len(vs) == n and vs[0].id == "humedad" and vs[0].hi is not None
-    assert Q.variables(lena.crear())[0].hi == 25.0                    # NCh2907, leña seca bajo 25 % en base seca
+    assert Q.variables(lena.crear())[0].hi == 25.0
 
 
 def test_spc_rango_movil_y_capacidad():
@@ -180,12 +179,11 @@ def test_supuestos_con_justificacion():
     assert all(s.justificacion and s.unidad for s in OP.SUPUESTOS.values())
 
 
-# ----------------------------------------------------------------------------------------------- PAT 134: duración de fallas ajustada
 def test_falla_con_distribucion_ajustada():
     from pat_sim.motor import ajuste as AJ
     d = AJ.crear("weibull", forma=1.6, escala=4.0)
     _p, sin = _correr(12); _p, con = _correr(12, dist_falla_h=d); _p, otra = _correr(12, dist_falla_h=d)
-    assert any(x["falla"] for x in sin.turnos)                                       # la semilla trae al menos una falla
+    assert any(x["falla"] for x in sin.turnos)
     for a, b, c in zip(sin.turnos, con.turnos, otra.turnos):
         assert a["falla"] == b["falla"] and a["falla_h"] is None and b["falla_h"] == c["falla_h"]
         if b["falla"]:
@@ -196,7 +194,7 @@ def test_falla_con_distribucion_ajustada():
 
 def test_falla_larga_deja_el_turno_sin_capacidad():
     from pat_sim.motor import ajuste as AJ
-    d = AJ.crear("uniforme", minimo=9.0, maximo=10.0)                             # toda falla dura más que el turno
+    d = AJ.crear("uniforme", minimo=9.0, maximo=10.0)
     _p, op = _correr(12, dist_falla_h=d)
     f = [x for x in op.turnos if x["falla"]]
     assert f and all(x["capacidad"] == 0 and 9 <= x["falla_h"] <= 10 for x in f)

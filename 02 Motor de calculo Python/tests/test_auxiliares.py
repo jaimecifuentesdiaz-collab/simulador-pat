@@ -1,4 +1,5 @@
-"""PAT 136, T23 (punto 10c de los comentarios del profesor Torres): equipos auxiliares (bombas, válvulas, estanques pulmón, cañerías
+# Título: Equipos auxiliares (bombas, válvulas, estanques pulmón, cañerías
+"""Equipos auxiliares (bombas, válvulas, estanques pulmón, cañerías
 y servicios) en los cuatro rubros y con la planta vacía; llaman a hidraulica.py, linea_fluida.py y costeo.py."""
 import math
 import pytest
@@ -27,7 +28,7 @@ def test_los_cuatro_rubros_entregan_los_cinco_apartados(rubro):
     for k in ("bombas", "valvulas", "estanques", "canerias", "servicios", "resumen", "avisos"):
         assert k in r
     ids, _ = LF.linea_principal(pl)
-    assert len(r["estanques"]["filas"]) == len(ids) - 1 > 0                    # un pulmón entre cada par de equipos de la línea
+    assert len(r["estanques"]["filas"]) == len(ids) - 1 > 0
     assert [f["servicio"] for f in r["servicios"]["filas"]] == ["Vapor", "Calor (aire caliente)", "Agua de caldera", "Aire", "Electricidad"]
     assert r["total_usd"] > 0 and r["total_instalado_usd"] == pytest.approx(r["total_usd"] * costos.F_INSTALACION)
     assert r["total_usd"] == pytest.approx(sum(x["costo_usd"] for x in r["resumen"]))
@@ -73,8 +74,8 @@ def test_planta_vacia_y_sin_resolver_no_falla_y_avisa(rubro):
 
 
 def test_dimensionar_estanque_cilindro_vertical_con_llenado_y_relacion_hd():
-    d = AX.dimensionar_estanque(8.0, 1000.0)                     # 8 t de agua = 8 m³ útiles
-    assert d["v_util_m3"] == pytest.approx(8.0) and d["v_geo_m3"] == pytest.approx(10.0)         # llenado 80 %
+    d = AX.dimensionar_estanque(8.0, 1000.0)
+    assert d["v_util_m3"] == pytest.approx(8.0) and d["v_geo_m3"] == pytest.approx(10.0)
     assert d["D_m"] == pytest.approx((4 * 10.0 / (math.pi * 2.0)) ** (1 / 3)) and d["H_m"] == pytest.approx(2 * d["D_m"])
     assert d["huella_m2"] == pytest.approx(math.pi * d["D_m"] ** 2 / 4)
     assert math.pi * d["D_m"] ** 2 / 4 * d["H_m"] == pytest.approx(10.0)
@@ -98,12 +99,11 @@ def test_pulmon_por_residencia_por_falla_y_el_mayor():
     may = AX.estanques(pl, "mayor", minutos=30.0, cobertura=1.0)["filas"]
     assert len(res) == len(fal) == len(may) > 0
     for a, b, c in zip(res, fal, may):
-        assert a["masa_t"] == pytest.approx(a["carga_t_h"] * 0.5)                              # 30 min de la carga del siguiente
-        assert b["masa_t"] == pytest.approx(b["carga_t_h"] * b["mttr_h"])                      # MTTR del anterior por esa carga
+        assert a["masa_t"] == pytest.approx(a["carga_t_h"] * 0.5)
+        assert b["masa_t"] == pytest.approx(b["carga_t_h"] * b["mttr_h"])
         assert c["masa_t"] == pytest.approx(max(a["masa_t"], b["masa_t"]))
         assert a["id"] == f"{a['antes']}-{a['despues']}"
         assert a["v_geo_m3"] == pytest.approx(a["masa_t"] * 1000 / a["rho"] / 0.8)
-    # la capacidad en t es la misma magnitud de los tanques de la pestaña Línea (30 min de la carga del equipo siguiente)
     ids, _ = LF.linea_principal(pl)
     assert res[0]["masa_t"] == pytest.approx(LF.SUPUESTOS["tanque_min"].valor / 60 * pl.equipos[ids[1]].resultado.detalle["carga_t_h"])
     with pytest.raises(ValueError):
@@ -147,7 +147,7 @@ def test_canerias_usan_el_largo_del_layout_si_hay(tomate):
     assert f0["largo_m"] == pytest.approx(77.0) and f0["fuente_largo"] == "Layout"
     assert all(x["largo_m"] == HID.L_LINEA and "Supuesto" in x["fuente_largo"] for x in sin["lineas"])
     assert con["total_m"] == pytest.approx(sin["total_m"] - HID.L_LINEA + 77.0)
-    assert sum(x["largo_m"] for x in con["por_dn"]) == pytest.approx(con["total_m"])        # el costeo cuenta los mismos metros
+    assert sum(x["largo_m"] for x in con["por_dn"]) == pytest.approx(con["total_m"])
     assert all(x["DN"] == CO.diametro_nominal(next(l for l in lineas if str(l["linea"]) == x["linea"])["D_mm"]) for x in con["lineas"])
 
 

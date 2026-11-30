@@ -1,4 +1,5 @@
-"""Pruebas del plano de disposición detallado (PAT 140): símbolos a escala, nave derivada de los equipos, cañerías ortogonales que no
+# Título: Pruebas del plano de disposición detallado
+"""Pruebas del plano de disposición detallado: símbolos a escala, nave derivada de los equipos, cañerías ortogonales que no
 atraviesan equipos, DN, bandeja eléctrica, vistas de plano y a color, capas del DXF y planta vacía."""
 import copy, math, os, re, sys
 import xml.dom.minidom as md
@@ -57,7 +58,6 @@ def test_forma_y_efectos_de_los_equipos(pl, lay):
     assert d["W1"]["forma"] == "intercambiador" and d["D1"]["forma"] == "caldera" and d["A1"]["forma"] == "llenadora"
     assert d["B2"]["forma"] == "estanque" and d["Z1"]["forma"] == "molienda"
     assert LY.estado_layout(chip.crear().resolver())["dims"]["A1"]["forma"] == "acopio"
-    # el evaporador de tres efectos dibuja tres cuerpos (y tres separadores) más el condensador
     cuerpos = [q for q in PD.simbolo("evaporador", 10, 6, 3) if q["k"] == "circ" and q["e"] == "gruesa"]
     assert len(cuerpos) == 3
 
@@ -66,7 +66,7 @@ def test_zona_de_mantencion_e_intercambiador():
     z = PD.zona_mantencion("general", 4, 2, 0.75)
     assert _caja(z) == pytest.approx((-2.75, -1.75, 2.75, 1.75))
     zi = PD.zona_mantencion("intercambiador", 6, 1.5, 0.75)
-    assert len(zi) == 2 and _caja(zi)[0] == pytest.approx(-3 - 0.75 - 0.84 * 6)      # retiro del haz por el cabezal
+    assert len(zi) == 2 and _caja(zi)[0] == pytest.approx(-3 - 0.75 - 0.84 * 6)
 
 
 def test_nave_envuelve_equipos_y_ejes_cada_6_m(mod, lay):
@@ -76,7 +76,6 @@ def test_nave_envuelve_equipos_y_ejes_cada_6_m(mod, lay):
     dif = [b - a for a, b in zip(mod["ejes_x"], mod["ejes_x"][1:])]
     assert all(v == pytest.approx(PD.VANO_M) for v in dif)
     assert mod["ejes_y"][-1] - mod["ejes_y"][0] <= PD.LUZ_MAX_M + 1e-9
-    # pasillo de grúa horquilla y peatonal al sur: la nave deja al menos 3,5 + 1,5 m bajo la zona de equipos
     ymin = min(e["huella"][1] for e in mod["equipos"]) - mod["mant"]
     assert ymin - (nv[1] + PD.MURO_M) >= PD.PASILLO_GRUA_M + LY.PASILLO_M - 1e-6
 
@@ -106,7 +105,7 @@ def test_canerias_ortogonales_sin_atravesar_equipos(modulo):
     hs = {e["id"]: e["huella"] for e in m["equipos"]}
     for li in m["lineas"]:
         for a, b in zip(li["pts"], li["pts"][1:]):
-            assert abs(a[0] - b[0]) < 1e-6 or abs(a[1] - b[1]) < 1e-6, li["id"]          # solo tramos ortogonales
+            assert abs(a[0] - b[0]) < 1e-6 or abs(a[1] - b[1]) < 1e-6, li["id"]
             for k, h in hs.items():
                 if k not in (li["origen"], li["destino"]):
                     assert not _cruza_segmento(a, b, h), (li["id"], k)
@@ -149,14 +148,13 @@ def test_svg_de_descarga(mod, modo):
     assert "Ana Pérez" in s and "Plano de disposición en planta" in s and "Jaime" not in s
     assert "Producto (PR)" in s and "Electricidad (bandeja) (EL)" in s
     css = PD.css(modo)
-    assert (".tubo.s-vapor{stroke:#c0392b}" in css) == (modo == "color")   # el trazo del vapor va en rojo solo en la vista a color
-    # PAT 140 i: el código de línea y la muestra de la leyenda van con el color del servicio en las dos vistas
+    assert (".tubo.s-vapor{stroke:#c0392b}" in css) == (modo == "color")
     assert ".t.k-CANERIAS.s-vapor{fill:#c0392b}" in css and ".t.k-CANERIAS.s-producto{fill:#1b7a5a}" in css
     assert 'stroke="#1b7a5a" stroke-width="4"' in s and 'stroke="#c9a10a" stroke-width="4"' in s
 
 
 def test_codigos_de_linea_con_su_servicio(mod):
-    """PAT 140 i: cada código de línea lleva su servicio (clase s-<servicio>) para pintarse con el color de la leyenda."""
+    """Cada código de línea lleva su servicio (clase s-<servicio>) para pintarse con el color de la leyenda."""
     cod = [q for q in mod["mundo"] if q["k"] == "text" and q["capa"] == "CANERIAS" and q.get("srv")]
     assert cod and all(q["srv"] in PD.SERVICIOS for q in cod)
     assert all(q["s"].endswith(PD.SERVICIOS[q["srv"]][2]) or q["s"].endswith(("CT", "DU")) for q in cod)
@@ -197,12 +195,12 @@ def test_lamina_con_plano_detallado_y_capas(pl, lay, mod):
     sin = LAM.generar_lamina(lay, {}, "A3", plano=mod, capas={"EQUIPOS", "MARCO"})
     assert not any(p["capa"] in ("EDIFICIO", "SITIO", "PASILLOS") for p in sin["prims"])
     for c in ("CANERIAS", "MANTENCION"):
-        assert sum(p["capa"] == c for p in sin["prims"]) == 1                 # solo la muestra de la leyenda
+        assert sum(p["capa"] == c for p in sin["prims"]) == 1
 
 
 @pytest.mark.skipif(ezdxf is None, reason="ezdxf no está instalado en este entorno (pip install ezdxf)")
 def test_dxf_con_capas_del_edificio(pl, lay, mod, tmp_path):
-    if ezdxf is None:   # el banco no respeta skipif
+    if ezdxf is None:
         return
     b, _ = LAM.a_dxf(LAM.generar_lamina(lay, {}, "A3", plano=mod))
     p = tmp_path / "p.dxf"; p.write_bytes(b)

@@ -1,4 +1,5 @@
-"""PAT 139 (14-11-2026): al cambiar la distribución de la llegada en Desafío y en Demanda, la serie del gráfico y las métricas cambian.
+# Título: Al cambiar la distribución de la llegada en Desafío y en Demanda, la serie del gráfico y las métricas cambian
+"""Al cambiar la distribución de la llegada en Desafío y en Demanda, la serie del gráfico y las métricas cambian.
 Error que se corrigió: el servidor mandaba la serie nueva, pero el navegador de Streamlit 1.65 dejaba dibujadas las barras anteriores
 cuando el gráfico vega-lite tenía la misma especificación y la misma forma de datos. La corrección es que la especificación lleve una
 huella de la serie (usermeta), así que aquí se comprueba la serie que recibe el gráfico y también que su especificación cambie."""
@@ -50,7 +51,6 @@ def test_desafio_el_grafico_y_las_metricas_cambian_con_cada_distribucion(abrir):
         assert not at.exception, [e.value for e in at.exception]
         serie, spec = _barras(at)
         m = {x.label: x.value for x in at.metric}
-        # el gráfico muestra la misma serie de la que salen las métricas
         assert max(serie) == pytest.approx(_numero(m["Pico de la llegada"]), abs=0.06)
         vistos[d] = (serie, spec, m["Pico de la llegada"], m["Percentil 95"])
     assert len({v[0] for v in vistos.values()}) == 10, "dos distribuciones dibujan la misma serie"
@@ -62,8 +62,6 @@ def test_desafio_el_grafico_y_las_metricas_cambian_con_cada_distribucion(abrir):
 def test_desafio_las_tres_listas_son_desplegables_con_las_mismas_claves(abrir):
     at = abrir("Desafío")
     assert {x.key for x in at.selectbox} >= {"des_modelo", "des_distribucion", "des_tamano"}
-    # PAT 144 a: el rubro del desafío (tomate o agar agar) es un botón de opción con la clave des_rubro, que no es una de las tres
-    # listas; las tres listas siguen siendo desplegables y ninguna otra clave del Desafío es un botón de opción
     assert not [x for x in at.radio if x.key and x.key.startswith("des_") and x.key != "des_rubro"]
 
 

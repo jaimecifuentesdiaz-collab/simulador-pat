@@ -1,10 +1,11 @@
+# Título: La inversión de pat_sim.motor.costos reproduce la del Capítulo 4 (A3, 5.355 M$ con U medio)
 """La inversión de pat_sim.motor.costos reproduce la del Capítulo 4 (A3, 5.355 M$ con U medio)."""
 import pytest
 from pat_sim.motor import costos
 
 
 def test_inversion_A3_capitulo4():
-    areas = [296.12, 419.61, 595.88]   # E-101, E-102, E-103 con U medio (Tabla 45 del informe)
+    areas = [296.12, 419.61, 595.88]
     assert costos.inversion_hx_mmclp(areas) == pytest.approx(5355.1, rel=2e-3)
 
 

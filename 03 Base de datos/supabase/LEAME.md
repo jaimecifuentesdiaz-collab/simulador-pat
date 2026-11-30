@@ -1,4 +1,4 @@
-# Base de datos del simulador PAT en Supabase (PAT 144 b, tarea T8, 20-11-2026)
+# Base de datos del simulador PAT en Supabase 
 
 Proyecto: `https://<su-proyecto>.supabase.co`, región South America (São Paulo), *Data API* activa. Los archivos `.sql` de esta carpeta crean las cuentas con rol, los proyectos guardados en la nube, su historial de versiones, el registro de actividad y las asignaciones del docente, con reglas RLS en todas las tablas. La aplicación los usa con `pat_sim/datos/nube.py` y `ui/nube_ui.py`.
 
@@ -14,6 +14,7 @@ En el panel de Supabase: *SQL Editor*, *New query*. Se pega el archivo completo,
 | 4 | `04_rls_y_permisos.sql` | Quita todo a `anon`, da lo mínimo a `authenticated` y crea las reglas RLS | *Success. No rows returned* |
 | 5 | `98_pruebas.sql` | Pruebas con cuentas de prueba dentro de una transacción que se deshace al final | Una fila: «98_pruebas: todas las pruebas pasaron» |
 | 6 | `99_verificacion.sql` | Revisa RLS, permisos, funciones y disparadores; no cambia nada | Todas las filas con `ok = true` y la última «Controles que fallaron: 0» |
+| 7 | `96_pruebas_catalogos.sql` | Se corre después de `06_catalogos_rls.sql`: pruebas de permisos y de versión de los catálogos `cat_*` y `catalogo_version` con cuentas de prueba, dentro de una transacción que se deshace al final | Una fila: «96_pruebas_catalogos: todas las pruebas pasaron» |
 
 Los archivos 01 a 04 se pueden volver a ejecutar (por ejemplo, después de una corrección): usan `if not exists`, `create or replace` y `drop ... if exists`, y no borran datos. Si `98_pruebas.sql` se detiene con «FALLA: …», no se crea nada (la transacción se deshace) y el texto dice qué regla falló.
 

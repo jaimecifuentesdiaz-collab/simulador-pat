@@ -1,9 +1,9 @@
-// PAT 135 (T15): interacción de la vista isométrica (componente de Streamlit, apiVersion 1, por postMessage). Sin internet.
+// interacción de la vista isométrica (componente de Streamlit, apiVersion 1, por postMessage). Sin internet.
 "use strict";
 (function () {
   const $ = id => document.getElementById(id);
   let D = null, rot = 0, vb0 = null, vb = null, drag = null, fijo = null, altoPrevio = 0, firma = "";
-  // PAT 140 i: orientación sincronizada con la lista «Orientación de la vista» de Streamlit. Cada giro hecho aquí se devuelve con una
+  // orientación sincronizada con la lista «Orientación de la vista» de Streamlit. Cada giro hecho aquí se devuelve con una
   // marca única; mientras Python no confirme esa marca (datos.marca) se ignora la orientación que llega, para no deshacer un giro en viaje.
   let pendiente = null;
 

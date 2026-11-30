@@ -1,3 +1,4 @@
+# Título: Resumen genérico de recuperación de calor y gas para cualquier planta del simulador
 """Resumen genérico de recuperación de calor y gas para cualquier planta del simulador.
 
 Es la versión sin nombres fijos de escenarios.agrozzi.resumen: toma la temperatura mínima de aproximación y la
@@ -6,25 +7,19 @@ exista en la planta. Para la planta basada en Agrozzi entrega las mismas cifras 
 """
 from __future__ import annotations
 from . import recuperacion as rec, economia as eco
+from .planta import horas_temporada as _horas
 
-# Fuentes de la bomba de calor del Capítulo 1 (el condensado del último efecto y el vapor del flash, en ese orden)
 FUENTES_BOMBA_AGROZZI = ("F3", "F2", "F1c")
-T_FUENTE_BOMBA_MAX = 60.0   # °C; para otras plantas: corrientes que ceden calor a esta temperatura o menos, las latentes primero
-
-
-def _horas(pl) -> float | None:
-    for e in pl.equipos.values():
-        if hasattr(e, "horas"):
-            return float(e.horas())
-    h = pl.globales.get("horas_temporada")
-    return float(h) if h else None
+T_FUENTE_BOMBA_MAX = 60.0
 
 
 def _caldera(pl):
+    """Primer equipo de la planta cuyo tipo es una caldera; None si no hay."""
     return next((e for e in pl.equipos.values() if e.tipo.startswith("caldera")), None)
 
 
 def resumen_planta(pl, cop: float = 2.0, sumidero: str | None = None, fuentes_bomba: list[str] | None = None) -> dict:
+    """Resumen de recuperación de calor de la planta: servicios totales, sumidero elegido (el de mayor calor), mapa de corrientes, cascada en serie, objetivo pinch, alternativa solo con condensados y bomba de calor con COP cop, más el gas o la biomasa desplazados según el combustible de la caldera; con sin_sumidero verdadero si no hay sumidero."""
     g = pl.globales; dT = float(g.get("dT_min", 5.0)); Tfin = float(g.get("T_final_residual", 30.0))
     h = _horas(pl); cal = _caldera(pl)
     out = dict(horas=h, dT_min=dT, T_final=Tfin, cop=cop, avisos=list(pl.avisos),
@@ -56,7 +51,6 @@ def resumen_planta(pl, cop: float = 2.0, sumidero: str | None = None, fuentes_bo
         alt2=alt2, cobertura_alt2=alt2 / snk.Q if snk.Q else 0.0, bomba_calor=hp, fuentes_bomba=fuentes_bomba,
     )
     if cal is not None and cal.resultado is not None and getattr(cal, "combustible", "gas") == "biomasa":
-        # generador de calor a biomasa (pellet, chip, leña): biomasa combustible que desplaza cada alternativa
         out["combustible"] = "biomasa"
         out["calor_generador_kW"] = cal.resultado.detalle.get("Q_calor_kW")
         out["combustible_kgh"] = cal.resultado.detalle.get("combustible_kgh")
@@ -73,8 +67,6 @@ def resumen_planta(pl, cop: float = 2.0, sumidero: str | None = None, fuentes_bo
         if h:
             out["gas_base"] = eco.gas(snk.Q, h, cal); out["gas_cascada"] = eco.gas(casc, h, cal)
             out["gas_pinch"] = eco.gas(tg, h, cal); out["gas_alt2"] = eco.gas(alt2, h, cal)
-            # gas_cascada, gas_pinch y gas_alt2 son el gas que cada alternativa DESPLAZA (el gas de ese calor, como en
-            # COMBUSTIBLE!C22:G23 del Excel); la brecha remanente es lo que la caldera sigue quemando con la cascada.
             out["gas_desplazado_cascada"] = out["gas_cascada"]
             out["gas_remanente_cascada"] = {k: out["gas_base"][k] - out["gas_cascada"][k] for k in out["gas_base"]}
     return out

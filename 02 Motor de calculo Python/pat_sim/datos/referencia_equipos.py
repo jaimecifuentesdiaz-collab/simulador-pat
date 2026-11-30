@@ -1,11 +1,11 @@
-"""Base de respaldo de equipos reales por tipo y su ajuste de Williams (PAT 139, equipo E2, 14-11-2026; puntos 2 y 3 de los
-comentarios del profesor Torres).
+# Título: Base de respaldo de equipos reales por tipo y su ajuste de Williams
+"""Base de respaldo de equipos reales por tipo y su ajuste de Williams.
 
 Qué hace
 - Tabla equipos_referencia en la misma SQLite de BaseDatos (sin editar bd.py, con el patrón de precios_web.py y genericos.py): cada fila es
   un equipo real con fabricante, modelo, capacidad, precio, fecha, URL, potencia, medidas, peso, material y lo que la página dice de
   confiabilidad. Se siembra sola e idempotente (INSERT OR IGNORE: no pisa lo que el docente edite) desde referencia_equipos_datos.py. El
-  mismo contenido queda en «03 Base de datos/equipos_referencia_PAT139.csv» (exportar_csv).
+  mismo contenido queda en «03 Base de datos/equipos_referencia.csv» (exportar_csv).
 - Por tipo hay tres puntos («minimo», «medio», «maximo»); además hay filas «adicional». Lo que la página no dice queda «sin dato» (NULL).
 - ajustar_williams: regresión log-log C = C1·(S/S1)^n con los puntos de precio puntual y creíble (usar_en_ajuste = 1). Con menos de dos
   puntos usa el exponente de motor/costeo.py (EXPONENTES, o 0,6 Supuesto) y lo dice.
@@ -28,19 +28,19 @@ import csv, hashlib, json, math, time, urllib.error, urllib.request
 from datetime import datetime
 from pathlib import Path
 
-from . import precios_web as PW
+from . import catalogos as _CAT, catalogos_adaptadores_etapa2 as _AD, precios_web as PW
 from . import referencia_equipos_datos as DAT
 from ..motor import costeo as CO, fichas as FI
 
 TABLA = "equipos_referencia"
 PUNTOS = ("minimo", "medio", "maximo", "adicional")
-CALZA = 0.20                     # Supuesto: una referencia calza si su capacidad está a ±20 % de la pedida
-N_MIN, N_MAX = 0.05, 1.5         # un n fuera de esta banda no es físico: se descarta el ajuste y se usa el de costeo.py
+CALZA = 0.20
+N_MIN, N_MAX = 0.05, 1.5
 URL_USO_TAVILY = "https://api.tavily.com/usage"
-TTL_ESTADO_S = 600.0             # caché de 10 minutos del estado de Tavily
-TTL_BUSQUEDA_S = 600.0           # caché de 10 minutos de las búsquedas de fichas (cada búsqueda gasta un crédito)
+TTL_ESTADO_S = 600.0
+TTL_BUSQUEDA_S = 600.0
 TIMEOUT_USO_S = 10.0
-RUTA_CSV = Path(__file__).resolve().parents[3] / "03 Base de datos" / "equipos_referencia_PAT139.csv"
+RUTA_CSV = Path(__file__).resolve().parents[3] / "03 Base de datos" / "equipos_referencia.csv"
 
 UNIDAD_TIPO = DAT.UNIDAD_TIPO
 NOMBRE_TIPO = DAT.NOMBRE_TIPO
@@ -92,7 +92,6 @@ CREATE INDEX IF NOT EXISTS ix_equipos_ref_tipo ON {TABLA}(tipo, punto);
 """
 
 
-# ---------------------------------------------------------------- formato chileno
 def _cl(v, d: int = 2, g: bool = False) -> str:
     """Número con coma decimal (y punto de miles si g): _cl(0.6) = «0,60»; _cl(12345.6, 0, True) = «12.346»."""
     t = f"{float(v):,.{d}f}" if g else f"{float(v):.{d}f}"
@@ -101,7 +100,7 @@ def _cl(v, d: int = 2, g: bool = False) -> str:
 
 def _cg(v, d: int = 4) -> str:
     """Número con cifras significativas y coma decimal: _cg(62.64) = «62,64»; sin notación científica y con punto de miles
-    (PAT 139: _cg(15956) = «15.956»)."""
+    (: _cg(15956) = «15.956»)."""
     v = float(v)
     if v == 0:
         return "0"
@@ -113,8 +112,9 @@ def _cg(v, d: int = 4) -> str:
     return t.replace(",", "§").replace(".", ",").replace("§", ".")
 
 
-# ---------------------------------------------------------------- conversión de unidades
 def _norm(u: str | None) -> str:
+    """Normaliza el texto de una unidad de capacidad a su forma canónica; si no la reconoce, devuelve el texto sin
+    cambio."""
     t = (u or "").strip()
     bajo = t.lower().replace("³", "3").replace("²", "2")
     return {"l/h": "L/h", "kw": "kW", "hp": "hp", "t/h": "t/h", "tph": "t/h", "kg/h": "kg/h", "m3/h": "m3/h", "m2": "m2", "sq ft": "sq ft",
@@ -122,12 +122,12 @@ def _norm(u: str | None) -> str:
 
 
 def kw_por_t_h(tipo: str) -> float | None:
-    """kW térmicos por cada t/h de producto (Supuesto, con las cifras de la base de escenarios/agrozzi.py):
+    """KW térmicos por cada t/h de producto (Supuesto, con las cifras de la base de escenarios/agrozzi.py):
     hot break = cp·ΔT con cp = 3,98 kJ/(kg·K) del tomate y ΔT = 90 − 25 °C; esterilizador = cp·ΔT con el cp de la pasta de 30 °Brix
     ((1 − xP)·4,18 + xP·1,5) y ΔT = 103 − 55,57 °C (salida del esterilizador menos salida del último efecto). Caldera: t/h de vapor
     por el calor de vaporización costeo.DH_VAPOR (2.360 kJ/kg). None si el tipo no se mide en kW."""
     from ..escenarios import agrozzi as AG
-    B = AG.BASE
+    B = AG.base()
     if tipo == "hot_break":
         return 1000.0 / 3600.0 * B["cpt"] * (B["Thb"] - B["Tin"])
     if tipo == "esterilizador":
@@ -147,12 +147,10 @@ def convertir(tipo: str, valor: float, de: str, a: str) -> float | None:
     v = float(valor)
     if de == a:
         return v
-    # unidades simples
     simple = {("hp", "kW"): 0.7457, ("kW", "hp"): 1 / 0.7457, ("sq ft", "m2"): 0.09290304, ("m2", "sq ft"): 1 / 0.09290304,
               ("L", "m3"): 1e-3, ("m3", "L"): 1e3}
     if (de, a) in simple:
         return v * simple[(de, a)]
-    # flujos a t/h (densidad 1 para L/h y m3/h: Supuesto)
     a_th = {"t/h": 1.0, "kg/h": 1e-3, "L/h": 1e-3, "m3/h": 1.0, "t/h vapor": 1.0, "kg/h vapor": 1e-3}
     if de in a_th and a in a_th and (de.endswith("vapor")) == (a.endswith("vapor")):
         return v * a_th[de] / a_th[a]
@@ -166,6 +164,8 @@ def convertir(tipo: str, valor: float, de: str, a: str) -> float | None:
 
 
 def _nota_conversion(tipo: str, v0, de: str, a: str) -> str:
+    """Texto que explica la conversión de una capacidad entre unidades para el tipo de equipo; vacío si las unidades
+    son iguales."""
     de, a = _norm(de), _norm(a)
     if de == a:
         return ""
@@ -180,8 +180,9 @@ def _nota_conversion(tipo: str, v0, de: str, a: str) -> str:
     return f"{_cg(v0)} {de} pasan a {a}"
 
 
-# ---------------------------------------------------------------- base de datos
 def _bd(bd):
+    """Base de datos a partir de una ruta, una instancia o None (base por defecto). Devuelve la instancia de
+    BaseDatos."""
     from .bd import BaseDatos
     if bd is None or isinstance(bd, (str, Path)):
         return BaseDatos(bd) if bd else BaseDatos()
@@ -201,11 +202,17 @@ def _filas_semilla() -> list[dict]:
     return out
 
 
+def filas_semilla() -> list[dict]:
+    """Filas con que se siembra la tabla equipos_referencia, desde cat_equipo_referencia; sin catálogo, las del código
+    (_filas_semilla)."""
+    return _CAT.catalogo("cat_equipo_referencia", _AD.semilla_referencia, _filas_semilla)
+
+
 def sembrar(bd=None) -> int:
     """Crea la tabla y siembra las referencias que falten (INSERT OR IGNORE: es idempotente y no pisa lo que se edite).
     Devuelve cuántas filas nuevas agregó."""
     base = _bd(bd)
-    filas = _filas_semilla()
+    filas = filas_semilla()
     n = 0
     with PW._conexion(base) as con:
         con.executescript(ESQUEMA)
@@ -257,13 +264,14 @@ def exportar_csv(ruta: str | Path | None = None, bd=None) -> Path:
     return ruta
 
 
-# ---------------------------------------------------------------- exponente y ajuste de Williams
 def _n_costeo(tipo: str) -> tuple[float, str, str]:
     """Exponente de motor/costeo.py del tipo: (n, fuente, categoría). Sin dato, 0,6 Supuesto."""
-    return CO.exponente(DAT.CLAVE_COSTEO.get(tipo, tipo))
+    return CO.exponente(DAT.clave_costeo().get(tipo, tipo))
 
 
 def _puntos_ajuste(tipo: str, bd=None) -> list[dict]:
+    """Referencias del tipo de equipo que se usan en el ajuste y tienen precio y capacidad positiva. Devuelve la lista
+    de referencias."""
     return [r for r in referencias(tipo, bd) if r["usar_en_ajuste"] and r["precio_usd"] and r["capacidad"] and r["capacidad"] > 0]
 
 
@@ -301,7 +309,7 @@ def ajustar_williams(tipo: str, bd=None, puntos: list | None = None) -> dict:
     rg = _regresion(pts)
     if rg is not None and N_MIN <= rg["n"] <= N_MAX:
         return dict(n=rg["n"], C1=rg["C1"], S1=rg["S1"], r2=rg["r2"], puntos=det, metodo="regresión",
-                    fuente_n=f"Regresión log-log con {len(pts)} equipos reales con precio ({UNIDAD_TIPO.get(tipo, '')})", aviso="")
+                    fuente_n=f"Regresión log-log con {len(pts)} equipos reales con precio ({DAT.unidad_tipo().get(tipo, '')})", aviso="")
     if rg is not None:
         aviso = (f"El ajuste con {len(pts)} puntos dio n = {_cl(rg['n'])}, fuera de la banda física ({_cl(N_MIN)} a {_cl(N_MAX)}): se usa el "
                  f"exponente de costeo.py (n = {_cl(n_c)}, {cat_c}).")
@@ -317,7 +325,7 @@ def ajustar_williams(tipo: str, bd=None, puntos: list | None = None) -> dict:
 
 def precio_williams(tipo: str, capacidad: float, bd=None, cepci_hoy: float = CO.CEPCI_HOY, puntos: list | None = None) -> dict:
     """Precio en US$ de un equipo del tipo y la capacidad pedida (en la unidad de trabajo del tipo, UNIDAD_TIPO):
-    {precio_usd, n, fuente, metodo, extrapola, rango, avisos, ...}.
+    {precio_usd, n, fuente, metodo, extrapola, rango, avisos,...}.
     Con dos o más puntos reales: C1·(S/S1)^n de la regresión (interpola dentro del rango y avisa si extrapola). Con un punto: Williams
     desde ese punto con el n de costeo.py. Sin puntos: correlación de bibliografía de costeo.py (Supuesto). La actualización con el CEPCI
     se hace cuando existe el índice del año del precio (CEPCI_ANUAL llega a 2023): los precios de 2026 de las referencias no tienen
@@ -332,7 +340,7 @@ def precio_williams(tipo: str, capacidad: float, bd=None, cepci_hoy: float = CO.
     if extrapola:
         lo, hi = rango
         razon = capacidad / hi if capacidad > hi else capacidad / lo
-        avisos.append(f"Extrapola: {_cg(capacidad)} {UNIDAD_TIPO.get(tipo, '')} está fuera del rango de los equipos reales "
+        avisos.append(f"Extrapola: {_cg(capacidad)} {DAT.unidad_tipo().get(tipo, '')} está fuera del rango de los equipos reales "
                       f"({_cg(lo)} a {_cg(hi)}), a {_cg(razon, 3)} veces el borde más cercano; el precio es menos confiable.")
     if aj["C1"] is not None and aj["S1"]:
         C = CO.williams(aj["C1"], aj["S1"], capacidad, aj["n"])
@@ -342,11 +350,10 @@ def precio_williams(tipo: str, capacidad: float, bd=None, cepci_hoy: float = CO.
         if not cepci_ref:
             avisos.append(f"Precios de {anio}: sin CEPCI público de ese año; se usan sin actualizar (factor 1).")
         fuente = (f"Williams con n = {_cl(aj['n'], 3)} ({aj['fuente_n']}); precio de referencia US$ {_cl(aj['C1'], 0, True)} a "
-                  f"{_cg(aj['S1'])} {UNIDAD_TIPO.get(tipo, '')}")
+                  f"{_cg(aj['S1'])} {DAT.unidad_tipo().get(tipo, '')}")
         return dict(precio_usd=float(C_hoy), n=aj["n"], fuente=fuente, metodo=aj["metodo"], extrapola=extrapola, rango=rango, avisos=avisos,
                     factor_cepci=f, r2=aj["r2"], puntos=len(aj["puntos"]), url="", fecha=ANIO_PRECIO_REFERENCIAS)
-    # sin ningún punto con precio: correlación de bibliografía de costeo.py
-    clave = DAT.CLAVE_COSTEO.get(tipo, tipo)
+    clave = DAT.clave_costeo().get(tipo, tipo)
     b = _bibliografia(tipo, clave, capacidad, aj["n"])
     if b is None:
         avisos.append(f"Sin precio para «{tipo}»: no hay equipo real con precio ni correlación de bibliografía.")
@@ -360,16 +367,16 @@ ANIO_PRECIO_REFERENCIAS = DAT.ANIO
 
 def _bibliografia(tipo: str, clave: str, capacidad: float, n: float) -> dict | None:
     """Precio de bibliografía de costeo.py (REFERENCIAS) escalado al tamaño pedido con Williams y actualizado con el CEPCI."""
-    ref = CO.REFERENCIAS.get(clave)
+    ref = CO.referencias().get(clave)
     ud_ref = ref["unidad"] if ref else None
-    if ref is not None and ud_ref == UNIDAD_TIPO.get(tipo):
+    if ref is not None and ud_ref == DAT.unidad_tipo().get(tipo):
         b = CO.precio_bibliografia(clave, capacidad)
         S1, C1 = b["tamano"], b["precio_usd"]
         C2 = CO.williams(C1, S1, capacidad, n) if not b.get("exacto") else C1
         C_hoy, f = CO.actualizar(C2, b.get("cepci_ref"), CO.CEPCI_HOY)
         return dict(precio_usd=float(C_hoy), fuente=f"Bibliografía de costeo.py ({b['fuente']}), {b['categoria']}; n = {_cl(n)}",
                     metodo="bibliografía", factor_cepci=f, url=b.get("url", ""), fecha=b.get("fecha", ""))
-    if tipo == "estanque_pulmon":              # Supuesto de motor/auxiliares.py: US$ 20.000 por un estanque de 10 m3 (año 2023)
+    if tipo == "estanque_pulmon":
         C2 = CO.williams(20000.0, 10.0, capacidad, n)
         C_hoy, f = CO.actualizar(C2, CO.cepci_de(2023), CO.CEPCI_HOY)
         return dict(precio_usd=float(C_hoy), fuente=f"Supuesto de motor/auxiliares.py: US$ 20.000 por 10 m3 (2023), Williams n = {_cl(n)}",
@@ -377,12 +384,12 @@ def _bibliografia(tipo: str, clave: str, capacidad: float, n: float) -> dict | N
     return None
 
 
-# ---------------------------------------------------------------- estado de Tavily
 _ESTADO: dict = {}
 _BUSQUEDAS: dict = {}
 
 
 def _huella(clave: str) -> str:
+    """Huella de la clave: los primeros 16 caracteres de su SHA-256 en hexadecimal."""
     return hashlib.sha256(clave.encode("utf-8")).hexdigest()[:16]
 
 
@@ -409,6 +416,8 @@ def estado_tavily(secretos=None, forzar: bool = False, _abrir=None, _ahora=time.
 
 
 def _consultar_uso(clave: str, _abrir=None) -> dict:
+    """Consulta el uso de créditos de Tavily con la clave dada; sin conexión, con error o con créditos agotados
+    informa el motivo. Devuelve un diccionario con en_linea, motivo, créditos usados, límite y plan."""
     base = dict(en_linea=False, motivo="", creditos_usados=None, limite=None, plan=None)
     req = urllib.request.Request(URL_USO_TAVILY, method="GET", headers={"Authorization": f"Bearer {clave}", "Accept": "application/json"})
     abrir = _abrir or urllib.request.urlopen
@@ -427,7 +436,7 @@ def _consultar_uso(clave: str, _abrir=None) -> dict:
     except (urllib.error.URLError, TimeoutError, OSError) as e:
         base["motivo"] = f"Sin conexión con Tavily ({type(e).__name__}): se usa el respaldo."
         return base
-    except Exception as e:               # respuesta que no es JSON u otro fallo: no se levanta hacia la interfaz
+    except Exception as e:
         base["motivo"] = f"Respuesta ilegible de Tavily ({type(e).__name__})."
         return base
     key = j.get("key") or {}; cuenta = j.get("account") or {}
@@ -441,12 +450,14 @@ def _consultar_uso(clave: str, _abrir=None) -> dict:
     return base
 
 
-# ---------------------------------------------------------------- candidatos
 def _num(v):
+    """Convierte v a float; devuelve None si v es None."""
     return None if v is None else float(v)
 
 
 def _candidato_de_referencia(r: dict, unidad: str, tipo: str, bd) -> dict | None:
+    """Candidato desde una referencia guardada: convierte su capacidad a la unidad pedida y toma el precio puntual o,
+    si no hay, el estimado con Williams. Devuelve el diccionario del candidato o None si no sirve."""
     cap = convertir(tipo, r["capacidad"], r["unidad"], unidad) if r["capacidad"] is not None else None
     if cap is None or cap <= 0:
         return None
@@ -511,7 +522,7 @@ def _buscar(tipo: str, cap: float, unidad: str, clave: str, _abrir=None, _ahora=
     previo = _BUSQUEDAS.get(k)
     if previo and _ahora() - previo[0] < TTL_BUSQUEDA_S and _abrir is None:
         return previo[1]
-    r = FI.buscar_fichas(tipo, cap, unidad, clave, nombre=NOMBRE_TIPO.get(tipo), max_resultados=5, _abrir=_abrir)
+    r = FI.buscar_fichas(tipo, cap, unidad, clave, nombre=DAT.nombre_tipo().get(tipo), max_resultados=5, _abrir=_abrir)
     if _abrir is None and r.get("fichas"):
         _BUSQUEDAS[k] = (_ahora(), r)
     return r
@@ -523,7 +534,7 @@ def candidatos_con_avisos(tipo: str, capacidad_requerida: float, unidad: str | N
     y si la opción Williams se agregó."""
     base = _bd(bd)
     sembrar(base)
-    unidad = unidad or UNIDAD_TIPO.get(tipo, "")
+    unidad = unidad or DAT.unidad_tipo().get(tipo, "")
     avisos, cands = [], []
     if capacidad_requerida is None or capacidad_requerida <= 0:
         return dict(candidatos=[], avisos=["La capacidad requerida debe ser positiva."], tavily=estado_tavily(secretos))
@@ -541,7 +552,7 @@ def candidatos_con_avisos(tipo: str, capacidad_requerida: float, unidad: str | N
                         cands.append(c)
                 if not cands and not res.get("avisos"):
                     avisos.append("Tavily no trajo páginas con capacidad legible en la unidad pedida: se usa el respaldo.")
-            except Exception as e:                         # nada de esto levanta errores hacia la interfaz
+            except Exception as e:
                 avisos.append(f"Falló la búsqueda en Tavily ({type(e).__name__}): se usa el respaldo.")
         else:
             avisos.append(tav["motivo"])
@@ -551,7 +562,7 @@ def candidatos_con_avisos(tipo: str, capacidad_requerida: float, unidad: str | N
             cands.append(c)
     calza = any(abs(math.log(c["capacidad"] / capacidad_requerida)) <= math.log(1 + CALZA) for c in cands)
     if not calza:
-        w = precio_williams(tipo, convertir(tipo, capacidad_requerida, unidad, UNIDAD_TIPO.get(tipo, unidad)) or capacidad_requerida, base)
+        w = precio_williams(tipo, convertir(tipo, capacidad_requerida, unidad, DAT.unidad_tipo().get(tipo, unidad)) or capacidad_requerida, base)
         if w.get("precio_usd") is not None:
             cands.append(dict(
                 id=f"williams:{tipo}:{capacidad_requerida:.6g}", modelo=f"Equipo de {_cg(capacidad_requerida)} {unidad} (índice de Williams)",

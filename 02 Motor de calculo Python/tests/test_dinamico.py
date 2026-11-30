@@ -1,4 +1,5 @@
-"""PAT 133, mejora 20: modo dinámico simplificado (arranque y parada de primer orden, secado por cargas de Mujumdar, 2014)."""
+# Título: Mejora 20
+"""Mejora 20: modo dinámico simplificado (arranque y parada de primer orden, secado por cargas de Mujumdar, 2014)."""
 import math
 import pytest
 from pat_sim.escenarios import agrozzi, pellet, chip, lena
@@ -12,8 +13,8 @@ def test_el_estado_final_tiende_al_estacionario_del_motor(mod):
     f = a["estado_final"]
     assert f["T"] == pytest.approx(r["sumidero"]["T_out"], rel=1e-6)
     assert f["Q"] == pytest.approx(r["Qsumidero"], rel=1e-6)
-    assert f["Q_rec"] == pytest.approx(r["cascada"], rel=1e-3)        # el calor recuperable llega a la cascada del motor
-    assert a["series"]["T"][-1] < r["sumidero"]["T_in"] + 0.01 * (r["sumidero"]["T_out"] - r["sumidero"]["T_in"])   # parada: se enfría
+    assert f["Q_rec"] == pytest.approx(r["cascada"], rel=1e-3)
+    assert a["series"]["T"][-1] < r["sumidero"]["T_in"] + 0.01 * (r["sumidero"]["T_out"] - r["sumidero"]["T_in"])
 
 
 @pytest.mark.parametrize("mod", [agrozzi, pellet])
@@ -25,7 +26,6 @@ def test_el_balance_de_energia_integrado_cierra(mod):
 
 
 def test_primer_orden_contra_la_solucion_exacta():
-    # sin control (ganancia 0) y sin límite, la respuesta es T = T0 + (Tsp − T0)(1 − e^(−t/τ)); t95 = τ ln 20
     C, K = 6000.0, 50.0; tau = C / K
     o = D.primer_orden(C, K, 25.0, 90.0, 0.05, 1e9, 6 * tau, ganancia=0.0, sobrecapacidad=1.0)
     S = o["series"]; i = min(range(len(S["t"])), key=lambda j: abs(S["t"][j] - tau))
@@ -42,7 +42,7 @@ def test_metricas_del_arranque_y_paso_inestable():
     lento = D.arranque_parada(pl, masa_acero_t=24.0)
     assert lento["t95_min"] > a["t95_min"] and lento["energia_masa_kWh"] > a["energia_masa_kWh"]
     with pytest.raises(ValueError):
-        D.arranque_parada(pl, dt_s=a["tau_lazo_min"] * 60 * 1.5)       # paso mayor que el límite del método explícito
+        D.arranque_parada(pl, dt_s=a["tau_lazo_min"] * 60 * 1.5)
     with pytest.raises(KeyError):
         D.arranque_parada(pl, masa=3)
 
@@ -62,8 +62,8 @@ def test_secado_por_cargas_contra_la_solucion_de_mujumdar():
 @pytest.mark.parametrize("mod", [pellet, chip, lena])
 def test_secado_por_cargas_con_el_secador_de_la_planta(mod):
     pl = mod.crear(); o = D.secado_cargas_planta(pl)
-    assert o["agua_kg"] == pytest.approx(o["agua_continuo_kg"], rel=1e-9)      # la carga evapora la misma agua que una hora continua
+    assert o["agua_kg"] == pytest.approx(o["agua_continuo_kg"], rel=1e-9)
     assert o["t_euler_h"] == pytest.approx(o["t_exacto_h"], rel=5e-3)
-    assert o["t_exacto_h"] >= o["t_continuo_h"] * 0.9                        # el periodo decreciente alarga el secado
+    assert o["t_exacto_h"] >= o["t_continuo_h"] * 0.9
     with pytest.raises(ValueError):
         D.secado_cargas_planta(agrozzi.crear())

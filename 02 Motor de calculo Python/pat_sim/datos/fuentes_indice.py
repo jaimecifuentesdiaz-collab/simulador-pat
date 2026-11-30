@@ -1,14 +1,15 @@
+# Título: Lee el índice de fuentes del Capítulo 1 (00_INDICE_FUENTES_v3.md) y arma fuentes_capitulo1.csv para la base de datos
 """Lee el índice de fuentes del Capítulo 1 (00_INDICE_FUENTES_v3.md) y arma fuentes_capitulo1.csv para la base de datos."""
 from __future__ import annotations
 import csv, re
 from datetime import datetime
 from pathlib import Path
 
-FECHA_INDICE_V3 = "2026-09-24"     # fecha de la v3 del índice (24 de septiembre de 2026)
+from . import catalogos as _CAT, catalogos_adaptadores_etapa1 as _AD
+
+FECHA_INDICE_V3 = "2026-09-24"
 CAMPOS = ["cita", "archivo", "doi", "url", "fecha_consulta", "nota", "sha1"]
 
-# Fuentes que usa el simulador (parámetros del catálogo y economía) y que están en la carpeta pero no en las 45 filas de la v3.
-# La fecha de consulta es la de descarga del archivo (fecha de modificación) cuando se arma el CSV con la carpeta a mano.
 EXTRAS = [
     ("CFT (2024a). ART3MIS Longrun MVR evaporator at Empresas Carozzi, 5-ago-2024.", "CFT_2024a_ART3MIS_Carozzi_pagina.html",
      "https://www.cft-group.com/art3mis-longrun-mvr-evaporator-at-empresas-carozzi/", "Fabricante de los evaporadores: concentraciones y rendimiento"),
@@ -33,7 +34,13 @@ EXTRAS = [
 ]
 
 
+def extras() -> list[tuple]:
+    """Fuentes adicionales (cita, archivo, url, nota) desde cat_fuente; sin catálogo, EXTRAS del código."""
+    return _CAT.catalogo("cat_fuente", _AD.extras_de_fuentes, lambda: EXTRAS)
+
+
 def _fecha_archivo(carpeta: Path | None, nombre: str) -> str | None:
+    """Fecha de modificación (ISO) del archivo de la carpeta; devuelve None si no hay carpeta o el archivo no existe."""
     if carpeta is None or not (carpeta / nombre).exists():
         return None
     return datetime.fromtimestamp((carpeta / nombre).stat().st_mtime).date().isoformat()
@@ -59,10 +66,13 @@ def leer_indice(ruta: str | Path) -> list[dict]:
 
 
 def armar_csv(ruta_indice: str | Path, destino: str | Path, carpeta_fuentes: str | Path | None = None) -> int:
+    """Escribe en un CSV el índice de fuentes leído de la ruta, más las fuentes adicionales que no estén en él, con la
+    fecha del archivo. Recibe el índice, el destino y la carpeta de fuentes, y devuelve el número de filas
+    escritas."""
     filas = leer_indice(ruta_indice)
     carpeta = Path(carpeta_fuentes) if carpeta_fuentes else Path(ruta_indice).parent
     conocidos = {f["archivo"] for f in filas}
-    for cita, archivo, url, nota in EXTRAS:
+    for cita, archivo, url, nota in extras():
         if archivo not in conocidos:
             filas.append(dict(cita=cita, archivo=archivo, doi=None, url=url,
                               fecha_consulta=_fecha_archivo(carpeta, archivo), nota=nota, sha1=""))

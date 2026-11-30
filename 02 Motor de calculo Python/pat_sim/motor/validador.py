@@ -1,4 +1,5 @@
-"""Validador del diseño en los cuatro lienzos (PAT 143, tarea 6 del plan PAT 141): Planta ficticia, Planta real, Equipos
+# Título: Validador del diseño en los cuatro lienzos
+"""Validador del diseño en los cuatro lienzos: Planta ficticia, Planta real, Equipos
 auxiliares y Lazos de control.
 
 Con la conexión libre el estudiante puede unir lo que quiera en el lienzo; el validador revisa el diseño y, si tiene un error,
@@ -15,7 +16,7 @@ Reúsa lo que ya validan los módulos del motor:
 - motor/seleccion.requerimientos y seleccion_actual, y motor/eleccion_viva.calza (±20 %, la misma regla del arrastre);
 - motor/auxiliares (servicios) y motor/eleccion_auxiliares.elecciones;
 - motor/instrumentacion.revisar_lazos (reglas ISA del curso), más las reglas 1, 4, 6, 7, 8, 9, 11, 13 y 15 de la tabla de 15
-  reglas (diapositivas ISA del curso, resumen de la tarea 2, sección 2.6). La regla 12 (un diagrama, un lazo) se cumple por
+  reglas. La regla 12 (un diagrama, un lazo) se cumple por
   construcción: el diagrama de lazo ISA-5.4 se dibuja de a un lazo.
 
 Sin Streamlit: la interfaz (ui/validacion.py) dibuja la advertencia, el botón «Pista» y bloquea la franja del proceso.
@@ -26,15 +27,15 @@ from .corrientes import TIPOS as TIPOS_CORRIENTE
 from . import lienzo as LZ
 from . import precedencia as PR
 from . import instrumentacion as IN
+from ..datos import catalogos as _CAT, catalogos_adaptadores_etapa1 as _AD
 from ..simbolos import isa51
 
 VISTAS = ("ficticia", "real", "auxiliares", "lazos")
 NOMBRE_VISTA = {"ficticia": "Planta ficticia", "real": "Planta real", "auxiliares": "Equipos auxiliares", "lazos": "Lazos de control"}
 ANTERIORES = {"ficticia": (), "real": ("ficticia",), "auxiliares": ("ficticia", "real"), "lazos": ("ficticia", "real", "auxiliares")}
-TOL_CALZA = 0.20            # la misma diferencia que acepta el arrastre (motor/eleccion_viva.CALZA)
+TOL_CALZA = 0.20
 N_PISTAS = 3
 
-# Reglas del validador: código, vista, nivel y origen. La tabla se muestra en la ayuda y se documenta en Cambios_PAT143a.
 REGLAS = {
     "P00": ("ficticia", "error", "La planta no se puede calcular (motivo del motor que no cubre otra regla)", "motor/planta.resolver"),
     "P01": ("ficticia", "error", "Conexión entre corrientes de distinto tipo", "tipos de corriente de motor/corrientes.py"),
@@ -72,8 +73,6 @@ REGLAS = {
     "I16": ("lazos", "error", "Instrumento unido a un equipo que ya no existe", "buena práctica"),
 }
 
-# Texto general de cada regla ISA (primera pista de los hallazgos de revisar_lazos y del validador), del resumen de las
-# diapositivas ISA del curso (tabla de 15 reglas).
 ISA_GENERAL = {
     1: "Cada instrumento lleva su etiqueta: las letras de ISA-5.1 (primera letra = variable medida, siguientes = función) y el "
        "número de lazo (ISA p. 12).",
@@ -98,7 +97,14 @@ ISA_GENERAL = {
 }
 
 
+def isa_general() -> dict[int, str]:
+    """Pistas generales de las reglas de ISA-5.1 (número de regla a texto) desde cat_isa_pista; sin catálogo, ISA_GENERAL del código.
+    Una regla que el catálogo no trae conserva la pista del código."""
+    return {**ISA_GENERAL, **_CAT.catalogo("cat_isa_pista", _AD.pistas_isa, lambda: ISA_GENERAL)}
+
+
 def _h(regla: str, mensaje: str, pistas, objeto=None, nivel: str | None = None, fuente: str | None = None, **extra) -> dict:
+    """Arma un hallazgo del validador para la regla dada: identificador, nivel, vista, objeto, mensaje, hasta N_PISTAS pistas y fuente (la de la regla si no se da), más los campos extra."""
     vista, nv, _nombre, origen = REGLAS[regla]
     ps = [p for p in (pistas or []) if p][:N_PISTAS]
     d = dict(id=f"{regla}:{objeto or ''}", regla=regla, nivel=nivel or nv, vista=vista, objeto=objeto, mensaje=mensaje,
@@ -117,15 +123,16 @@ def _f(v, d: int = 1) -> str:
 
 
 def _tipo_txt(t: str | None) -> str:
+    """Nombre del tipo de corriente en minúsculas o, si no está en el catálogo, el texto del tipo (o «?» si falta)."""
     return TIPOS_CORRIENTE[t][0].lower() if t in TIPOS_CORRIENTE else str(t or "?")
 
 
 def _eq_txt(pl: Planta, k: str) -> str:
+    """Texto del equipo k con su nombre entre paréntesis; si no existe, solo su identificador."""
     eq = pl.equipos.get(k)
     return f"{k} ({eq.nombre})" if eq is not None else str(k)
 
 
-# ---------------------------------------------------------------- Planta ficticia
 def _estado_calculo(pl: Planta, motivo=None):
     """(tr, motivo) con la planta como está: si no está resuelta, se resuelve la parte alimentada (como hacen las pantallas)."""
     if pl.resuelta and getattr(pl, "salidas", None):
@@ -134,13 +141,8 @@ def _estado_calculo(pl: Planta, motivo=None):
     return LZ.restricciones(pl, sol), motivo if motivo is not None else m
 
 
-def revisar_ficticia(pl: Planta, motivo: str | None = None, precedencia=None) -> list[dict]:
-    """Reglas de proceso del diagrama de flujo (P00 a P15)."""
-    out: list[dict] = []
-    if not pl.equipos:
-        return [_h("P15", "La planta está vacía.", ["Arrastre los equipos desde el catálogo del lienzo, en el orden del proceso."])]
-    tr, motivo = _estado_calculo(pl, motivo)
-    # P01: corrientes de distinto tipo (la conexión libre las acepta)
+def _hallazgos_p01(pl, out) -> None:
+    """Agrega a out un hallazgo P01 por cada corriente que une puertos de distinto tipo de corriente."""
     for c in pl.incompatibles():
         ts, te = pl.tipo_conexion(c), pl.tipo_entrada(c)
         out.append(_h("P01", f"La corriente {c.nombre or 's/n'} ({c.origen} → {c.destino}) une puertos de distinto tipo de corriente.",
@@ -151,6 +153,10 @@ def revisar_ficticia(pl: Planta, motivo: str | None = None, precedencia=None) ->
                        f"Quite esa corriente (clic en la línea y Supr). La entrada {c.destino}.{c.puerto_destino} se alimenta con una "
                        f"salida de {_tipo_txt(te)}, y la salida {c.origen}.{c.puerto_origen} va a una entrada de {_tipo_txt(ts)}."],
                       objeto=LZ._clave_conexion(c)))
+
+
+def _hallazgos_p04(pl, out) -> set:
+    """Agrega a out un hallazgo P04 por cada equipo sin conexiones (con más de un equipo en la planta) y devuelve el conjunto de esos equipos."""
     sueltos = set()
     if len(pl.equipos) > 1:
         for k, eq in pl.equipos.items():
@@ -163,85 +169,107 @@ def revisar_ficticia(pl: Planta, motivo: str | None = None, precedencia=None) ->
                                "equipo le entrega eso y cuál recibe lo que sale de él.",
                                f"Arrastre desde un puerto de salida del equipo anterior hasta la entrada de {k}, y desde la salida de "
                                f"{k} hasta el equipo siguiente; si {k} sobra, selecciónelo y quítelo con Supr."], objeto=k))
-    diag = LZ.diagnostico(pl, motivo, tr, precedencia)
-    hay_estructura = bool(out) or any(x.get("regla") == "P03" for x in diag)
-    t_prec = PR.regla(pl, precedencia)
-    consumidores = [f"{k}.{p.nombre}" for k, e in pl.equipos.items() for p in e.entradas if p.tipo in ("vapor", "calor")]
-    for x in diag:
-        r = x.get("regla"); k = x.get("equipo")
-        if r == "P00":
-            if hay_estructura:
-                continue                                   # el motivo ya lo explica otra regla (alimentación o corrientes cruzadas)
-            out.append(_h("P00", f"La planta no se puede calcular: {motivo}.",
-                          ["El cálculo sigue la línea desde la alimentación: cada equipo necesita todas sus entradas y parámetros "
-                           "que existan físicamente.",
-                           "El motivo del motor nombra el equipo o la especificación que falla; revise el último cambio que hizo ahí.",
-                           "Use «Deshacer» (Ctrl+Z) para volver al último diseño que se calculaba y repita el cambio de a poco."]))
-        elif r == "P03":
-            if k in sueltos:
-                continue
-            puertos = x.get("puertos") or []
-            eq = pl.equipos[k]
-            tipos = sorted({_tipo_txt(p.tipo) for p in eq.entradas if p.nombre in puertos})
-            out.append(_h("P03", f"{_eq_txt(pl, k)} no recibe material en su entrada {', '.join(puertos)}.",
-                          ["Cada entrada de proceso necesita una corriente que llegue desde la salida de un equipo anterior de la línea.",
-                           f"{k} espera {', '.join(tipos)} en {', '.join(puertos)}: piense qué operación del proceso va justo antes que la suya.",
-                           f"Arrastre desde la salida de {', '.join(tipos)} del equipo anterior hasta {k}.{puertos[0] if puertos else ''}."],
-                          objeto=k))
-        elif r == "P05":
-            p_, tot = x.get("puerto"), float(x.get("total") or 0)
-            cs = [c for c in pl.conexiones if c.origen == k and c.puerto_origen == p_]
-            out.append(_h("P05", f"El reparto de {k}.{p_} suma {_f(tot, 1)} %: el balance de materia de {k} no cierra.",
-                          ["Lo que sale por un puerto se reparte entre sus corrientes y suma 100 %: si suma menos, se pierde "
-                           "material; si suma más, se crea.",
-                           f"Las corrientes que salen de {k}.{p_} son: " + "; ".join(f"{c.nombre or 's/n'} hacia {c.destino} con {_f(c.reparto, 1)} %" for c in cs) + ".",
-                           f"Ajuste en Propiedades de esas corrientes el reparto para que sumen 100 % (" +
-                           (f"falta {_f(100 - tot, 1)} %" if tot < 100 else f"sobra {_f(tot - 100, 1)} %") + ")."],
-                          objeto=f"{k}.{p_}"))
-        elif r == "P06":
-            p_, t_ = x.get("puerto"), x.get("tipo")
-            out.append(_h("P06", f"{_eq_txt(pl, k)} no recibe {_tipo_txt(t_)} en su entrada {p_}.",
-                          ["Los equipos que calientan, evaporan o secan necesitan un servicio térmico: vapor en el tomate y aire "
-                           "caliente en la biomasa.",
-                           f"Sin esa corriente, la demanda de {_tipo_txt(t_)} de {k} no llega a ningún equipo que la genere y no entra "
-                           "en el balance de energía ni en el costeo.",
-                           f"Arrastre desde la salida de {_tipo_txt(t_)} de la caldera o del generador de calor hasta {k}.{p_}; si la "
-                           "planta no tiene uno, agréguelo desde el catálogo."], objeto=f"{k}.{p_}"))
-        elif r == "P07":
-            if k in sueltos:
-                continue
-            sale = sorted({_tipo_txt(p.tipo) for p in pl.equipos[k].salidas if p.tipo in TIPOS_SERVICIO}) or ["su servicio"]
-            out.append(_h("P07", f"{_eq_txt(pl, k)} no entrega su servicio a ningún equipo.",
-                          ["Un equipo de servicios auxiliares (caldera o generador de calor) existe para abastecer a otros equipos.",
-                           "Los equipos que lo necesitan son los que tienen una entrada de vapor o de calor: "
-                           + (", ".join(consumidores) if consumidores else "en esta planta no hay ninguno") + ".",
-                           f"Una la salida de {', '.join(sale)} de {k} con esas entradas; si ningún equipo la necesita, quite {k}."],
-                          objeto=k))
-        elif r == "P02":
-            m = x.get("motivo") or x.get("texto", "")
-            corte = min([i for i in (m.find(" Faltan:"), m.find(" Ese ")) if i > 0] or [len(m)])
-            c_ = x.get("conexion") or ""
-            cad = t_prec.cadena(pl.rubro) if t_prec is not None else ""
-            nivel = "aviso" if (t_prec is not None and t_prec.libre) else "error"
-            out.append(_h("P02", f"La conexión {c_.split('>')[0].split('.')[0]} → {k} no respeta el orden del proceso.",
-                          ["El material pasa por una cadena de estados en un orden fijo" + (f": {cad}." if cad else ".") +
-                           " Cada equipo recibe el estado que deja la etapa anterior.",
-                           m[:corte].strip(),
-                           m.strip()], objeto=c_, nivel=nivel))
-        elif r in ("P11", "P12", "P13", "P14", "P15"):
-            pistas = {"P11": ["En la teoría de restricciones, el equipo más exigido fija la producción de la línea.",
-                              "Compare su utilización con la de los demás en «Capacidad efectiva y utilización».",
-                              "Si se quiere holgura, suba su capacidad nominal o su estado en Propiedades."],
-                      "P12": ["Un equipo que recibe más de lo que procesa acumula material antes de él y limita la línea.",
-                              "Su capacidad efectiva es capacidad nominal × estado; compárela con lo que recibe.",
-                              "Suba su capacidad o su estado, o baje la alimentación."],
-                      "P13": ["La línea termina en una salida de producto libre: el producto final de la planta.",
-                              "Revise el último equipo de la línea: su salida de producto debe quedar libre.",
-                              "Quite la corriente que se lleva el producto final a otro equipo."],
-                      "P14": ["Aviso del cálculo del equipo.", "", ""],
-                      "P15": ["Arrastre los equipos desde el catálogo del lienzo, en el orden del proceso.", "", ""]}[r]
-            out.append(_h(r, x["texto"].rstrip(".") + ".", pistas, objeto=k, nivel="aviso"))
-    # P08: balance de materia o energía de cada equipo (misma tolerancia que el itinerario del curso)
+    return sueltos
+
+
+def _diag_p00(pl, x, k, out, ctx) -> None:
+    """Hallazgo P00 de la planta que no se puede calcular, salvo que ya haya un hallazgo de estructura."""
+    if ctx["hay_estructura"]:
+        return
+    out.append(_h("P00", f"La planta no se puede calcular: {ctx['motivo']}.",
+                  ["El cálculo sigue la línea desde la alimentación: cada equipo necesita todas sus entradas y parámetros "
+                   "que existan físicamente.",
+                   "El motivo del motor nombra el equipo o la especificación que falla; revise el último cambio que hizo ahí.",
+                   "Use «Deshacer» (Ctrl+Z) para volver al último diseño que se calculaba y repita el cambio de a poco."]))
+
+
+def _diag_p03(pl, x, k, out, ctx) -> None:
+    """Hallazgo P03 de un equipo con una entrada de proceso sin alimentar (omite los equipos sin conexiones)."""
+    if k in ctx["sueltos"]:
+        return
+    puertos = x.get("puertos") or []
+    eq = pl.equipos[k]
+    tipos = sorted({_tipo_txt(p.tipo) for p in eq.entradas if p.nombre in puertos})
+    out.append(_h("P03", f"{_eq_txt(pl, k)} no recibe material en su entrada {', '.join(puertos)}.",
+                  ["Cada entrada de proceso necesita una corriente que llegue desde la salida de un equipo anterior de la línea.",
+                   f"{k} espera {', '.join(tipos)} en {', '.join(puertos)}: piense qué operación del proceso va justo antes que la suya.",
+                   f"Arrastre desde la salida de {', '.join(tipos)} del equipo anterior hasta {k}.{puertos[0] if puertos else ''}."],
+                  objeto=k))
+
+
+def _diag_p05(pl, x, k, out, ctx) -> None:
+    """Hallazgo P05 del puerto cuyo reparto no suma 100 %."""
+    p_, tot = x.get("puerto"), float(x.get("total") or 0)
+    cs = [c for c in pl.conexiones if c.origen == k and c.puerto_origen == p_]
+    out.append(_h("P05", f"El reparto de {k}.{p_} suma {_f(tot, 1)} %: el balance de materia de {k} no cierra.",
+                  ["Lo que sale por un puerto se reparte entre sus corrientes y suma 100 %: si suma menos, se pierde "
+                   "material; si suma más, se crea.",
+                   f"Las corrientes que salen de {k}.{p_} son: " + "; ".join(f"{c.nombre or 's/n'} hacia {c.destino} con {_f(c.reparto, 1)} %" for c in cs) + ".",
+                   f"Ajuste en Propiedades de esas corrientes el reparto para que sumen 100 % (" +
+                   (f"falta {_f(100 - tot, 1)} %" if tot < 100 else f"sobra {_f(tot - 100, 1)} %") + ")."],
+                  objeto=f"{k}.{p_}"))
+
+
+def _diag_p06(pl, x, k, out, ctx) -> None:
+    """Hallazgo P06 de la entrada de servicio térmico que no recibe corriente."""
+    p_, t_ = x.get("puerto"), x.get("tipo")
+    out.append(_h("P06", f"{_eq_txt(pl, k)} no recibe {_tipo_txt(t_)} en su entrada {p_}.",
+                  ["Los equipos que calientan, evaporan o secan necesitan un servicio térmico: vapor en el tomate y aire "
+                   "caliente en la biomasa.",
+                   f"Sin esa corriente, la demanda de {_tipo_txt(t_)} de {k} no llega a ningún equipo que la genere y no entra "
+                   "en el balance de energía ni en el costeo.",
+                   f"Arrastre desde la salida de {_tipo_txt(t_)} de la caldera o del generador de calor hasta {k}.{p_}; si la "
+                   "planta no tiene uno, agréguelo desde el catálogo."], objeto=f"{k}.{p_}"))
+
+
+def _diag_p07(pl, x, k, out, ctx) -> None:
+    """Hallazgo P07 del equipo de servicios que no entrega su servicio a ningún equipo (omite los equipos sin conexiones)."""
+    if k in ctx["sueltos"]:
+        return
+    sale = sorted({_tipo_txt(p.tipo) for p in pl.equipos[k].salidas if p.tipo in TIPOS_SERVICIO}) or ["su servicio"]
+    out.append(_h("P07", f"{_eq_txt(pl, k)} no entrega su servicio a ningún equipo.",
+                  ["Un equipo de servicios auxiliares (caldera o generador de calor) existe para abastecer a otros equipos.",
+                   "Los equipos que lo necesitan son los que tienen una entrada de vapor o de calor: "
+                   + (", ".join(ctx["consumidores"]) if ctx["consumidores"] else "en esta planta no hay ninguno") + ".",
+                   f"Una la salida de {', '.join(sale)} de {k} con esas entradas; si ningún equipo la necesita, quite {k}."],
+                  objeto=k))
+
+
+def _diag_p02(pl, x, k, out, ctx) -> None:
+    """Hallazgo P02 de la conexión que no respeta el orden de estados del proceso (aviso si las conexiones son libres)."""
+    m = x.get("motivo") or x.get("texto", "")
+    corte = min([i for i in (m.find(" Faltan:"), m.find(" Ese ")) if i > 0] or [len(m)])
+    c_ = x.get("conexion") or ""
+    cad = ctx["t_prec"].cadena(pl.rubro) if ctx["t_prec"] is not None else ""
+    nivel = "aviso" if (ctx["t_prec"] is not None and ctx["t_prec"].libre) else "error"
+    out.append(_h("P02", f"La conexión {c_.split('>')[0].split('.')[0]} → {k} no respeta el orden del proceso.",
+                  ["El material pasa por una cadena de estados en un orden fijo" + (f": {cad}." if cad else ".") +
+                   " Cada equipo recibe el estado que deja la etapa anterior.",
+                   m[:corte].strip(),
+                   m.strip()], objeto=c_, nivel=nivel))
+
+
+_PISTAS_AVISO = {"P11": ["En la teoría de restricciones, el equipo más exigido fija la producción de la línea.",
+                         "Compare su utilización con la de los demás en «Capacidad efectiva y utilización».",
+                         "Si se quiere holgura, suba su capacidad nominal o su estado en Propiedades."],
+                 "P12": ["Un equipo que recibe más de lo que procesa acumula material antes de él y limita la línea.",
+                         "Su capacidad efectiva es capacidad nominal × estado; compárela con lo que recibe.",
+                         "Suba su capacidad o su estado, o baje la alimentación."],
+                 "P13": ["La línea termina en una salida de producto libre: el producto final de la planta.",
+                         "Revise el último equipo de la línea: su salida de producto debe quedar libre.",
+                         "Quite la corriente que se lleva el producto final a otro equipo."],
+                 "P14": ["Aviso del cálculo del equipo.", "", ""],
+                 "P15": ["Arrastre los equipos desde el catálogo del lienzo, en el orden del proceso.", "", ""]}
+
+
+def _diag_aviso(pl, x, k, out, ctx) -> None:
+    """Hallazgo de nivel aviso de las reglas P11 a P15 con el texto del diagnóstico y sus pistas."""
+    r = x.get("regla")
+    out.append(_h(r, x["texto"].rstrip(".") + ".", _PISTAS_AVISO[r], objeto=k, nivel="aviso"))
+
+
+def _hallazgos_p08(pl, out) -> None:
+    """Agrega a out un hallazgo P08 por cada equipo cuyo balance de materia o de energía no cierra."""
     if pl.resuelta and getattr(pl, "salidas", None):
         from .itinerario import TOL_CIERRE
         try:
@@ -256,7 +284,10 @@ def revisar_ficticia(pl: Planta, motivo: str | None = None, precedencia=None) ->
                                    f"En {f['equipo']} la diferencia es {_f(d, 1)} {u} sobre {_f(ent, 1)} {u} de entrada.",
                                    f"Revise los parámetros de {f['equipo']} que cambió (fracciones, °Brix, humedad o temperaturas) y las "
                                    "corrientes que le llegan."], objeto=f["equipo"]))
-    # P09: salida de producto libre en un equipo que entrega producto a otro (el material se va de la planta a medio proceso)
+
+
+def _hallazgos_p09(pl, sueltos, out) -> None:
+    """Agrega a out un hallazgo P09 por cada salida de producto libre de un equipo que sigue en la línea (omite los equipos sin conexiones)."""
     for k, eq in pl.equipos.items():
         if k in sueltos:
             continue
@@ -267,10 +298,35 @@ def revisar_ficticia(pl: Planta, motivo: str | None = None, precedencia=None) ->
                               ["Una salida de producto libre es producto que deja la planta; solo la del último equipo es el producto final.",
                                f"{k} entrega producto por otra salida a la línea; esta queda sin destino.",
                                f"Únala al equipo que sigue o declárela como subproducto en el diseño."], objeto=f"{k}.{p.nombre}"))
+
+
+_DIAGNOSTICO = {"P00": _diag_p00, "P03": _diag_p03, "P05": _diag_p05, "P06": _diag_p06, "P07": _diag_p07, "P02": _diag_p02,
+                "P11": _diag_aviso, "P12": _diag_aviso, "P13": _diag_aviso, "P14": _diag_aviso, "P15": _diag_aviso}
+
+
+def revisar_ficticia(pl: Planta, motivo: str | None = None, precedencia=None) -> list[dict]:
+    """Reglas de proceso del diagrama de flujo (P00 a P15)."""
+    out: list[dict] = []
+    if not pl.equipos:
+        return [_h("P15", "La planta está vacía.", ["Arrastre los equipos desde el catálogo del lienzo, en el orden del proceso."])]
+    tr, motivo = _estado_calculo(pl, motivo)
+    _hallazgos_p01(pl, out)
+    sueltos = _hallazgos_p04(pl, out)
+    diag = LZ.diagnostico(pl, motivo, tr, precedencia)
+    hay_estructura = bool(out) or any(x.get("regla") == "P03" for x in diag)
+    t_prec = PR.regla(pl, precedencia)
+    consumidores = [f"{k}.{p.nombre}" for k, e in pl.equipos.items() for p in e.entradas if p.tipo in ("vapor", "calor")]
+    ctx = dict(motivo=motivo, sueltos=sueltos, hay_estructura=hay_estructura, t_prec=t_prec, consumidores=consumidores)
+    for x in diag:
+        r = x.get("regla")
+        manejador = _DIAGNOSTICO.get(r) if isinstance(r, str) else None
+        if manejador is not None:
+            manejador(pl, x, x.get("equipo"), out, ctx)
+    _hallazgos_p08(pl, out)
+    _hallazgos_p09(pl, sueltos, out)
     return out
 
 
-# ---------------------------------------------------------------- Planta real
 def revisar_real(pl: Planta) -> list[dict]:
     """Capacidad de los equipos comerciales elegidos frente a la carga de cada etapa (R02 y R03). Una etapa sin elección conserva
     el equipo teórico y no se marca."""
@@ -280,7 +336,7 @@ def revisar_real(pl: Planta) -> list[dict]:
         return out
     for r in SEL.requerimientos(pl):
         eid, a = r["equipo"], r["actual"]
-        if not a:            # sin elección queda el equipo teórico: no es un error (el indicador «Etapas elegidas» lo muestra)
+        if not a:
             continue
         cap, n, k, carga = a.get("capacidad_t_h"), int(a.get("n") or 1), int(a.get("k") or 1), r["carga_t_h"]
         if not cap or not carga:
@@ -303,7 +359,6 @@ def revisar_real(pl: Planta) -> list[dict]:
     return out
 
 
-# ---------------------------------------------------------------- Equipos auxiliares
 def revisar_auxiliares(pl: Planta, aux: dict | None = None, objetivos: list[dict] | None = None) -> list[dict]:
     """Auxiliares elegidos frente a lo que pide su línea y servicios sin destino o sin equipo que los genere (A01 a A05)."""
     out = []
@@ -358,8 +413,8 @@ def revisar_auxiliares(pl: Planta, aux: dict | None = None, objetivos: list[dict
     return out
 
 
-# ---------------------------------------------------------------- Lazos de control (ISA-5.1 e ISA-5.4)
 def _papel(i) -> str:
+    """Papel del instrumento i en un lazo: controlador, convertidor, elemento final, medición o auxiliar."""
     if IN.es_controlador(i):
         return "controlador"
     if IN.es_convertidor(i):
@@ -377,18 +432,19 @@ def describir_lazo(pl: Planta, numero) -> str:
     if L is None:
         return ""
     ms = ", ".join(f"{IN.ident(m)} ({_papel(m)})" for m in L["miembros"])
-    sen = [f"{x['origen']} → {x.get('destino')} ({isa51.SENALES.get(x.get('senal'), ('?',))[0].lower()})" for x in L["senales"]]
+    sen = [f"{x['origen']} → {x.get('destino')} ({isa51.senales().get(x.get('senal'), ('?',))[0].lower()})" for x in L["senales"]]
     return f"El lazo {numero} tiene {ms}. Líneas de señal: " + ("; ".join(sen) if sen else "ninguna") + "."
 
 
 def revisar_lazos(pl: Planta) -> list[dict]:
-    """instrumentacion.revisar_lazos con pistas progresivas, más las reglas ISA que no revisa (I01 a I16)."""
+    """Instrumentacion.revisar_lazos con pistas progresivas, más las reglas ISA que no revisa (I01 a I16)."""
     out = []
+    pistas_isa = isa_general()
     for r in IN.revisar_lazos(pl):
         n = r.get("regla")
         donde = (describir_lazo(pl, r["lazo"]) if r.get("lazo") else "") or \
             ((f"Revise el lazo {r['lazo']}" if r.get("lazo") else "Revise los lazos") + (f", en el instrumento {r['objeto']}." if r.get("objeto") else "."))
-        general = ISA_GENERAL.get(n) or "Revise las reglas de ISA-5.1 e ISA-5.4 del lazo."
+        general = pistas_isa.get(n) or "Revise las reglas de ISA-5.1 e ISA-5.4 del lazo."
         out.append(dict(id=f"ISA{n or 0}:{r.get('lazo') or ''}:{r.get('objeto') or ''}:{r['mensaje'][:30]}", regla=f"ISA{n or ''}",
                         nivel=r["nivel"], vista="lazos", objeto=r.get("objeto"), lazo=r.get("lazo"), mensaje=r["mensaje"],
                         pistas=[general, donde, r.get("pista") or ""], fuente=r.get("fuente") or ""))
@@ -404,20 +460,20 @@ def revisar_lazos(pl: Planta) -> list[dict]:
             except ValueError as e:
                 ok_letras = False
                 out.append(_h("I01", f"El instrumento {k} no tiene letras ISA-5.1 válidas ({e}).",
-                              [ISA_GENERAL[1], f"Lea las letras de {k} con la tabla «Referencia ISA-5.1»: primera letra y letras sucesivas.",
+                              [pistas_isa[1], f"Lea las letras de {k} con la tabla «Referencia ISA-5.1»: primera letra y letras sucesivas.",
                                f"Escriba en Propiedades de {k} letras válidas, por ejemplo TT, TIC o TV para un lazo de temperatura."], objeto=k))
             if ok_letras and not str(i.numero or "").strip():
                 out.append(_h("I01", f"El instrumento {k} no tiene número de lazo.",
-                              [ISA_GENERAL[1], "Los instrumentos de un mismo lazo comparten su número.",
+                              [pistas_isa[1], "Los instrumentos de un mismo lazo comparten su número.",
                                f"Escriba en Propiedades de {k} el número del lazo al que pertenece."], objeto=k))
             validas = IN._ubicaciones_validas(i)
             if i.ubicacion not in validas:
                 out.append(_h("I09", f"El instrumento {k} tiene una ubicación que no existe en ISA-5.1 ({i.ubicacion}).",
-                              [ISA_GENERAL[9], f"Ubicaciones posibles: {', '.join(validas.values())}.",
+                              [pistas_isa[9], f"Ubicaciones posibles: {', '.join(validas.values())}.",
                                f"Elija en Propiedades de {k} dónde está montado."], objeto=k))
         if k in vistos:
             out.append(_h("I04", f"La etiqueta {k} está repetida.",
-                          [ISA_GENERAL[4], "Si un lazo tiene dos instrumentos iguales, cada uno lleva un sufijo (TT-101A y TT-101B) (ISA p. 13).",
+                          [pistas_isa[4], "Si un lazo tiene dos instrumentos iguales, cada uno lleva un sufijo (TT-101A y TT-101B) (ISA p. 13).",
                            f"Cambie el número o agregue un sufijo a uno de los dos {k}."], objeto=k))
         vistos.add(k)
         if i.equipo and i.equipo not in pl.equipos:
@@ -426,21 +482,21 @@ def revisar_lazos(pl: Planta) -> list[dict]:
                            f"{i.equipo} se quitó o cambió de nombre en la Planta ficticia.",
                            f"Una {k} al equipo que corresponde (Propiedades, campo Equipo) o quítelo."], objeto=k))
         for s in i.conexiones:
-            if isinstance(s, dict) and s.get("senal") not in isa51.SENALES:
+            if isinstance(s, dict) and s.get("senal") not in isa51.senales():
                 out.append(_h("I07", f"La línea de {k} a {s.get('destino')} tiene un tipo de señal que no existe en ISA-5.1.",
-                              [ISA_GENERAL[7], f"Tipos posibles: {', '.join(v[0].lower() for v in isa51.SENALES.values())}.",
+                              [pistas_isa[7], f"Tipos posibles: {', '.join(v[0].lower() for v in isa51.senales().values())}.",
                                "Elija el tipo de la línea en sus Propiedades: eléctrica entre transmisor y controlador, neumática del I/P a la válvula."],
                               objeto=k))
         letras = str(i.letras or "").upper()
         if "X" in letras and not str(i.descripcion or "").strip():
             out.append(_h("I13", f"{k} usa la letra X sin declarar su significado.",
-                          [ISA_GENERAL[13], f"{k} no tiene descripción.", f"Escriba en Propiedades de {k} qué significa la X."], objeto=k))
+                          [pistas_isa[13], f"{k} no tiene descripción.", f"Escriba en Propiedades de {k} qué significa la X."], objeto=k))
     por_id = {k: i for i, k in zip(pl.instrumentos, ids)}
     for L in IN.lazos(pl):
         ms = L["miembros"]; num = L["numero"]
         if len(ms) > 1 and not any(str(m.descripcion or "").strip() for m in ms):
             out.append(_h("I11", f"El lazo {num} no tiene título que describa su función.",
-                          [ISA_GENERAL[11], f"Ningún instrumento del lazo {num} tiene descripción.",
+                          [pistas_isa[11], f"Ningún instrumento del lazo {num} tiene descripción.",
                            f"Escriba en Propiedades del controlador del lazo {num} qué controla y dónde."], objeto=IN.ident(L["representante"]),
                           lazo=num))
         prim = [m for m in ms if "E" in IN._funciones(m.letras) and not IN.es_controlador(m)]
@@ -455,7 +511,7 @@ def revisar_lazos(pl: Planta) -> list[dict]:
                     for t in trans for s in t.conexiones)
             if not une:
                 out.append(_h("I08", f"El elemento primario {IN.ident(e)} no llega al transmisor por una conexión a proceso o un capilar.",
-                              [ISA_GENERAL[8], f"En el lazo {num} el transmisor es {', '.join(sorted(te))}.",
+                              [pistas_isa[8], f"En el lazo {num} el transmisor es {', '.join(sorted(te))}.",
                                f"Una {IN.ident(e)} con el transmisor y elija en Propiedades de la línea «capilar» (temperatura) o «conexión a proceso»."],
                               objeto=IN.ident(e), lazo=num))
         ids_l = {IN.ident(m) for m in ms}
@@ -465,14 +521,14 @@ def revisar_lazos(pl: Planta) -> list[dict]:
                     and s.get("destino") == kc and IN.es_medicion(o) and ko in ids_l and not s.get("relacion")]
             if len(meds) > 1:
                 out.append(_h("I15", f"El controlador {kc} recibe {len(meds)} mediciones ({', '.join(meds)}).",
-                              [ISA_GENERAL[15], "Si una segunda medición corrige al controlador, es otro lazo unido por una relación.",
+                              [pistas_isa[15], "Si una segunda medición corrige al controlador, es otro lazo unido por una relación.",
                                f"Deje una medición en {kc} y pase la otra a su propio lazo, unido en prealimentación o en cascada."],
                               objeto=kc, lazo=num))
     return out
 
 
-# ---------------------------------------------------------------- revisión de una pantalla
 def _resumen_anterior(vista_previa: str, res: dict, codigo: str) -> dict:
+    """Hallazgo que avisa que la vista anterior tiene errores de diseño sin corregir: su cantidad, el primero y la indicación de volver a esa vista."""
     e = res["errores"]
     p = e[0]
     return _h(codigo, f"{NOMBRE_VISTA[vista_previa]} tiene {len(e)} error{'es' if len(e) > 1 else ''} de diseño sin corregir.",
@@ -539,7 +595,7 @@ def para_lienzo(res: dict) -> list[dict]:
         k = a.get("objeto")
         d = dict(nivel="aviso", texto=a["mensaje"])
         if isinstance(k, str) and k:
-            d["equipo"] = k.split(".")[0]          # el lienzo selecciona el equipo al hacer clic, si existe
+            d["equipo"] = k.split(".")[0]
         out.append(d)
     if not out:
         out.append(dict(nivel="ok", texto="Sin observaciones: el validador no encontró errores ni avisos en esta pantalla."))

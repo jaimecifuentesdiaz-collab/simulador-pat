@@ -38,26 +38,13 @@ CREATE TABLE IF NOT EXISTS fuentes (
     nota TEXT NOT NULL DEFAULT '',
     sha1 TEXT NOT NULL DEFAULT ''
 );
-CREATE TABLE IF NOT EXISTS parametros_catalogo (
-    tipo_equipo TEXT NOT NULL,
-    clave TEXT NOT NULL,
-    nombre TEXT NOT NULL,
-    valor_defecto TEXT,
-    unidad TEXT NOT NULL DEFAULT '',
-    categoria TEXT NOT NULL DEFAULT '',
-    fuente TEXT NOT NULL DEFAULT '',
-    justificacion TEXT NOT NULL DEFAULT '',
-    minimo REAL,
-    maximo REAL,
-    PRIMARY KEY (tipo_equipo, clave)
-);
 CREATE INDEX IF NOT EXISTS ix_versiones_proyecto ON versiones (proyecto_id, numero);
 CREATE INDEX IF NOT EXISTS ix_corridas_version ON corridas (version_id);
 
--- PAT 136 (T20, 13-11-2026): esquema relacional único. Se agregan, sin cambiar lo anterior, las tablas que la aplicación ya
+-- esquema relacional único. Se agregan, sin cambiar lo anterior, las tablas que la aplicación ya
 -- crea al abrir la base (modo curso de bd.py y mantenedor de datos/mantenedor.py) y las tablas genéricas de datos/genericos.py.
 
--- Modo curso (PAT 133, pat_sim/datos/bd.py, ESQUEMA_CURSO)
+-- Modo curso 
 CREATE TABLE IF NOT EXISTS curso (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     nombre TEXT NOT NULL UNIQUE,
@@ -85,7 +72,7 @@ CREATE TABLE IF NOT EXISTS entregas (
 CREATE INDEX IF NOT EXISTS ix_estudiantes_curso ON estudiantes (curso_id);
 CREATE INDEX IF NOT EXISTS ix_entregas_estudiante ON entregas (estudiante_id);
 
--- Mantenedor (PAT 135, pat_sim/datos/mantenedor.py, ESQUEMA_MANTENEDOR)
+-- Mantenedor 
 CREATE TABLE IF NOT EXISTS simbolos (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     norma TEXT NOT NULL,
@@ -185,7 +172,7 @@ CREATE TABLE IF NOT EXISTS catalogo_comercial (
 CREATE INDEX IF NOT EXISTS ix_simbolos_norma ON simbolos (norma, codigo);
 CREATE INDEX IF NOT EXISTS ix_desafios_activo ON desafios (activo, titulo);
 
--- Base genérica para la herramienta docente (PAT 136, T20, pat_sim/datos/genericos.py, ESQUEMA_GENERICOS): 10 tipos de planta con sus
+-- Base genérica para la herramienta docente : 10 tipos de planta con sus
 -- operaciones unitarias, equipos genéricos, modelos comerciales con historial de precios (fichas de T23), 10 tipos de demanda,
 -- compatibilidad planta × demanda, usuarios (clave PBKDF2-HMAC-SHA256 con sal), cursos y asignaciones
 CREATE TABLE IF NOT EXISTS tipos_planta (
@@ -327,7 +314,7 @@ CREATE TABLE IF NOT EXISTS asignaciones (
     tamano_tomate TEXT,
     UNIQUE (curso_id, usuario_id)
 );
--- PAT 139 (13-11-2026): asignación del desafío de tomate (tipo de planta de tomate × distribución de la llegada)
+-- asignación del desafío de tomate (tipo de planta de tomate × distribución de la llegada)
 CREATE TABLE IF NOT EXISTS variantes_tomate (
     id TEXT PRIMARY KEY,
     nombre TEXT NOT NULL,
@@ -361,7 +348,7 @@ CREATE TABLE IF NOT EXISTS compatibilidad_tomate (
     modificado TEXT NOT NULL,
     PRIMARY KEY (variante_id, distribucion_id)
 );
--- PAT 139 (14-11-2026, comentarios del profesor Torres): la combinación del desafío de tomate pasa a ser modelo de planta (10, por
+-- la combinación del desafío de tomate pasa a ser modelo de planta (10, por
 -- °Brix y proceso) × distribución de la llegada (10) × tamaño (chica, mediana y grande) = 300. asignaciones.variante_tomate guarda el
 -- modelo y asignaciones.tamano_tomate el tamaño (vacío en una asignación hecha con una de las 10 ids viejas de variantes_tomate, que
 -- sigue mostrándose con compatibilidad_tomate). Las bases anteriores reciben la columna con ALTER TABLE al abrirse.
@@ -406,7 +393,7 @@ CREATE INDEX IF NOT EXISTS ix_precios_modelo ON precios (modelo_id, fecha);
 CREATE INDEX IF NOT EXISTS ix_usuarios_curso ON usuarios (curso_id, rol);
 CREATE INDEX IF NOT EXISTS ix_asignaciones_curso ON asignaciones (curso_id, planta_id, demanda_id);
 
--- Proyectos del usuario (PAT 138, 13-11-2026, pat_sim/datos/bd.py, ESQUEMA_PROYECTOS_USUARIO): cada proyecto se llama
+-- Proyectos del usuario : cada proyecto se llama
 -- «Proyecto de <persona> <n>» (o el nombre que se escriba, sin repetir), sin límite de cantidad. La fila guarda la última versión
 -- (planta, estado de la sesión y cifras clave) y proyectos_usuario_versiones el historial de cada «Guardar». Se crean solas al
 -- abrir una base anterior.
@@ -440,7 +427,7 @@ CREATE TABLE IF NOT EXISTS proyectos_usuario_versiones (
 CREATE INDEX IF NOT EXISTS ix_proyectos_usuario_persona ON proyectos_usuario (persona, numero);
 CREATE INDEX IF NOT EXISTS ix_proyectos_usuario_versiones ON proyectos_usuario_versiones (proyecto_id, numero);
 
--- PAT 140 g (17-11-2026): guardado automático de la partida (una fila por proyecto; la crea bd.py sola)
+-- guardado automático de la partida (una fila por proyecto; la crea bd.py sola)
 CREATE TABLE IF NOT EXISTS proyectos_usuario_autoguardado (
     proyecto_id INTEGER PRIMARY KEY REFERENCES proyectos_usuario(id) ON DELETE CASCADE,
     usuario TEXT NOT NULL DEFAULT '',
@@ -452,3 +439,509 @@ CREATE TABLE IF NOT EXISTS proyectos_usuario_autoguardado (
     resumen_json TEXT NOT NULL DEFAULT '{}'
 );
 CREATE INDEX IF NOT EXISTS ix_autoguardado_fecha ON proyectos_usuario_autoguardado (fecha);
+
+-- Copia local de los catálogos (27-11-2026): las 34 tablas cat_ con las mismas columnas de supabase/05_catalogos.sql y
+-- cat_version_local. pat_sim/datos/catalogos_esquema.py las genera; la aplicación las crea al guardar el primer cambio del docente
+-- en el Mantenedor o al bajar un catálogo de Supabase. Reemplazan a la tabla antigua parametros_catalogo (decisión D5).
+CREATE TABLE IF NOT EXISTS cat_fuente (
+  clave TEXT NOT NULL,
+  cita TEXT NOT NULL,
+  archivo TEXT NOT NULL,
+  doi TEXT NOT NULL,
+  isbn TEXT NOT NULL,
+  url TEXT NOT NULL,
+  fecha_consulta TEXT NOT NULL,
+  nota TEXT NOT NULL,
+  sha1 TEXT NOT NULL,
+  verificado TEXT NOT NULL,
+  actualizado TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
+  actualizado_por TEXT,
+  PRIMARY KEY (clave)
+);
+CREATE TABLE IF NOT EXISTS cat_cita (
+  ambito TEXT NOT NULL,
+  clave TEXT NOT NULL,
+  texto TEXT NOT NULL,
+  fuente_clave TEXT,
+  actualizado TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
+  actualizado_por TEXT,
+  PRIMARY KEY (ambito, clave)
+);
+CREATE TABLE IF NOT EXISTS cat_grupo_funcion (
+  id TEXT NOT NULL,
+  nombre TEXT NOT NULL,
+  orden INTEGER NOT NULL,
+  fuente TEXT NOT NULL,
+  actualizado TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
+  actualizado_por TEXT,
+  PRIMARY KEY (id)
+);
+CREATE TABLE IF NOT EXISTS cat_funcion_proceso (
+  id TEXT NOT NULL,
+  nombre TEXT NOT NULL,
+  grupo_id TEXT NOT NULL,
+  fuente TEXT NOT NULL,
+  actualizado TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
+  actualizado_por TEXT,
+  PRIMARY KEY (id)
+);
+CREATE TABLE IF NOT EXISTS cat_iso_categoria (
+  numero INTEGER NOT NULL,
+  nombre TEXT NOT NULL,
+  grupo_funcion TEXT,
+  fuente TEXT NOT NULL,
+  actualizado TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
+  actualizado_por TEXT,
+  PRIMARY KEY (numero)
+);
+CREATE TABLE IF NOT EXISTS cat_norma_letra (
+  norma TEXT NOT NULL,
+  letra TEXT NOT NULL,
+  significado TEXT NOT NULL,
+  fuente TEXT NOT NULL,
+  actualizado TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
+  actualizado_por TEXT,
+  PRIMARY KEY (norma, letra)
+);
+CREATE TABLE IF NOT EXISTS cat_layout_familia (
+  id TEXT NOT NULL,
+  variable TEXT NOT NULL,
+  referencia REAL NOT NULL,
+  largo_m REAL NOT NULL,
+  ancho_m REAL NOT NULL,
+  alto_m REAL NOT NULL,
+  exp_largo REAL NOT NULL,
+  exp_ancho REAL NOT NULL,
+  exp_alto REAL NOT NULL,
+  justificacion TEXT NOT NULL,
+  actualizado TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
+  actualizado_por TEXT,
+  PRIMARY KEY (id)
+);
+CREATE TABLE IF NOT EXISTS cat_simbolo (
+  norma TEXT NOT NULL,
+  codigo TEXT NOT NULL,
+  nombre TEXT NOT NULL,
+  iso_categoria INTEGER,
+  letra TEXT NOT NULL,
+  svg TEXT NOT NULL,
+  parametros TEXT NOT NULL,
+  grupo_funcion TEXT,
+  familia_layout TEXT,
+  fuente TEXT NOT NULL,
+  actualizado TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
+  actualizado_por TEXT,
+  PRIMARY KEY (norma, codigo)
+);
+CREATE TABLE IF NOT EXISTS cat_isa_senal (
+  codigo TEXT NOT NULL,
+  nombre TEXT NOT NULL,
+  trazo TEXT NOT NULL,
+  marca TEXT NOT NULL,
+  fuente TEXT NOT NULL,
+  actualizado TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
+  actualizado_por TEXT,
+  PRIMARY KEY (codigo)
+);
+CREATE TABLE IF NOT EXISTS cat_isa_pista (
+  numero INTEGER NOT NULL,
+  texto TEXT NOT NULL,
+  fuente TEXT NOT NULL,
+  actualizado TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
+  actualizado_por TEXT,
+  PRIMARY KEY (numero)
+);
+CREATE TABLE IF NOT EXISTS cat_lazo_tipico (
+  variable TEXT NOT NULL,
+  letra TEXT NOT NULL,
+  nombre TEXT NOT NULL,
+  parametros TEXT NOT NULL,
+  fuente TEXT NOT NULL,
+  actualizado TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
+  actualizado_por TEXT,
+  PRIMARY KEY (variable)
+);
+CREATE TABLE IF NOT EXISTS cat_lazo_miembro (
+  variable TEXT NOT NULL,
+  orden INTEGER NOT NULL,
+  etiqueta TEXT NOT NULL,
+  simbolo TEXT NOT NULL,
+  rol TEXT NOT NULL,
+  actualizado TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
+  actualizado_por TEXT,
+  PRIMARY KEY (variable, orden)
+);
+CREATE TABLE IF NOT EXISTS cat_costo_referencia (
+  clave TEXT NOT NULL,
+  nombre TEXT NOT NULL,
+  consulta_web TEXT NOT NULL,
+  magnitud TEXT NOT NULL,
+  unidad TEXT NOT NULL,
+  tamano_ref REAL,
+  costo_ref_usd REAL,
+  anio INTEGER,
+  rango_min REAL,
+  rango_max REAL,
+  correlacion TEXT NOT NULL,
+  categoria TEXT NOT NULL,
+  fuente TEXT NOT NULL,
+  url TEXT NOT NULL,
+  actualizado TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
+  actualizado_por TEXT,
+  PRIMARY KEY (clave)
+);
+CREATE TABLE IF NOT EXISTS cat_equipo (
+  tipo TEXT NOT NULL,
+  nombre TEXT NOT NULL,
+  rubro TEXT NOT NULL,
+  rubros TEXT NOT NULL,
+  clase_en_codigo INTEGER NOT NULL,
+  modulo TEXT NOT NULL,
+  simbolo TEXT NOT NULL,
+  iso_categoria INTEGER,
+  iso_letra TEXT NOT NULL,
+  nombre_referencia TEXT NOT NULL,
+  unidad_capacidad TEXT NOT NULL,
+  costo_clave TEXT,
+  variable_costo TEXT NOT NULL,
+  familia_hand TEXT NOT NULL,
+  equipo_turton TEXT NOT NULL,
+  clase_costo TEXT NOT NULL,
+  nota_costo TEXT NOT NULL,
+  fuente TEXT NOT NULL,
+  actualizado TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
+  actualizado_por TEXT,
+  PRIMARY KEY (tipo)
+);
+CREATE TABLE IF NOT EXISTS cat_equipo_parametro (
+  tipo TEXT NOT NULL,
+  clave TEXT NOT NULL,
+  orden INTEGER NOT NULL,
+  nombre TEXT NOT NULL,
+  tipo_valor TEXT NOT NULL,
+  valor_num REAL,
+  valor_texto TEXT,
+  unidad TEXT NOT NULL,
+  categoria TEXT NOT NULL,
+  fuente TEXT NOT NULL,
+  justificacion TEXT NOT NULL,
+  minimo REAL,
+  maximo REAL,
+  actualizado TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
+  actualizado_por TEXT,
+  PRIMARY KEY (tipo, clave)
+);
+CREATE TABLE IF NOT EXISTS cat_equipo_referencia (
+  id INTEGER NOT NULL,
+  tipo TEXT NOT NULL,
+  punto TEXT NOT NULL,
+  fabricante TEXT NOT NULL,
+  modelo TEXT NOT NULL,
+  nombre_pagina TEXT,
+  proveedor TEXT,
+  capacidad REAL,
+  unidad TEXT NOT NULL,
+  cap_original REAL,
+  unidad_original TEXT NOT NULL,
+  nota_conversion TEXT NOT NULL,
+  precio_texto TEXT,
+  precio_usd REAL,
+  moneda TEXT NOT NULL,
+  precio_puntual INTEGER NOT NULL,
+  usar_en_ajuste INTEGER NOT NULL,
+  anio_precio INTEGER,
+  fecha_consulta TEXT NOT NULL,
+  url TEXT NOT NULL,
+  potencia_kw REAL,
+  largo_m REAL,
+  ancho_m REAL,
+  alto_m REAL,
+  peso_kg REAL,
+  material TEXT,
+  garantia_meses REAL,
+  plazo_entrega_semanas REAL,
+  mtbf_h REAL,
+  mttr_h REAL,
+  confiabilidad_texto TEXT,
+  categoria TEXT NOT NULL,
+  nota TEXT,
+  actualizado TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
+  actualizado_por TEXT,
+  PRIMARY KEY (id)
+);
+CREATE TABLE IF NOT EXISTS cat_tamano_comercial (
+  tipo TEXT NOT NULL,
+  modelo TEXT NOT NULL,
+  magnitud TEXT NOT NULL,
+  capacidad REAL NOT NULL,
+  unidad TEXT NOT NULL,
+  fuente_capacidad TEXT NOT NULL,
+  mtbf_h REAL,
+  mttr_h REAL,
+  fuente_confiabilidad TEXT NOT NULL,
+  precio_usd REAL,
+  anio_precio INTEGER,
+  fuente_precio TEXT NOT NULL,
+  largo_m REAL,
+  ancho_m REAL,
+  alto_m REAL,
+  fuente_dimensiones TEXT NOT NULL,
+  categoria TEXT NOT NULL,
+  url TEXT NOT NULL,
+  actualizado TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
+  actualizado_por TEXT,
+  PRIMARY KEY (tipo, modelo)
+);
+CREATE TABLE IF NOT EXISTS cat_diametro_nominal (
+  dn_mm INTEGER NOT NULL,
+  pulgadas TEXT NOT NULL,
+  fuente TEXT NOT NULL,
+  actualizado TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
+  actualizado_por TEXT,
+  PRIMARY KEY (dn_mm)
+);
+CREATE TABLE IF NOT EXISTS cat_factor_costo (
+  metodo TEXT NOT NULL,
+  clave TEXT NOT NULL,
+  atributo TEXT NOT NULL,
+  orden INTEGER NOT NULL,
+  tipo_valor TEXT NOT NULL,
+  valor_num REAL,
+  valor_texto TEXT,
+  unidad TEXT NOT NULL,
+  categoria TEXT NOT NULL,
+  fuente TEXT NOT NULL,
+  actualizado TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
+  actualizado_por TEXT,
+  PRIMARY KEY (metodo, clave, atributo)
+);
+CREATE TABLE IF NOT EXISTS cat_internacion_pais (
+  pais TEXT NOT NULL,
+  acuerdo TEXT,
+  region_flete TEXT NOT NULL,
+  fuente TEXT NOT NULL,
+  actualizado TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
+  actualizado_por TEXT,
+  PRIMARY KEY (pais)
+);
+CREATE TABLE IF NOT EXISTS cat_parametro_global (
+  clave TEXT NOT NULL,
+  grupo TEXT NOT NULL,
+  nombre TEXT NOT NULL,
+  tipo_valor TEXT NOT NULL,
+  valor_num REAL,
+  valor_texto TEXT,
+  unidad TEXT NOT NULL,
+  categoria TEXT NOT NULL,
+  fuente TEXT NOT NULL,
+  fecha TEXT,
+  minimo REAL,
+  maximo REAL,
+  actualizado TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
+  actualizado_por TEXT,
+  PRIMARY KEY (clave)
+);
+CREATE TABLE IF NOT EXISTS cat_tipo_demanda (
+  id TEXT NOT NULL,
+  nombre TEXT NOT NULL,
+  logica TEXT NOT NULL,
+  descripcion TEXT NOT NULL,
+  modulo TEXT NOT NULL,
+  fuente TEXT NOT NULL,
+  actualizado TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
+  actualizado_por TEXT,
+  PRIMARY KEY (id)
+);
+CREATE TABLE IF NOT EXISTS cat_tipo_planta (
+  id TEXT NOT NULL,
+  nombre TEXT NOT NULL,
+  producto TEXT NOT NULL,
+  materia_prima TEXT NOT NULL,
+  unidad TEXT NOT NULL,
+  region TEXT NOT NULL,
+  rubro TEXT NOT NULL,
+  escenario TEXT,
+  demanda_defecto TEXT,
+  produccion_valor REAL,
+  produccion_unidad TEXT NOT NULL,
+  produccion_fuente TEXT NOT NULL,
+  servicios TEXT NOT NULL,
+  referencias TEXT NOT NULL,
+  equipos_servicio TEXT NOT NULL,
+  actualizado TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
+  actualizado_por TEXT,
+  PRIMARY KEY (id)
+);
+CREATE TABLE IF NOT EXISTS cat_operacion_tipo (
+  planta_id TEXT NOT NULL,
+  orden INTEGER NOT NULL,
+  codigo TEXT NOT NULL,
+  nombre TEXT NOT NULL,
+  funcion TEXT NOT NULL,
+  tipo_equipo TEXT NOT NULL,
+  estados_entrada TEXT NOT NULL,
+  estado_salida TEXT NOT NULL,
+  opcional INTEGER NOT NULL,
+  rama TEXT NOT NULL,
+  servicios TEXT NOT NULL,
+  alternativas TEXT NOT NULL,
+  equivalentes TEXT NOT NULL,
+  nota TEXT NOT NULL,
+  actualizado TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
+  actualizado_por TEXT,
+  PRIMARY KEY (planta_id, orden)
+);
+CREATE TABLE IF NOT EXISTS cat_compatibilidad (
+  planta_id TEXT NOT NULL,
+  demanda_id TEXT NOT NULL,
+  nivel INTEGER NOT NULL,
+  justificacion TEXT NOT NULL,
+  fuente TEXT NOT NULL,
+  actualizado TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
+  actualizado_por TEXT,
+  PRIMARY KEY (planta_id, demanda_id)
+);
+CREATE TABLE IF NOT EXISTS cat_modelo_planta (
+  familia TEXT NOT NULL,
+  id TEXT NOT NULL,
+  orden INTEGER NOT NULL,
+  nombre TEXT NOT NULL,
+  corto TEXT NOT NULL,
+  descripcion TEXT NOT NULL,
+  es_base INTEGER NOT NULL,
+  vigente INTEGER NOT NULL,
+  parametros TEXT NOT NULL,
+  fuente TEXT NOT NULL,
+  actualizado TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
+  actualizado_por TEXT,
+  PRIMARY KEY (familia, id)
+);
+CREATE TABLE IF NOT EXISTS cat_tamano_planta (
+  familia TEXT NOT NULL,
+  id TEXT NOT NULL,
+  orden INTEGER NOT NULL,
+  nombre TEXT NOT NULL,
+  cantidad REAL NOT NULL,
+  unidad_cantidad TEXT NOT NULL,
+  dias INTEGER NOT NULL,
+  horas_dia REAL NOT NULL,
+  media_t_h REAL,
+  descripcion TEXT NOT NULL,
+  citas TEXT NOT NULL,
+  actualizado TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
+  actualizado_por TEXT,
+  PRIMARY KEY (familia, id)
+);
+CREATE TABLE IF NOT EXISTS cat_estado_material (
+  rubro TEXT NOT NULL,
+  codigo TEXT NOT NULL,
+  orden REAL NOT NULL,
+  nombre TEXT NOT NULL,
+  etapa TEXT NOT NULL,
+  fuente TEXT NOT NULL,
+  actualizado TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
+  actualizado_por TEXT,
+  PRIMARY KEY (rubro, codigo)
+);
+CREATE TABLE IF NOT EXISTS cat_precedencia (
+  rubro TEXT NOT NULL,
+  tipo TEXT NOT NULL,
+  acepta TEXT NOT NULL,
+  entrega TEXT NOT NULL,
+  opcional INTEGER NOT NULL,
+  fuente TEXT NOT NULL,
+  actualizado TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
+  actualizado_por TEXT,
+  PRIMARY KEY (rubro, tipo)
+);
+CREATE TABLE IF NOT EXISTS cat_perfil_demanda (
+  id TEXT NOT NULL,
+  nombre TEXT NOT NULL,
+  logica TEXT NOT NULL,
+  unidad TEXT NOT NULL,
+  periodo TEXT NOT NULL,
+  inventariable INTEGER NOT NULL,
+  descripcion TEXT NOT NULL,
+  generador TEXT NOT NULL,
+  fuente TEXT NOT NULL,
+  actualizado TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
+  actualizado_por TEXT,
+  PRIMARY KEY (id)
+);
+CREATE TABLE IF NOT EXISTS cat_distribucion_llegada (
+  id TEXT NOT NULL,
+  nombre TEXT NOT NULL,
+  forma TEXT NOT NULL,
+  explicacion TEXT NOT NULL,
+  explicacion_agar TEXT NOT NULL,
+  densidad TEXT NOT NULL,
+  fuente TEXT NOT NULL,
+  actualizado TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
+  actualizado_por TEXT,
+  PRIMARY KEY (id)
+);
+CREATE TABLE IF NOT EXISTS cat_desafio (
+  id INTEGER NOT NULL,
+  titulo TEXT NOT NULL,
+  enunciado TEXT NOT NULL,
+  producto TEXT NOT NULL,
+  rubro TEXT NOT NULL,
+  demanda TEXT NOT NULL,
+  precios TEXT NOT NULL,
+  autor TEXT NOT NULL,
+  fecha TEXT,
+  activo INTEGER NOT NULL,
+  actualizado TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
+  actualizado_por TEXT,
+  PRIMARY KEY (id)
+);
+CREATE TABLE IF NOT EXISTS cat_calidad_variable (
+  rubro TEXT NOT NULL,
+  id TEXT NOT NULL,
+  orden INTEGER NOT NULL,
+  nombre TEXT NOT NULL,
+  unidad TEXT NOT NULL,
+  lo REAL,
+  hi REAL,
+  limite_desde_parametro TEXT NOT NULL,
+  sd REAL NOT NULL,
+  media_defecto REAL,
+  categoria TEXT NOT NULL,
+  fuente_espec TEXT NOT NULL,
+  fuente_media TEXT NOT NULL,
+  decimales INTEGER NOT NULL,
+  actualizado TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
+  actualizado_por TEXT,
+  PRIMARY KEY (rubro, id)
+);
+CREATE TABLE IF NOT EXISTS cat_parametro_defecto (
+  ambito TEXT NOT NULL,
+  dueno TEXT NOT NULL,
+  clave TEXT NOT NULL,
+  orden INTEGER NOT NULL,
+  nombre TEXT NOT NULL,
+  tipo_valor TEXT NOT NULL,
+  valor_num REAL,
+  valor_texto TEXT,
+  unidad TEXT NOT NULL,
+  categoria TEXT NOT NULL,
+  fuente TEXT NOT NULL,
+  justificacion TEXT NOT NULL,
+  minimo REAL,
+  maximo REAL,
+  paso REAL,
+  decimales INTEGER,
+  opciones TEXT NOT NULL,
+  actualizado TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
+  actualizado_por TEXT,
+  PRIMARY KEY (ambito, dueno, clave)
+);
+CREATE TABLE IF NOT EXISTS cat_version_local (
+  catalogo TEXT NOT NULL PRIMARY KEY,
+  version INTEGER NOT NULL DEFAULT 0,
+  filas INTEGER NOT NULL DEFAULT 0,
+  huella TEXT NOT NULL DEFAULT '',
+  sincronizado TEXT NOT NULL DEFAULT '',
+  origen TEXT NOT NULL DEFAULT 'codigo' CHECK (origen IN ('nube', 'codigo')),
+  cambios_locales INTEGER NOT NULL DEFAULT 0 CHECK (cambios_locales IN (0, 1))
+);

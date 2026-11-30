@@ -1,11 +1,12 @@
-"""PAT 133: alternativas, multicriterio, ΔTmin óptimo (mejoras 1, 2 y 4) y valores de partida citables (mejora 11)."""
+# Título: Alternativas, multicriterio, ΔTmin óptimo (mejoras 1, 2 y 4) y valores de partida citables (mejora 11)
+"""Alternativas, multicriterio, ΔTmin óptimo (mejoras 1, 2 y 4) y valores de partida citables (mejora 11)."""
 import json, os
 import pytest
 from pat_sim.escenarios import agrozzi, pellet
 from pat_sim.motor.resumen import resumen_planta
 from pat_sim.motor import alternativas as AL, costos, calculadoras as K
 
-JSON = os.path.join(os.path.dirname(__file__), "..", "..", "..", "Capitulos 2 a 4 Agrozzi", "scripts", "resultados_cap234.json")
+JSON = os.path.join(os.path.dirname(__file__), "datos", "resultados_modelo_economico.json")
 
 
 @pytest.fixture
@@ -50,7 +51,7 @@ def test_dtmin_optimo_minimiza_el_costo_total(agz):
     o = AL.dTmin_optimo(pl, r, 10.0, dTs=[2.0, 5.0, 10.0, 15.0, 20.0])
     assert o["optimo"]["total"] == min(f["total"] for f in o["filas"])
     q = [f["Q"] for f in o["filas"]]
-    assert q == sorted(q, reverse=True)          # más ΔTmin, menos calor recuperado
+    assert q == sorted(q, reverse=True)
     assert AL.crf(0.10, 15) == pytest.approx(0.131474, rel=1e-5)
 
 

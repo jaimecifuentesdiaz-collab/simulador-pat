@@ -1,4 +1,5 @@
-"""Modo curso: variante reproducible por identificador, clave del profesor y entregas (PAT 133, mejora 16)."""
+# Título: Modo curso
+"""Modo curso: variante reproducible por identificador, clave del profesor y entregas."""
 import shutil, sqlite3
 import pytest
 from pat_sim.datos.bd import BaseDatos, RUTA_PREDETERMINADA
@@ -20,9 +21,8 @@ def test_misma_variante_en_dos_corridas_y_distinta_para_otro():
 
 
 def test_variante_estable_entre_versiones_de_python():
-    # SHA-256 fijo: este número no cambia entre ejecuciones ni computadores (hash() de Python sí cambiaría)
     assert CU.fraccion("12345678-9", "Thb") == CU.fraccion("12345678-9", "Thb")
-    assert CU.fraccion("12345678-9", "Thb") == pytest.approx(int.from_bytes(__import__("hashlib").sha256(b"pat133||12345678-9|Thb").digest()[:7], "big") / 2 ** 56)
+    assert CU.fraccion("12345678-9", "Thb") == pytest.approx(int.from_bytes(__import__("hashlib").sha256(b"sim||12345678-9|Thb").digest()[:7], "big") / 2 ** 56)
 
 
 @pytest.mark.parametrize("rubro", ["tomate", "pellet", "chip", "lena"])
@@ -44,8 +44,10 @@ def test_identificador_vacio():
 
 def test_clave_del_profesor_con_hash_y_sal():
     h1 = CU.hash_clave("profesor2026"); h2 = CU.hash_clave("profesor2026")
-    assert h1 != h2 and "profesor2026" not in h1 and h1.startswith("sha256$")
+    assert h1 != h2 and "profesor2026" not in h1 and h1.startswith("pbkdf2_sha256$600000$")
     assert CU.verificar_clave("profesor2026", h1) and not CU.verificar_clave("otra", h1) and not CU.verificar_clave("x", "")
+    antiguo = CU.hash_clave_antiguo("profesor2026")      # lo ya guardado con el formato antiguo sigue entrando
+    assert antiguo.startswith("sha256$") and CU.verificar_clave("profesor2026", antiguo) and not CU.verificar_clave("otra", antiguo)
 
 
 def test_entregas_y_tabla_del_profesor(bd):
@@ -77,7 +79,6 @@ def test_aplicar_economia_dentro_del_rango():
 
 
 def test_base_vieja_sigue_abriendo_y_recibe_las_tablas(tmp_path):
-    # base creada con el esquema anterior (sin las tablas del curso), con un proyecto guardado
     vieja = tmp_path / "vieja.db"
     if RUTA_PREDETERMINADA.exists():
         shutil.copy(RUTA_PREDETERMINADA, vieja)
@@ -96,4 +97,4 @@ def test_base_vieja_sigue_abriendo_y_recibe_las_tablas(tmp_path):
     if antes:
         p = b.listar_proyectos()[0]; vid = b.ultima_version(p["id"])
         assert b.cargar_version(vid).resuelta
-    BaseDatos(vieja)                                  # abrir otra vez no falla (idempotente)
+    BaseDatos(vieja)

@@ -1,4 +1,5 @@
-"""Pruebas del desafío en blanco y del mantenedor de la base (PAT 135, tarea T7.4). Cada prueba usa una base temporal."""
+# Título: Pruebas del desafío en blanco y del mantenedor de la base
+"""Pruebas del desafío en blanco y del mantenedor de la base. Cada prueba usa una base temporal."""
 import copy, hashlib
 import pytest
 from pat_sim.datos.bd import BaseDatos
@@ -10,7 +11,6 @@ from pat_sim.simbolos import iso10628
 
 @pytest.fixture(scope="module")
 def sembrada():
-    # PAT 135: base en memoria sembrada una sola vez (la semilla de Agrozzi calcula la planta, cerca de 1 s)
     bd = BaseDatos(":memory:")
     m = M.Mantenedor(bd)
     return m, m.sembrar()
@@ -29,10 +29,8 @@ def _desafio(**kw):
     return d
 
 
-# ------------------------------------------------------------------ motor/desafio.py
 def test_validar_desafio_correcto_y_errores():
     assert D.validar(_desafio()) == []
-    # PAT 143 b: «agar» ya es un rubro válido (catalogos/agar.py); el rubro inválido de la prueba pasa a ser «xyz»
     malo = _desafio(titulo=" ", rubro="xyz", precios=[dict(producto="", precio=-1, moneda="Peso", unidad="", fuente="")])
     malo["demanda"] = dict(periodo="quincena", unidad="litros", valores=[1.0, float("nan")], etiquetas=["x"], fuente="")
     err = D.validar(malo)
@@ -61,7 +59,7 @@ def test_serie_demanda_y_conversion():
 
 
 def test_horas_periodo_y_demanda_t_h():
-    d = _desafio()                              # 1, 2 y 3 t por mes de 730 h
+    d = _desafio()
     assert D.horas_periodo(d) == 730.0
     assert D.demanda_t_h(d) == pytest.approx([1 / 730, 2 / 730, 3 / 730])
     t = _desafio(demanda=dict(periodo="temporada", unidad="t", valores=[1824.0], fuente="S"))
@@ -98,7 +96,7 @@ def test_desafio_de_planta_sin_desafio():
 
 
 def test_saludo():
-    assert D.saludo("Jaime  Cifuentes") == "Jaime Cifuentes, su desafío es"   # PAT 140 g: sin «don» por defecto
+    assert D.saludo("Jaime  Cifuentes") == "Jaime Cifuentes, su desafío es"
     assert D.saludo("Ana Pérez", "doña") == "doña Ana Pérez, su desafío es"
     assert D.saludo("Ana Pérez", "") == "Ana Pérez, su desafío es"
     assert D.saludo("  ") == "Su desafío es"
@@ -112,7 +110,6 @@ def test_estado_sesion():
     assert s2["demanda_t_h"] is None
 
 
-# ------------------------------------------------------------------ semillas
 def test_semilla_parametros_con_fuente_y_fecha():
     ps = {p["clave"]: p for p in M.semilla_parametros()}
     assert ps["cepci"]["valor"] == CEPCI_ACTUAL
@@ -144,11 +141,10 @@ def test_semilla_desafios():
     assert a["rubro"] == "general" and len(a["demanda"]["valores"]) == 12 and "Supuesto" in a["demanda"]["fuente"]
     assert all("Supuesto" in p["fuente"] for p in a["precios"] + g["precios"])
     assert g["rubro"] == "tomate" and len(g["demanda"]["valores"]) == 76
-    assert sum(g["demanda"]["valores"]) == pytest.approx(64500.0, rel=1e-4)      # pasta de la temporada del modelo
+    assert sum(g["demanda"]["valores"]) == pytest.approx(64500.0, rel=1e-4)
     assert len(M.semilla_desafios()) == 2
 
 
-# ------------------------------------------------------------------ mantenedor: tablas y siembra
 def test_tablas_en_la_misma_base(tmp_path):
     bd = BaseDatos(tmp_path / "x.db"); m = M.Mantenedor(bd)
     assert m.ruta == bd.ruta and m.contar() == {t: 0 for t in M.TABLAS}
@@ -157,7 +153,7 @@ def test_tablas_en_la_misma_base(tmp_path):
     nombres = {f[0] for f in con.execute("SELECT name FROM sqlite_master WHERE type='table'")}
     con.close()
     assert set(M.TABLAS) <= nombres and "proyectos" in nombres
-    M.Mantenedor(bd)                              # abrir de nuevo no falla (CREATE TABLE IF NOT EXISTS)
+    M.Mantenedor(bd)
 
 
 def test_sembrar_idempotente_y_sin_pisar_lo_editado(sembrada):
@@ -218,9 +214,9 @@ def test_crud_desafios(man):
     d["enunciado"] = "diseñar otra planta"; man.guardar_desafio(d)
     assert man.obtener_desafio("Prueba")["enunciado"] == "diseñar otra planta"
     with pytest.raises(ValueError):
-        man.guardar_desafio(_desafio())                       # título repetido
+        man.guardar_desafio(_desafio())
     with pytest.raises(ValueError):
-        man.guardar_desafio(_desafio(titulo="Otro", rubro="xyz"))   # no válido (PAT 143 b: «agar» ya es un rubro válido)
+        man.guardar_desafio(_desafio(titulo="Otro", rubro="xyz"))
     with pytest.raises(KeyError):
         man.guardar_desafio(dict(_desafio(titulo="Z"), id=999))
     j = man.guardar_desafio(_desafio(titulo="Segundo", activo=False))
@@ -232,17 +228,16 @@ def test_crud_desafios(man):
 
 
 def test_usuarios_con_rol(man):
-    man.guardar_usuario("Carlos.Torres@utalca.cl", "profesor", "clave-segura")
-    assert man.rol_de("carlos.torres@utalca.cl", "clave-segura") == "profesor"
-    assert man.rol_de("carlos.torres@utalca.cl", "otra") is None and man.rol_de("nadie", "x") is None
-    man.guardar_usuario("carlos.torres@utalca.cl", "profesor")                 # sin clave: conserva la anterior
-    assert man.rol_de("carlos.torres@utalca.cl", "clave-segura") == "profesor"
+    man.guardar_usuario("Docente.Prueba@ejemplo.cl", "profesor", "clave-segura")
+    assert man.rol_de("docente.prueba@ejemplo.cl", "clave-segura") == "profesor"
+    assert man.rol_de("docente.prueba@ejemplo.cl", "otra") is None and man.rol_de("nadie", "x") is None
+    man.guardar_usuario("docente.prueba@ejemplo.cl", "profesor")
+    assert man.rol_de("docente.prueba@ejemplo.cl", "clave-segura") == "profesor"
     assert man.listar_usuarios()[0]["con_clave"] and "clave" not in str(man.listar_usuarios()[0].get("clave_hash", ""))
     with pytest.raises(ValueError):
         man.guardar_usuario("x", "rector")
 
 
-# ------------------------------------------------------------------ funciones de módulo
 def test_mantenedor_y_sembrar_de_modulo(tmp_path):
     bd = BaseDatos(tmp_path / "m.db")
     assert M.mantenedor(bd) is M.mantenedor(bd)
@@ -259,9 +254,9 @@ def test_obtener_desde_la_base_y_con_respaldo(sembrada, tmp_path):
     assert M.obtener("parametro", "dolar", bd=m) == 1000.0
     assert M.obtener("parametro", "dolar", bd=m, fila=True)["fuente"] == "Editado"
     malo = tmp_path / "no_es_base.db"; malo.write_bytes(b"esto no es una base SQLite" * 100)
-    assert M.obtener("parametro", "cepci", bd=str(malo)) == CEPCI_ACTUAL               # la base falla: semilla
+    assert M.obtener("parametro", "cepci", bd=str(malo)) == CEPCI_ACTUAL
     vacia = BaseDatos(tmp_path / "vacia.db")
-    assert M.obtener("simbolo", "bomba", bd=vacia)["svg"] == iso10628.SIMBOLOS["bomba"][3]   # sin la fila: semilla
+    assert M.obtener("simbolo", "bomba", bd=vacia)["svg"] == iso10628.SIMBOLOS["bomba"][3]
     assert M.obtener("equipo", "caldera_gas", bd=vacia)["nombre"] == "Caldera a gas natural"
     assert M.obtener("desafio", "Secado de agar agar (desafío en blanco)", bd=vacia)["rubro"] == "general"
     assert M.obtener("desafio", 12345, bd=vacia, defecto="nada") == "nada"
@@ -310,23 +305,32 @@ def test_desafios_sembrados_parten_en_blanco(sembrada):
     assert D.planta_vacia(g).rubro == "tomate" and D.estadisticas(g)["periodo_maximo"].startswith("Día")
 
 
-# ------------------------------------------------------------------ clave del profesor
-def test_hash_sha256_y_clave_por_defecto():
-    assert M.hash_sha256("torres2026") == hashlib.sha256(b"torres2026").hexdigest() == M.HASH_CLAVE_DEFECTO
+def test_hash_sha256_y_sin_clave_por_defecto():
+    """El mantenedor ya no trae un hash ni una clave docente por defecto (revisión de seguridad, hallazgo 1)."""
+    assert M.hash_sha256("otra") == hashlib.sha256(b"otra").hexdigest()
+    assert not hasattr(M, "HASH_CLAVE_DEFECTO")
 
 
 def test_hash_esperado_orden_de_prioridad():
-    h = M.hash_sha256("otra")
-    assert M.hash_esperado({"PROFESOR_CLAVE_SHA256": h.upper()}, {}) == (h, "secrets")
-    assert M.hash_esperado({"PROFESOR_CLAVE_SHA256": ""}, {"PROFESOR_CLAVE_SHA256": h}) == (h, "entorno")
-    assert M.hash_esperado(None, {}) == (M.HASH_CLAVE_DEFECTO, "defecto")
+    """PROFESOR_CLAVE_HASH (PBKDF2) de los secretos o del entorno; el secreto antiguo solo con aviso; sin secreto, acceso cerrado."""
+    from pat_sim.datos import clave_docente as CD
+    h = CD.hash_clave_docente("otra", "00" * 16, 1000)
+    assert M.hash_esperado({CD.NOMBRE_SECRETO: h}, {}) == (h, "secrets")
+    assert M.hash_esperado({CD.NOMBRE_SECRETO: ""}, {CD.NOMBRE_SECRETO: h}) == (h, "entorno")
+    antiguo = M.hash_sha256("otra")
+    assert M.hash_esperado({"PROFESOR_CLAVE_SHA256": antiguo.upper()}, {}) == (antiguo, "secrets_antiguo")
+    assert M.hash_esperado(None, {}) == ("", "sin_clave")
 
-    class SinArchivo:                      # como st.secrets cuando no hay secrets.toml
+    class SinArchivo:
         def get(self, k):
             raise FileNotFoundError("sin secrets.toml")
-    assert M.hash_esperado(SinArchivo(), {}) == (M.HASH_CLAVE_DEFECTO, "defecto")
+    assert M.hash_esperado(SinArchivo(), {}) == ("", "sin_clave")
 
 
 def test_verificar_profesor():
-    assert M.verificar_profesor("torres2026") and not M.verificar_profesor("Torres2026") and not M.verificar_profesor("")
-    assert M.verificar_profesor("otra", M.hash_sha256("otra")) and not M.verificar_profesor("torres2026", M.hash_sha256("otra"))
+    """Sin hash esperado ninguna clave entra; con PBKDF2 o con el SHA-256 antiguo entra solo la clave correcta."""
+    from pat_sim.datos import clave_docente as CD
+    assert not M.verificar_profesor("otra") and not M.verificar_profesor("")
+    h = CD.hash_clave_docente("otra", "00" * 16, 1000)
+    assert M.verificar_profesor("otra", h) and not M.verificar_profesor("Otra", h)
+    assert M.verificar_profesor("otra", M.hash_sha256("otra")) and not M.verificar_profesor("x", M.hash_sha256("otra"))

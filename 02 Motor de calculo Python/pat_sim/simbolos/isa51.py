@@ -1,13 +1,21 @@
+# Título: Identificación y símbolos de instrumentos según ISA-5.1
 """Identificación y símbolos de instrumentos según ISA-5.1.
 
 Fuente: Carballo, J. y Romero, D. (2011). Tutorial norma ISA S5.1 y diagramas P&ID. Universidad Tecnológica de Bolívar
 (PROCESOS 2 DESCARGA\\0062398 (1).pdf): Tabla 3 (letras de identificación, p. 18), Tabla 4 (símbolos de dispositivos, p. 20),
 Tabla 15 (líneas de conexión, p. 34) y Tabla 17 (elementos finales de control, p. 37). La norma ISA-5.1-2024 es pagada.
+
+Las constantes de este módulo son el respaldo del programa. Las funciones primera_letra, letras_sucesivas, modificadores, senales,
+elementos, simbolos_isa51, simbolos_isa54 y nombre_simbolo entregan las mismas estructuras desde los catálogos cat_norma_letra,
+cat_isa_senal y cat_simbolo (Supabase o la copia local) cuando están leídos y, si no, las constantes; el resto del programa usa las
+funciones.
 """
 from __future__ import annotations
 import re
 
-PRIMERA_LETRA = {  # variable medida o de inicio
+from ..datos import catalogos as _CAT, catalogos_adaptadores_etapa1 as _AD
+
+PRIMERA_LETRA = {
     "A": "Análisis", "B": "Llama, combustión", "C": "Conductividad (a elección del usuario)", "D": "Densidad",
     "E": "Tensión eléctrica", "F": "Caudal", "G": "Calibre, dimensión", "H": "Manual", "I": "Corriente eléctrica",
     "J": "Potencia", "K": "Tiempo", "L": "Nivel", "M": "Humedad", "N": "A elección del usuario", "O": "A elección del usuario",
@@ -15,22 +23,21 @@ PRIMERA_LETRA = {  # variable medida o de inicio
     "U": "Multivariable", "V": "Vibración", "W": "Peso, fuerza", "X": "Sin clasificar", "Y": "Evento, estado", "Z": "Posición",
 }
 MODIFICADORES = {"D": "Diferencial", "F": "Relación (fracción)", "Q": "Totalizador", "J": "Exploración"}
-LETRAS_SUCESIVAS = {  # lectura pasiva o función de salida
+LETRAS_SUCESIVAS = {
     "A": "Alarma", "B": "A elección del usuario", "C": "Controlador", "E": "Elemento primario (sensor)", "G": "Visor, indicador local",
     "H": "Alto", "I": "Indicador", "K": "Estación de control", "L": "Bajo, luz piloto", "M": "Medio", "N": "A elección del usuario",
     "O": "Orificio, restricción", "P": "Punto de prueba", "R": "Registrador", "S": "Interruptor", "T": "Transmisor",
     "V": "Válvula, compuerta, actuador", "W": "Pozo, vaina", "X": "Sin clasificar", "Y": "Relé, convertidor, cálculo", "Z": "Elemento final no clasificado",
 }
-UBICACIONES = {  # Tabla 4
+UBICACIONES = {
     "campo": "Montado en campo", "panel": "Panel principal (sala de control), accesible al operador",
     "panel_auxiliar": "Panel auxiliar, accesible al operador", "detras_panel": "Detrás del panel, no accesible al operador",
     "dcs": "Sistema de control distribuido (función compartida en pantalla)", "plc": "Controlador lógico programable", "computador": "Función de computador",
 }
-SENALES = {  # Tabla 15: patrón de trazo SVG
+SENALES = {
     "proceso": ("Conexión a proceso o suministro", "", ""), "electrica": ("Señal eléctrica", "6 3", ""),
     "neumatica": ("Señal neumática", "", "neumatica"), "datos": ("Enlace de datos o software", "", "datos"),
     "capilar": ("Tubo capilar", "", "capilar"), "hidraulica": ("Señal hidráulica", "", "hidraulica"),
-    # PAT 134: señal electromagnética o sónica guiada, trazo sinusoidal (ISA-5.1, líneas de instrumento; sin número de tabla)
     "electromagnetica": ("Señal electromagnética o sónica (guiada)", "", "electromagnetica"),
 }
 
@@ -45,10 +52,11 @@ def interpretar(letras: str) -> dict:
     t = letras.strip().upper()
     if not re.fullmatch(r"[A-Z]{1,5}", t):
         raise ValueError("La identificación debe tener de 1 a 5 letras")
-    var = PRIMERA_LETRA.get(t[0]); resto = t[1:]; mod = None
-    if len(resto) > 1 and resto[0] in MODIFICADORES:   # modificador de la primera letra (PDIC, FQI)
-        mod, resto = MODIFICADORES[resto[0]], resto[1:]
-    funciones = [LETRAS_SUCESIVAS.get(c, "?") for c in resto]
+    var = primera_letra().get(t[0]); resto = t[1:]; mod = None
+    if len(resto) > 1 and resto[0] in modificadores():
+        mod, resto = modificadores()[resto[0]], resto[1:]
+    sucesivas = letras_sucesivas()
+    funciones = [sucesivas.get(c, "?") for c in resto]
     if "?" in funciones:
         raise ValueError(f"Letra sucesiva no válida en {t}")
     return dict(letras=t, variable=var, modificador=mod, funciones=funciones,
@@ -56,13 +64,14 @@ def interpretar(letras: str) -> dict:
 
 
 def tag(letras: str, numero: str, sufijo: str = "") -> str:
+    """Etiqueta de instrumento con letras en mayúsculas, número y sufijo opcional, unidos por guion."""
     return f"{letras.upper()}-{numero}{sufijo}"
 
 
 def burbuja(letras: str, numero: str, x: float, y: float, ubicacion: str = "campo", r: float = 16, funcion: str | None = None) -> str:
     """Burbuja del instrumento centrada en (x, y), según su ubicación (Tabla 4).
 
-    PAT 134: con «funcion» (discreto, compartido, computador o plc) la forma sale del tipo de instrumento y la raya
+    Con «funcion» (discreto, compartido, computador o plc) la forma sale del tipo de instrumento y la raya
     horizontal de la ubicación (campo, panel, panel_auxiliar o detras_panel), para las 16 combinaciones de la Tabla 4.
     Sin «funcion» se mantiene la lectura anterior, en que dcs, plc y computador van en el panel principal."""
     if funcion in FUNCIONES:
@@ -102,7 +111,7 @@ def burbuja(letras: str, numero: str, x: float, y: float, ubicacion: str = "camp
 
 def linea(x1, y1, x2, y2, tipo: str = "electrica") -> str:
     """Línea de señal según la Tabla 15."""
-    nm, dash, deco = SENALES.get(tipo, SENALES["electrica"])
+    nm, dash, deco = senales().get(tipo) or senales().get("electrica") or SENALES["electrica"]
     s = f'<path d="M{x1} {y1} L{x2} {y2}" stroke="#111" stroke-width="1" fill="none"' + (f' stroke-dasharray="{dash}"' if dash else "") + "/>"
     if deco:
         import math
@@ -117,9 +126,9 @@ def linea(x1, y1, x2, y2, tipo: str = "electrica") -> str:
                 s += f'<circle cx="{cx}" cy="{cy}" r="2.5" fill="#fff" stroke="#111"/>'
             elif deco == "capilar":
                 s += f'<path d="M{cx - 3} {cy - 3} L{cx + 3} {cy + 3} M{cx + 3} {cy - 3} L{cx - 3} {cy + 3}" stroke="#111"/>'
-            elif deco == "hidraulica":       # PAT 134: marca en L (raya perpendicular con un pie a lo largo de la línea)
+            elif deco == "hidraulica":
                 s += f'<path d="M{cx - nx * 4} {cy - ny * 4} L{cx + nx * 4} {cy + ny * 4} L{cx + nx * 4 + ux * 4} {cy + ny * 4 + uy * 4}" stroke="#111" fill="none"/>'
-    if deco == "electromagnetica":            # PAT 134: la línea entera es una onda sinusoidal
+    if deco == "electromagnetica":
         s = f'<path d="{_onda(x1, y1, x2, y2)}" stroke="#111" stroke-width="1" fill="none"/>'
     return s
 
@@ -139,8 +148,6 @@ def _onda(x1, y1, x2, y2, paso: float = 10.0, amp: float = 3.5) -> str:
     return " ".join(d)
 
 
-# ---------------------------------------------------------------- PAT 134: catálogo de símbolos para el lienzo de Diseño
-# Tipo de instrumento (forma de la burbuja) y ubicación (raya horizontal) de la Tabla 4: 4 × 4 combinaciones.
 FUNCIONES = {"discreto": "Instrumento discreto", "compartido": "Pantalla compartida o control compartido (DCS)",
              "computador": "Función de computador", "plc": "Controlador lógico programable (PLC)"}
 LUGARES = {"campo": "Montado en campo", "panel": "Panel principal, accesible al operador",
@@ -187,16 +194,82 @@ def _elementos() -> dict:
 
 
 ELEMENTOS = _elementos()
-# símbolo → si sus letras se validan con la tabla de ISA-5.1 (los de ISA-5.4 llevan un código libre)
 SIMBOLOS_ISA51 = {e["simbolo"] for e in ELEMENTOS.values() if e["isa51"]} | {""}
 SIMBOLOS_ISA54 = {e["simbolo"] for e in ELEMENTOS.values() if not e["isa51"]}
-NOMBRE_SIMBOLO = {"": "Burbuja de instrumento", "discreto": "Instrumento discreto", "compartido": "Pantalla compartida o control (DCS)",
-                  "computador": "Función de computador", "plc": "Controlador lógico programable (PLC)",
+NOMBRE_SIMBOLO_BASE = {"": "Burbuja de instrumento", "discreto": "Instrumento discreto", "compartido": "Pantalla compartida o control (DCS)",
+                       "computador": "Función de computador", "plc": "Controlador lógico programable (PLC)"}
+NOMBRE_SIMBOLO = {**NOMBRE_SIMBOLO_BASE,
                   **{e["simbolo"]: e["nombre"] for e in ELEMENTOS.values() if e["simbolo"] not in FUNCIONES}}
 
 
+def primera_letra() -> dict[str, str]:
+    """Primeras letras de identificación (variable medida) desde cat_norma_letra; sin catálogo, PRIMERA_LETRA del código."""
+    return _CAT.catalogo("cat_norma_letra", _AD.primera_letra, lambda: PRIMERA_LETRA)
+
+
+def letras_sucesivas() -> dict[str, str]:
+    """Letras sucesivas de identificación (función del instrumento) desde cat_norma_letra; sin catálogo, LETRAS_SUCESIVAS del código."""
+    return _CAT.catalogo("cat_norma_letra", _AD.letras_sucesivas, lambda: LETRAS_SUCESIVAS)
+
+
+def modificadores() -> dict[str, str]:
+    """Letras modificadoras (diferencial, relación, totalizador, exploración) desde cat_norma_letra; sin catálogo, las del código."""
+    return _CAT.catalogo("cat_norma_letra", _AD.modificadores, lambda: MODIFICADORES)
+
+
+def senales() -> dict[str, tuple[str, str, str]]:
+    """Líneas de señal de la Tabla 15 (nombre, trazo, marca) desde cat_isa_senal; sin catálogo, SENALES del código."""
+    return _CAT.catalogo("cat_isa_senal", _AD.senales_isa, lambda: SENALES)
+
+
+def elementos() -> dict[str, dict]:
+    """Elementos de instrumentación ISA-5.1 e ISA-5.4 desde cat_simbolo; sin catálogo, ELEMENTOS del código."""
+    return _CAT.catalogo("cat_simbolo", _AD.elementos_isa, lambda: ELEMENTOS)
+
+
+def _simbolos_con(elementos_: dict, isa51: bool) -> set:
+    """Conjunto de símbolos de los elementos que son (o no son) de ISA-5.1."""
+    return {e["simbolo"] for e in elementos_.values() if e["isa51"] is isa51}
+
+
+def _nombres_de(elementos_: dict) -> dict:
+    """Nombre de cada símbolo: los cinco tipos de burbuja fijos y el nombre de cada elemento que no es una burbuja."""
+    return {**NOMBRE_SIMBOLO_BASE, **{e["simbolo"]: e["nombre"] for e in elementos_.values() if e["simbolo"] not in FUNCIONES}}
+
+
+def _simbolos_isa51_de_filas(filas) -> set:
+    """SIMBOLOS_ISA51 desde las filas de cat_simbolo."""
+    return _simbolos_con(_AD.elementos_isa(filas), True) | {""}
+
+
+def _simbolos_isa54_de_filas(filas) -> set:
+    """SIMBOLOS_ISA54 desde las filas de cat_simbolo."""
+    return _simbolos_con(_AD.elementos_isa(filas), False)
+
+
+def _nombre_simbolo_de_filas(filas) -> dict:
+    """NOMBRE_SIMBOLO desde las filas de cat_simbolo."""
+    return _nombres_de(_AD.elementos_isa(filas))
+
+
+def simbolos_isa51() -> set:
+    """Símbolos que pertenecen a ISA-5.1 (más la burbuja sin tipo) desde cat_simbolo; sin catálogo, SIMBOLOS_ISA51 del código."""
+    return _CAT.catalogo("cat_simbolo", _simbolos_isa51_de_filas, lambda: SIMBOLOS_ISA51)
+
+
+def simbolos_isa54() -> set:
+    """Símbolos de los elementos del diagrama de lazo ISA-5.4 desde cat_simbolo; sin catálogo, SIMBOLOS_ISA54 del código."""
+    return _CAT.catalogo("cat_simbolo", _simbolos_isa54_de_filas, lambda: SIMBOLOS_ISA54)
+
+
+def nombre_simbolo() -> dict:
+    """Nombre legible de cada símbolo desde cat_simbolo; sin catálogo, NOMBRE_SIMBOLO del código."""
+    return _CAT.catalogo("cat_simbolo", _nombre_simbolo_de_filas, lambda: NOMBRE_SIMBOLO)
+
+
 def valida_isa51(simbolo: str) -> bool:
-    return (simbolo or "") in SIMBOLOS_ISA51
+    """True si el símbolo pertenece al conjunto de símbolos ISA 5.1."""
+    return (simbolo or "") in simbolos_isa51()
 
 
 def validar_codigo(simbolo: str, letras: str) -> str:
@@ -225,9 +298,9 @@ def simbolo_svg(simbolo: str, letras: str, numero: str, x: float = 0, y: float =
     T = lambda tx, ty, t, fs=8, extra="": f'<text x="{x + tx * k}" y="{y + ty * k}" font-size="{fs}" text-anchor="middle" font-family="Arial"{extra}>{_x(t)}</text>'
     et = tag(letras, numero) if str(numero or "") else str(letras).upper()
     etq = T(0, 30, et)
-    nombre = NOMBRE_SIMBOLO.get(simbolo, simbolo)
+    nombre = nombre_simbolo().get(simbolo, simbolo)
     g = [f'<g><title>{_x(tag(letras, numero))}: {_x(nombre)}</title>']
-    cuerpo = "M-14 2 L14 18 L14 2 L-14 18 Z"                  # cuerpo de la válvula (dos triángulos opuestos)
+    cuerpo = "M-14 2 L14 18 L14 2 L-14 18 Z"
     if simbolo == "valvula_diafragma":
         g += [P(cuerpo), P("M0 10 V-4"), P("M-11 -4 A11 9 0 0 1 11 -4 Z"), etq]
     elif simbolo == "valvula_piston":

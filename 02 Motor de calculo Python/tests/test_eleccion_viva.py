@@ -1,4 +1,5 @@
-"""PAT 139 (punto 6): elección en vivo de la Planta real y de Equipos auxiliares, con «Generar automáticamente» y «Deshacer»
+# Título: Elección en vivo de la Planta real y de Equipos auxiliares, con «Generar automáticamente» y «Deshacer»
+"""Elección en vivo de la Planta real y de Equipos auxiliares, con «Generar automáticamente» y «Deshacer»
 (motor/eleccion_viva.py y motor/eleccion_auxiliares.py)."""
 import sys
 import types
@@ -24,10 +25,8 @@ def _n_elegidas(pl):
     return sum(1 for r in S.requerimientos(pl) if r["actual"])
 
 
-# ---------------------------------------------------------------- pila de cambios
 def test_elegir_de_uno_en_uno_y_deshacer_dos_veces():
     pl = _agrozzi(); h = LZ.Historial(30); c = _cands(pl)
-    # PAT 139 (14-11): con la base de respaldo, W1 trae solo opciones de Williams; se usa el último candidato (no el cuarto)
     r1 = EV.aplicar_candidato(pl, h, c["W1"][-1])
     r2 = EV.aplicar_candidato(pl, h, c["Z1"][0])
     assert r1["cambio"] and r2["cambio"] and h.resumen()["deshacer"] == 2 and _n_elegidas(pl) == 2
@@ -35,7 +34,7 @@ def test_elegir_de_uno_en_uno_y_deshacer_dos_veces():
     assert EV.deshacer(pl, h)["ok"]; pl.resolver()
     assert _n_elegidas(pl) == 1 and S.seleccion_actual(pl.equipos["Z1"]) is None
     assert EV.deshacer(pl, h)["ok"]; pl.resolver()
-    assert _n_elegidas(pl) == 0 and not EV.deshacer(pl, h)["ok"]          # sin más pasos: avisa, no falla
+    assert _n_elegidas(pl) == 0 and not EV.deshacer(pl, h)["ok"]
     assert EV.rehacer(pl, h)["ok"]; pl.resolver()
     assert S.seleccion_actual(pl.equipos["W1"])["modelo"] == c["W1"][-1]["modelo"]
 
@@ -52,7 +51,7 @@ def test_generar_automaticamente_es_un_solo_paso_y_usa_el_menor_c():
     r = EV.generar_automaticamente(pl, h, c)
     assert r["cambio"] and r["n"] == len(c) and h.resumen()["deshacer"] == 1
     for eid, cs in c.items():
-        assert cs == sorted(cs, key=lambda x: x["C"])                       # lista ordenada por C
+        assert cs == sorted(cs, key=lambda x: x["C"])
         best = CT.mejor_opcion(pl, eid, None, False)
         act = S.seleccion_actual(pl.equipos[eid])
         assert (act["modelo"], act["n"]) == (best["modelo"], best["n"])
@@ -96,16 +95,16 @@ def test_deshacer_tambien_vuelve_atras_el_layout_en_orden():
     assert EV.procesar_evento(pl, h, dict(evento="mover", datos=dict(id="W1", x=x0 + 200, y=pl.equipos["W1"].y)), c)["ok"]
     assert pl.equipos["W1"].x == x0 + 200 and h.resumen()["etiqueta_deshacer"] == "mover W1"
     EV.deshacer(pl, h); pl.resolver()
-    assert pl.equipos["W1"].x == x0 and S.seleccion_actual(pl.equipos["W1"]) is not None   # primero el movimiento
+    assert pl.equipos["W1"].x == x0 and S.seleccion_actual(pl.equipos["W1"]) is not None
     EV.deshacer(pl, h); pl.resolver()
-    assert S.seleccion_actual(pl.equipos["W1"]) is None                                       # después la elección
+    assert S.seleccion_actual(pl.equipos["W1"]) is None
 
 
 def test_eventos_del_lienzo():
     pl = _agrozzi(); h = LZ.Historial(30); c = _cands(pl)
     cid = c["W1"][1]["id"]
     r = EV.procesar_evento(pl, h, dict(evento="elegir", datos=dict(objetivo="Z1", candidato=cid)), c)
-    assert not r["ok"] and "W1" in r["mensaje"] and _n_elegidas(pl) == 0       # soltado sobre otra etapa: no se aplica
+    assert not r["ok"] and "W1" in r["mensaje"] and _n_elegidas(pl) == 0
     assert EV.procesar_evento(pl, h, dict(evento="elegir", datos=dict(objetivo="W1", candidato=cid)), c)["ok"]
     assert not EV.procesar_evento(pl, h, dict(evento="elegir", datos=dict(candidato="no existe")), c)["ok"]
     assert EV.procesar_evento(pl, h, dict(evento="generar", datos={}), c)["ok"] and _n_elegidas(pl) == len(c)
@@ -135,7 +134,6 @@ def test_cuatro_rubros_generar_y_deshacer(mod):
     assert _n_elegidas(pl) == 0
 
 
-# ---------------------------------------------------------------- equipos auxiliares
 def test_auxiliares_candidatos_con_c_y_esquemas():
     pl = _agrozzi()
     o = EA.objetivos(pl, AX.auxiliares(pl), buscar_en_linea=False)
@@ -149,7 +147,7 @@ def test_auxiliares_candidatos_con_c_y_esquemas():
     b = next(ob for ob in o["objetivos"] if ob["clase"] == "bomba")
     uno = next(c for c in b["candidatos"] if c["n"] == 1 and c["k"] == 1)
     dos = next(c for c in b["candidatos"] if c["n"] == 2 and c["k"] == 2)
-    assert dos["precio_usd"] == pytest.approx(uno["precio_usd"] * 0.5 ** 0.67)       # Williams con n = 0,67 de la bomba (Turton)
+    assert dos["precio_usd"] == pytest.approx(uno["precio_usd"] * 0.5 ** 0.67)
     v = next(ob for ob in o["objetivos"] if ob["clase"] == "estanque")
     assert v["dianas"][0].startswith("TK ")
 
@@ -166,7 +164,7 @@ def test_auxiliares_eleccion_queda_en_la_planta_y_se_deshace():
     r = EA.generar_automaticamente(pl, h, o)
     assert r["cambio"] and EA.estado(pl, o)["n_elegidos"] == len(o)
     assert EA.estado(pl, o)["C"] == pytest.approx(EA.estado(pl, o)["C_min"])
-    copia = LZ.restaurar(agrozzi.crear(), LZ.instantanea(pl))                 # la elección viaja con la planta guardada
+    copia = LZ.restaurar(agrozzi.crear(), LZ.instantanea(pl))
     assert len(EA.elecciones(copia)) == len(o)
     EV.deshacer(pl, h); EV.deshacer(pl, h); pl.resolver()
     assert EA.elecciones(pl) == {} and pl.resuelta

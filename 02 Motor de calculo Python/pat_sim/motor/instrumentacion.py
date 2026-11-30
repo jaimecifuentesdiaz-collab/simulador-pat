@@ -1,4 +1,5 @@
-"""Instrumentos ISA-5.1 y elementos de lazo ISA-5.4 en el lienzo de Diseño (PAT 134, pedido de Jaime del 04-11-2026).
+# Título: Instrumentos ISA-5.1 y elementos de lazo ISA-5.4 en el lienzo de Diseño
+"""Instrumentos ISA-5.1 y elementos de lazo ISA-5.4 en el lienzo de Diseño.
 
 Funciones sin interfaz, que se prueban solas y que usa pat_sim.motor.lienzo.aplicar_evento:
 - agregar(pl, clave, x, y, equipo, corriente): agrega al soltar un símbolo del catálogo «Instrumentación ISA-5.1 y ISA-5.4».
@@ -8,24 +9,25 @@ Funciones sin interfaz, que se prueban solas y que usa pat_sim.motor.lienzo.apli
   electromagnética o conexión a proceso) del instrumento a un equipo, a una corriente o a otro instrumento.
 - mover, quitar, limpiar (borra las líneas que quedaron sin destino), posiciones y datos (lo que dibuja el lienzo).
 - lazos(pl): agrupa por número de lazo para la pantalla Lazos de control y su diagrama de lazo ISA-5.4.
-PAT 142 (pedido de Jaime del 19-11-2026: lazos de control puestos directo en el lienzo y conectables entre sí):
 - agregar_lazo(pl, variable, equipo, …): lazo típico de temperatura, presión, nivel, caudal o concentración con sus instrumentos y
   sus líneas de señal (medición, controlador, convertidor I/P y elemento final), con el número de lazo siguiente libre.
 - Campos de ISA-5.4 en cada instrumento (acción en falla, alimentación, acción del controlador y consigna) y relación entre lazos
   en la línea de señal que une instrumentos de lazos distintos (cascada, razón, prealimentación o enclavamiento).
-- relaciones(pl), revisar_lazos(pl) (base del validador de la tarea 6) y lazos_lienzo(pl) (rectángulo y rótulo de cada lazo).
+- relaciones(pl), revisar_lazos(pl) y lazos_lienzo(pl) (rectángulo y rótulo de cada lazo).
 El identificador de un instrumento es su etiqueta ISA-5.1 (letras-número, por ejemplo TIC-101), que no se puede repetir.
 Fuentes: las mismas de pat_sim.simbolos.isa51 (Carballo y Romero, 2011, Tablas 3, 4, 15 y 17) y la estructura de ISA-5.4.
+
+TIPICOS es el respaldo del programa: la función tipicos() entrega la misma estructura desde los catálogos cat_lazo_tipico y
+cat_lazo_miembro (Supabase o la copia local) cuando están leídos y, si no, la constante.
 """
 from __future__ import annotations
 import re
 from .planta import Planta, Instrumento
+from ..datos import catalogos as _CAT, catalogos_adaptadores_etapa1 as _AD
 from ..simbolos import isa51
 
 GRILLA_INS = 10
 TIPOS_DESTINO = ("equipo", "corriente", "instrumento")
-# PAT 142: datos mínimos de ISA-5.4 (diapositivas ISA del curso: acción en falla p. 23, alimentación p. 26, consigna p. 27 y
-# sentido de acción p. 28) y relación entre lazos (requisito 3 de la p. 32)
 ACCIONES_FALLA = {"FC": "Cierra en falla (FC)", "FO": "Abre en falla (FO)", "FL": "Se bloquea en la última posición (FL)",
                   "FI": "Indeterminada en falla (FI)"}
 ACCIONES = {"directa": "Directa: sube la medición, sube la salida", "inversa": "Inversa: sube la medición, baja la salida"}
@@ -38,10 +40,12 @@ LARGO_TEXTO_ISA54 = 40
 
 
 def ident(ins: Instrumento) -> str:
+    """Identificador (tag) del instrumento, formado con sus letras y su número de lazo según ISA-5.1."""
     return isa51.tag(ins.letras, ins.numero)
 
 
 def buscar(pl: Planta, id_: str) -> Instrumento:
+    """Instrumento de la planta con el identificador id_; levanta ValueError si ya no existe."""
     for i in pl.instrumentos:
         if ident(i) == id_:
             return i
@@ -54,10 +58,12 @@ def clave_corriente(c) -> str:
 
 
 def clave_senal(origen: str, s: dict) -> str:
+    """Clave de texto de la línea de señal s que sale del instrumento origen: origen>tipo:destino."""
     return f"{origen}>{s.get('tipo')}:{s.get('destino')}"
 
 
 def _redondear(v) -> float:
+    """Redondea v al múltiplo más cercano de la grilla de instrumentos GRILLA_INS."""
     return float(round(float(v) / GRILLA_INS) * GRILLA_INS)
 
 
@@ -77,23 +83,25 @@ def siguiente_numero(pl: Planta, simbolo: str = "", letras: str = "") -> str:
 
 
 def agregar(pl: Planta, clave: str, x: float | None, y: float | None, equipo: str | None = None, corriente: str | None = None) -> Instrumento:
-    """x o y None: el símbolo queda junto a su equipo (o arriba a la izquierda si no tiene) hasta que se mueva."""
-    if clave not in isa51.ELEMENTOS:
+    """X o y None: el símbolo queda junto a su equipo (o arriba a la izquierda si no tiene) hasta que se mueva."""
+    elementos = isa51.elementos()
+    if clave not in elementos:
         raise ValueError(f"Símbolo ISA desconocido: {clave}")
-    e = isa51.ELEMENTOS[clave]
+    e = elementos[clave]
     if equipo and equipo not in pl.equipos:
         raise ValueError(f"No existe el equipo {equipo}")
     numero = siguiente_numero(pl, e["simbolo"], e["letras"])
-    sin_pos = x is None or y is None             # soltado sobre su equipo: queda junto a él, como los lazos antiguos
+    sin_pos = x is None or y is None
     ins = Instrumento(e["letras"], numero, equipo or "", e["ubicacion"], "", None, None,
                       x=None if sin_pos else max(0.0, _redondear(x)), y=None if sin_pos else max(0.0, _redondear(y)), simbolo=e["simbolo"])
     pl.instrumentos.append(ins)
-    if corriente and any(clave_corriente(c) == corriente for c in pl.conexiones):   # soltado sobre una corriente: en línea
+    if corriente and any(clave_corriente(c) == corriente for c in pl.conexiones):
         ins.conexiones.append(dict(senal="proceso", tipo="corriente", destino=corriente, parametro=None))
     return ins
 
 
 def _ubicaciones_validas(ins: Instrumento) -> dict:
+    """Ubicaciones permitidas para el instrumento: las de ISA-5.1 si no tiene símbolo propio y los lugares de ISA-5.4 si lo tiene."""
     return isa51.UBICACIONES if not ins.simbolo else isa51.LUGARES
 
 
@@ -117,7 +125,7 @@ def editar(pl: Planta, id_: str, cambios: dict) -> str:
         raise ValueError(f"Ya existe el instrumento {nid}")
     ubic = ins.ubicacion
     if simbolo != ins.simbolo and ubic not in isa51.LUGARES:
-        ubic = "panel"                          # una burbuja antigua «dcs» pasa a compartido en el panel principal
+        ubic = "panel"
     if "ubicacion" in cambios:
         ubic = str(cambios["ubicacion"])
         validas = isa51.UBICACIONES if not simbolo else isa51.LUGARES
@@ -133,15 +141,15 @@ def editar(pl: Planta, id_: str, cambios: dict) -> str:
         parametro = cambios["parametro"] or None
     if parametro and (not equipo or parametro not in pl.equipos[equipo].params):
         raise ValueError(f"El equipo {equipo or '(ninguno)'} no tiene el parámetro {parametro}")
-    isa54 = {c: _texto_isa54(c, cambios[c]) for c in ("accion_falla", "accion", "alimentacion", "consigna") if c in cambios}   # PAT 142
+    isa54 = {c: _texto_isa54(c, cambios[c]) for c in ("accion_falla", "accion", "alimentacion", "consigna") if c in cambios}
     ins.letras, ins.numero, ins.simbolo, ins.ubicacion, ins.equipo, ins.parametro = letras, numero, simbolo, ubic, equipo, parametro
     if "descripcion" in cambios:
         ins.descripcion = str(cambios["descripcion"] or "").strip()
     if "elemento_final" in cambios:
         ins.elemento_final = str(cambios["elemento_final"] or "").strip() or None
-    for c, v in isa54.items():                  # PAT 142: datos mínimos de ISA-5.4
+    for c, v in isa54.items():
         setattr(ins, c, v)
-    if nid != id_:                              # las líneas que llegaban al instrumento siguen llegando con su nueva etiqueta
+    if nid != id_:
         for o in pl.instrumentos:
             for s in o.conexiones:
                 if s.get("tipo") == "instrumento" and s.get("destino") == id_:
@@ -150,7 +158,7 @@ def editar(pl: Planta, id_: str, cambios: dict) -> str:
 
 
 def _texto_isa54(campo: str, valor) -> str:
-    """PAT 142: valida un dato de ISA-5.4 (lanza ValueError antes de cambiar nada si no es válido)."""
+    """Valida un dato de ISA-5.4 (lanza ValueError antes de cambiar nada si no es válido)."""
     v = str(valor or "").strip()
     if campo == "accion_falla":
         v = v.upper()
@@ -166,6 +174,7 @@ def _texto_isa54(campo: str, valor) -> str:
 
 
 def _destino_existe(pl: Planta, tipo: str, destino: str) -> bool:
+    """Indica si el destino de una señal existe en la planta, según su tipo: equipo, corriente o instrumento."""
     if tipo == "equipo":
         return destino in pl.equipos
     if tipo == "corriente":
@@ -176,8 +185,9 @@ def _destino_existe(pl: Planta, tipo: str, destino: str) -> bool:
 
 
 def conectar(pl: Planta, origen: str, tipo: str, destino: str, senal: str = "electrica", parametro: str | None = None) -> str:
+    """Agrega una línea de señal desde el instrumento origen hasta un equipo, una corriente u otro instrumento, con el tipo de señal y el parámetro opcional; valida el destino y devuelve la clave de la señal. Levanta ValueError si algún dato no es válido."""
     ins = buscar(pl, origen)
-    if senal not in isa51.SENALES:
+    if senal not in isa51.senales():
         raise ValueError(f"Tipo de señal desconocido: {senal}")
     if tipo not in TIPOS_DESTINO:
         raise ValueError(f"Destino desconocido: {tipo}")
@@ -193,12 +203,12 @@ def conectar(pl: Planta, origen: str, tipo: str, destino: str, senal: str = "ele
         raise ValueError(f"Ya existe la línea de señal de {origen} a {destino}")
     if tipo == "instrumento" and any(x.get("tipo") == "instrumento" and x.get("destino") == origen for x in buscar(pl, destino).conexiones):
         raise ValueError(f"Ya existe la línea de señal entre {destino} y {origen}")
-    if tipo == "instrumento":                   # PAT 142: una línea entre lazos distintos es una relación entre lazos
+    if tipo == "instrumento":
         rel = relacion_defecto(ins, buscar(pl, destino))
-        if rel:                                 # campo opcional: sin relación no se guarda (las señales quedan como antes)
+        if rel:
             s["relacion"] = rel
     ins.conexiones.append(s)
-    if tipo == "equipo" and not ins.equipo:     # el primer equipo al que se conecta pasa a ser su equipo
+    if tipo == "equipo" and not ins.equipo:
         ins.equipo = destino
         if parametro and not ins.parametro:
             ins.parametro = parametro
@@ -206,6 +216,7 @@ def conectar(pl: Planta, origen: str, tipo: str, destino: str, senal: str = "ele
 
 
 def nombre_destino(pl: Planta, tipo: str, destino: str) -> str:
+    """Texto del destino de una señal: para una corriente, su nombre con su origen y destino; en los demás casos, el propio destino."""
     if tipo == "corriente":
         c = next((c for c in pl.conexiones if clave_corriente(c) == destino), None)
         return f"la corriente {c.nombre or 's/n'} ({c.origen} → {c.destino})" if c else destino
@@ -213,6 +224,7 @@ def nombre_destino(pl: Planta, tipo: str, destino: str) -> str:
 
 
 def _buscar_senal(pl: Planta, clave: str):
+    """Instrumento, índice y diccionario de la línea de señal con la clave dada; levanta ValueError si ya no existe."""
     for ins in pl.instrumentos:
         for j, s in enumerate(ins.conexiones):
             if clave_senal(ident(ins), s) == clave:
@@ -221,10 +233,11 @@ def _buscar_senal(pl: Planta, clave: str):
 
 
 def editar_senal(pl: Planta, clave: str, cambios: dict) -> str:
+    """Edita el tipo de señal, el parámetro y la relación de la línea de señal con la clave dada, validando cada cambio; devuelve la clave. Levanta ValueError si un valor no es válido."""
     ins, j, s = _buscar_senal(pl, clave)
     nueva = dict(s)
     if "senal" in cambios:
-        if cambios["senal"] not in isa51.SENALES:
+        if cambios["senal"] not in isa51.senales():
             raise ValueError(f"Tipo de señal desconocido: {cambios['senal']}")
         nueva["senal"] = cambios["senal"]
     if "parametro" in cambios:
@@ -232,7 +245,7 @@ def editar_senal(pl: Planta, clave: str, cambios: dict) -> str:
         if p and (s["tipo"] != "equipo" or p not in pl.equipos[s["destino"]].params):
             raise ValueError(f"El parámetro {p} no existe en {s['destino']}")
         nueva["parametro"] = p
-    if "relacion" in cambios:                   # PAT 142: cascada, razón, prealimentación, enclavamiento o ninguna
+    if "relacion" in cambios:
         r = cambios["relacion"] or None
         if r and r not in RELACIONES:
             raise ValueError(f"Relación entre lazos desconocida: {r}. Use {', '.join(RELACIONES)} o ninguna")
@@ -248,11 +261,13 @@ def editar_senal(pl: Planta, clave: str, cambios: dict) -> str:
 
 
 def quitar_senal(pl: Planta, clave: str) -> dict:
+    """Quita la línea de señal con la clave dada y la devuelve."""
     ins, j, s = _buscar_senal(pl, clave)
     return ins.conexiones.pop(j)
 
 
 def mover(pl: Planta, id_: str, x: float, y: float):
+    """Mueve el instrumento id_ a la posición (x, y), redondeada a la grilla y sin coordenadas negativas."""
     ins = buscar(pl, id_)
     ins.x, ins.y = max(0.0, _redondear(x)), max(0.0, _redondear(y))
 
@@ -265,6 +280,7 @@ def desplazar_de_equipo(pl: Planta, equipo: str, dx: float, dy: float):
 
 
 def quitar(pl: Planta, id_: str) -> Instrumento:
+    """Quita el instrumento id_ de la planta, limpia las señales que quedan sin destino y lo devuelve."""
     ins = buscar(pl, id_)
     pl.instrumentos.remove(ins)
     limpiar(pl)
@@ -303,8 +319,9 @@ def posiciones(pl: Planta, tam: float = 64) -> dict:
 
 
 def lectura(ins: Instrumento) -> str:
+    """Descripción del instrumento: la de sus letras según ISA-5.1, el nombre de su símbolo si es un código de ISA-5.4, o «Letras no válidas»."""
     if not isa51.valida_isa51(ins.simbolo):
-        return isa51.NOMBRE_SIMBOLO.get(ins.simbolo, ins.simbolo) + " (código de ISA-5.4)"
+        return isa51.nombre_simbolo().get(ins.simbolo, ins.simbolo) + " (código de ISA-5.4)"
     try:
         return isa51.interpretar(ins.letras)["descripcion"]
     except ValueError:
@@ -315,12 +332,12 @@ def catalogo() -> list[dict]:
     """Entradas de la categoría «Instrumentación ISA-5.1 y ISA-5.4» del catálogo del lienzo, con su símbolo SVG."""
     return [dict(clave=k, nombre=e["nombre"], grupo=e["grupo"], simbolo=e["simbolo"], ubicacion=e["ubicacion"], letras=e["letras"],
                  isa51=e["isa51"], fuente=e["fuente"], svg=isa51.simbolo_svg(e["simbolo"], e["letras"], "", 0, 0, e["ubicacion"]))
-            for k, e in isa51.ELEMENTOS.items()]
+            for k, e in isa51.elementos().items()]
 
 
 def datos(pl: Planta, tam: float = 64) -> list[dict]:
     """Instrumentos para dibujar en el lienzo. dx, dy: posición relativa a su equipo (el lienzo la usa para que sigan al equipo).
-    PAT 142: más el lazo, los datos de ISA-5.4, si es controlador o elemento final y, en cada línea de señal, la relación entre lazos."""
+    más el lazo, los datos de ISA-5.4, si es controlador o elemento final y, en cada línea de señal, la relación entre lazos."""
     pos = posiciones(pl, tam); out = []
     por_id = {ident(i): i for i in pl.instrumentos}
     for i in pl.instrumentos:
@@ -330,7 +347,7 @@ def datos(pl: Planta, tam: float = 64) -> list[dict]:
             lazo=lazo_de(i) or "", accion_falla=i.accion_falla or "", alimentacion=i.alimentacion or "", accion=i.accion or "",
             consigna=i.consigna or "", es_controlador=es_controlador(i), es_final=es_final(i),
             
-            id=k, letras=i.letras, numero=i.numero, simbolo=i.simbolo, simbolo_nombre=isa51.NOMBRE_SIMBOLO.get(i.simbolo, i.simbolo),
+            id=k, letras=i.letras, numero=i.numero, simbolo=i.simbolo, simbolo_nombre=isa51.nombre_simbolo().get(i.simbolo, i.simbolo),
             isa51=isa51.valida_isa51(i.simbolo), lectura=lectura(i), ubicacion=i.ubicacion,
             ubicacion_nombre=isa51.UBICACIONES.get(i.ubicacion, i.ubicacion), descripcion=i.descripcion or "", equipo=i.equipo or "",
             parametro=i.parametro or "", parametro_nombre=eqp[i.parametro].nombre if i.parametro in eqp else "",
@@ -338,7 +355,7 @@ def datos(pl: Planta, tam: float = 64) -> list[dict]:
             dx=(x - float(e.x)) if e is not None else None, dy=(y - float(e.y)) if e is not None else None,
             svg=isa51.simbolo_svg(i.simbolo, i.letras, i.numero, 0, 0, i.ubicacion),
             ubicaciones=list(_ubicaciones_validas(i)),
-            conexiones=[dict(clave=clave_senal(k, s), senal=s.get("senal"), senal_nombre=isa51.SENALES.get(s.get("senal"), ("",))[0],
+            conexiones=[dict(clave=clave_senal(k, s), senal=s.get("senal"), senal_nombre=isa51.senales().get(s.get("senal"), ("",))[0],
                              tipo=s.get("tipo"), destino=s.get("destino"), parametro=s.get("parametro") or "",
                              parametro_nombre=(pl.equipos[s["destino"]].params[s["parametro"]].nombre
                                                if s.get("tipo") == "equipo" and s.get("parametro") and s["destino"] in pl.equipos
@@ -375,9 +392,6 @@ def lazos(pl: Planta) -> list[dict]:
     return out
 
 
-# ================================================================== PAT 142: lazos de control en el lienzo
-# Clasificación por las letras sucesivas de ISA-5.1 (diapositivas ISA del curso, p. 14): C controlador, E elemento primario,
-# T transmisor, V válvula y Z elemento final sin clasificar; el convertidor I/P es el símbolo «convertidor» (p. 18).
 VARIABLE_NOMBRE = {"T": "temperatura", "P": "presión", "L": "nivel", "F": "caudal", "A": "concentración"}
 COLORES_LAZO = ("#1b7a5a", "#2563eb", "#b45309", "#7c3aed", "#be123c", "#0e7490", "#4d7c0f", "#9d174d")
 SIMBOLOS_FINALES = ("valvula_diafragma", "valvula_piston", "valvula_motor", "valvula_solenoide", "valvula_manual", "valvula_alivio")
@@ -386,7 +400,7 @@ SIMBOLOS_FINALES = ("valvula_diafragma", "valvula_piston", "valvula_motor", "val
 def _funciones(letras: str) -> str:
     """Letras sucesivas sin el modificador de la primera letra (D, F, Q o J; p. 15, nota 3)."""
     t = str(letras or "").upper()[1:]
-    return t[1:] if len(t) > 1 and t[0] in isa51.MODIFICADORES else t
+    return t[1:] if len(t) > 1 and t[0] in isa51.modificadores() else t
 
 
 def lazo_de(ins: Instrumento) -> str | None:
@@ -401,28 +415,34 @@ def lazo_de(ins: Instrumento) -> str | None:
 
 
 def es_controlador(ins: Instrumento) -> bool:
+    """Indica si el instrumento pertenece a un lazo y sus letras incluyen una función de control (C)."""
     return lazo_de(ins) is not None and "C" in _funciones(ins.letras)
 
 
 def es_convertidor(ins: Instrumento) -> bool:
+    """Indica si el instrumento es un convertidor."""
     return ins.simbolo == "convertidor"
 
 
 def es_final(ins: Instrumento) -> bool:
+    """Indica si el instrumento es el elemento final de un lazo: pertenece a un lazo, no es controlador y tiene un símbolo final o una función de válvula (V) o de actuador (Z)."""
     f = _funciones(ins.letras)
     return lazo_de(ins) is not None and not es_controlador(ins) and (ins.simbolo in SIMBOLOS_FINALES or "V" in f or "Z" in f)
 
 
 def es_medicion(ins: Instrumento) -> bool:
+    """Indica si el instrumento es de medición de un lazo: pertenece a un lazo, no es controlador ni elemento final y tiene una función de transmisión (T) o de elemento primario (E)."""
     f = _funciones(ins.letras)
     return lazo_de(ins) is not None and not es_controlador(ins) and not es_final(ins) and ("T" in f or "E" in f)
 
 
 def _instrumento(pl: Planta, id_: str):
+    """Instrumento de la planta con el identificador id_; None si no existe."""
     return next((i for i in pl.instrumentos if ident(i) == id_), None)
 
 
 def _lazos_distintos(a: Instrumento, b: Instrumento) -> bool:
+    """Indica si los instrumentos a y b pertenecen a lazos distintos (ambos con lazo)."""
     la, lb = lazo_de(a), lazo_de(b)
     return bool(la and lb and la != lb)
 
@@ -440,8 +460,6 @@ def relacion_defecto(origen: Instrumento, destino: Instrumento):
     return None
 
 
-# Lazos típicos: (letras, elemento del catálogo ISA, papel). El controlador va en el DCS (control compartido en el panel
-# principal; ISA p. 10 y 11), el transmisor, el convertidor I/P y la válvula en campo (ejemplos de las pp. 18 y 34).
 TIPICOS = {
     "temperatura": dict(letra="T", nombre="temperatura", miembros=(("TE", "termopozo", "primario"), ("TT", "transmisor", "transmisor"),
                         ("TIC", "controlador", "controlador"), ("TY", "convertidor_ip", "convertidor"), ("TV", "valvula_diafragma", "final")),
@@ -455,22 +473,32 @@ TIPICOS = {
     "caudal": dict(letra="F", nombre="caudal", miembros=(("FE", "placa_orificio", "primario"), ("FT", "transmisor", "transmisor"),
                    ("FIC", "controlador", "controlador"), ("FY", "convertidor_ip", "convertidor"), ("FV", "valvula_diafragma", "final")),
                    parametros=("caudal", "carga_t_h", "Q", "caudal_m3h")),
-    # Análisis (primera letra A de ISA-5.1, p. 14): °Brix en el tomate, humedad o sólidos en la biomasa
     "concentracion": dict(letra="A", nombre="concentración", miembros=(("AT", "transmisor", "transmisor"), ("AIC", "controlador", "controlador"),
                           ("AY", "convertidor_ip", "convertidor"), ("AV", "valvula_diafragma", "final")),
                           parametros=("brix_salida", "humedad_salida", "x_salida", "brix_jugo", "solidos_salida")),
 }
 NOMBRE_TIPICO = {k: v["nombre"] for k, v in TIPICOS.items()}
-# Alimentación por papel (ISA p. 26): transmisor de dos hilos con 24 V c.c. de la fuente del lazo, controlador del DCS con
-# alimentación eléctrica L1, L2, G y convertidor I/P con aire de instrumentos AS 20 psig; el elemento primario y la válvula no
-# llevan alimentación propia (la válvula recibe 3 a 15 psig del I/P). Supuesto de un lazo electrónico con actuador neumático.
+
+
+def tipicos() -> dict[str, dict]:
+    """Lazos típicos (letra, nombre, miembros y parámetros de cada variable) desde cat_lazo_tipico y cat_lazo_miembro; sin catálogo,
+    TIPICOS del código."""
+    base = _CAT.catalogo("cat_lazo_tipico", _AD.lazos_tipicos, lambda: {k: dict(letra=v["letra"], nombre=v["nombre"], parametros=v["parametros"])
+                                                                        for k, v in TIPICOS.items()})
+    miembros = _CAT.catalogo("cat_lazo_miembro", _AD.miembros_de_lazo, lambda: {k: v["miembros"] for k, v in TIPICOS.items()})
+    return {k: dict(letra=b["letra"], nombre=b["nombre"], miembros=miembros.get(k, ()), parametros=b["parametros"]) for k, b in base.items()}
+
+
+def nombre_tipico() -> dict[str, str]:
+    """Nombre de la variable de cada lazo típico, desde los catálogos; sin catálogo, NOMBRE_TIPICO del código."""
+    return {k: v["nombre"] for k, v in tipicos().items()}
 ALIMENTACION_PAPEL = {"transmisor": "24 V c.c.", "controlador": "L1, L2, G", "convertidor": "aire AS 20 psig"}
 
 
 def catalogo_tipicos() -> list[dict]:
     """Entradas del grupo «Lazos típicos» del catálogo del lienzo en la vista «lazos», con el símbolo del controlador."""
     out = []
-    for k, t in TIPICOS.items():
+    for k, t in tipicos().items():
         letras = [m[0] for m in t["miembros"]]
         ctl = next(m[0] for m in t["miembros"] if m[2] == "controlador")
         out.append(dict(variable=k, nombre=f"Lazo de control de {t['nombre']}", grupo="Lazos típicos", letras=" · ".join(letras),
@@ -481,9 +509,10 @@ def catalogo_tipicos() -> list[dict]:
 def parametro_de(pl: Planta, variable: str, equipo: str) -> str | None:
     """Parámetro del equipo que gobierna un lazo típico (temperatura de salida, presión, nivel, caudal o °Brix); None si no tiene."""
     e = pl.equipos.get(equipo)
-    if e is None or variable not in TIPICOS:
+    lazos_ = tipicos()
+    if e is None or variable not in lazos_:
         return None
-    for p in TIPICOS[variable]["parametros"]:
+    for p in lazos_[variable]["parametros"]:
         if p in e.params and not isinstance(e.params[p].valor, (str, bool)):
             return p
     if variable == "temperatura":
@@ -512,6 +541,7 @@ def _corriente_final(pl: Planta, equipo: str):
     """Corriente sobre la que actúa el elemento final: la de servicio del equipo (vapor, calor o agua); si no tiene, su entrada
     de proceso; si tampoco, su salida. Devuelve (clave, es_enfriamiento) o (None, False)."""
     def tipo(c):
+        """Tipo de corriente de la conexión c; texto vacío si no se puede determinar."""
         try:
             return pl.tipo_conexion(c)
         except Exception:
@@ -528,6 +558,7 @@ def _corriente_final(pl: Planta, equipo: str):
 
 
 def _numero_lazo(pl: Planta, letras: list, numero=None) -> str:
+    """Número de lazo para las letras dadas: el pedido, validado (1 a 8 letras o cifras) y sin repetir tags; o, si no se da, el siguiente número libre a partir de 101. Levanta ValueError si no es válido o ya existe."""
     usados = {ident(i) for i in pl.instrumentos}
     if numero is not None:
         n = str(numero).strip()
@@ -546,7 +577,7 @@ def _numero_lazo(pl: Planta, letras: list, numero=None) -> str:
 
 
 def _fila_libre(pl: Planta, x0: float, y0: float, n: int, paso: float = 50, tam: float = 64, eq=None) -> list:
-    """n posiciones en fila (grilla de 10) que no se encimen con los instrumentos que ya están (otros lazos): si la fila choca,
+    """N posiciones en fila (grilla de 10) que no se encimen con los instrumentos que ya están (otros lazos): si la fila choca,
     se corre 60 px hacia arriba; si se sale por arriba, sigue bajo el equipo."""
     ocup = [(x, y) for x, y, _a in posiciones(pl, tam).values()]
     y = y0
@@ -561,6 +592,7 @@ def _fila_libre(pl: Planta, x0: float, y0: float, n: int, paso: float = 50, tam:
 
 
 def _lista_y(ids: list) -> str:
+    """Une los identificadores en un texto con comas y «y» antes del último."""
     return ids[0] if len(ids) == 1 else ", ".join(ids[:-1]) + " y " + ids[-1]
 
 
@@ -571,11 +603,12 @@ def agregar_lazo(pl: Planta, variable: str, equipo: str, parametro: str | None =
     válvula neumática y válvula a proceso de la corriente (la de servicio del equipo si no se da corriente). x, y: inicio de la fila
     (si no, sobre el equipo). Devuelve {numero, variable, equipo, parametro, instrumentos, senales, mensaje}. Todo o nada."""
     variable = str(variable or "").strip().lower()
-    if variable not in TIPICOS:
-        raise ValueError(f"Lazo típico desconocido: {variable}. Use {', '.join(TIPICOS)}")
+    lazos_ = tipicos()
+    if variable not in lazos_:
+        raise ValueError(f"Lazo típico desconocido: {variable}. Use {', '.join(lazos_)}")
     if not equipo or equipo not in pl.equipos:
         raise ValueError("Suelte el lazo típico sobre un equipo de la planta" if not equipo else f"No existe el equipo {equipo}")
-    t = TIPICOS[variable]; eq = pl.equipos[equipo]
+    t = lazos_[variable]; eq = pl.equipos[equipo]
     if parametro:
         if parametro not in eq.params:
             raise ValueError(f"El equipo {equipo} no tiene el parámetro {parametro}")
@@ -593,10 +626,11 @@ def agregar_lazo(pl: Planta, variable: str, equipo: str, parametro: str | None =
     y0 = float(eq.y) - 70 if sin_pos else float(y)
     pos = _fila_libre(pl, x0, y0, len(letras), eq=eq)
     antes = list(pl.instrumentos)
+    elementos = isa51.elementos()
     try:
         ids, papel = [], {}
         for (le, clave, rol), (px, py) in zip(t["miembros"], pos):
-            e = isa51.ELEMENTOS[clave]
+            e = elementos[clave]
             ins = Instrumento(le, num, equipo, e["ubicacion"], "", None, None, x=px, y=py, simbolo=e["simbolo"])
             ins.alimentacion = ALIMENTACION_PAPEL.get(rol, "")
             if rol == "primario":
@@ -605,16 +639,12 @@ def agregar_lazo(pl: Planta, variable: str, equipo: str, parametro: str | None =
                 ins.descripcion, ins.parametro = f"Transmisor de {t['nombre']} de {equipo}", parametro
             elif rol == "controlador":
                 ins.descripcion, ins.parametro = f"Control de {t['nombre']} de {equipo} {eq.nombre}"[:120], parametro
-                # Acción inversa: con la válvula FC (aire abre) sobre el servicio, si la medición sube la salida baja para cerrar;
-                # con la válvula FO (aire cierra) sobre agua de enfriamiento, si la medición sube la salida baja para abrir (ISA p. 28).
                 ins.accion = "inversa"
                 ins.consigna = _consigna(pl, equipo, parametro)
             elif rol == "convertidor":
                 ins.descripcion = "Convertidor I/P: señal eléctrica de 4 a 20 mA a neumática de 3 a 15 psig"
             else:
                 ins.descripcion = f"Válvula de control de {t['nombre']} de {equipo}"
-                # Falla segura (ISA p. 23): sin aire o sin señal la válvula de vapor, calor o alimentación cierra (FC) y no
-                # sobrecalienta ni rebalsa; la de agua de enfriamiento abre (FO) y sigue enfriando. Supuesto de diseño.
                 ins.accion_falla = "FO" if enfria else "FC"
             pl.instrumentos.append(ins)
             ids.append(ident(ins)); papel[rol] = ident(ins)
@@ -623,7 +653,7 @@ def agregar_lazo(pl: Planta, variable: str, equipo: str, parametro: str | None =
         senales = []
         med = papel.get("primario") or papel["transmisor"]
         senales.append(conectar(pl, med, "equipo", equipo, "proceso", parametro))
-        if "primario" in papel:     # elemento primario al transmisor: capilar en temperatura (ISA p. 18), tomas de proceso en caudal (p. 34)
+        if "primario" in papel:
             senales.append(conectar(pl, papel["primario"], "instrumento", papel["transmisor"], "capilar" if variable == "temperatura" else "proceso"))
         senales.append(conectar(pl, papel["transmisor"], "instrumento", ctl, "electrica"))
         senales.append(conectar(pl, ctl, "instrumento", papel["convertidor"], "electrica"))
@@ -634,7 +664,7 @@ def agregar_lazo(pl: Planta, variable: str, equipo: str, parametro: str | None =
             senales.append(conectar(pl, fin, "equipo", equipo, "proceso"))
     except Exception:
         pl.instrumentos[:] = antes
-        for i in pl.instrumentos:            # quita las líneas que alcanzaron a llegar a los instrumentos nuevos
+        for i in pl.instrumentos:
             i.conexiones[:] = [s for s in i.conexiones if not (s.get("tipo") == "instrumento" and s.get("destino") not in {ident(a) for a in antes})]
         raise
     msg = (f"Agregado el lazo {num} de control de {t['nombre']} en {equipo} {eq.nombre}: {_lista_y(ids)}."
@@ -646,7 +676,7 @@ def agregar_lazo(pl: Planta, variable: str, equipo: str, parametro: str | None =
 def titulo_lazo(L: dict) -> str:
     """Descripción en palabras de la función del lazo, para su título (ISA p. 32, requisito 2): «Lazo 101 · control de temperatura»."""
     rep = L["representante"]; le = rep.letras[:1].upper()
-    var = VARIABLE_NOMBRE.get(le) or isa51.PRIMERA_LETRA.get(le, "variable").split(",")[0].lower()
+    var = VARIABLE_NOMBRE.get(le) or isa51.primera_letra().get(le, "variable").split(",")[0].lower()
     f = _funciones(rep.letras)
     func = "control" if "C" in f else ("indicación" if "I" in f else ("transmisión" if "T" in f else "medición"))
     return f"Lazo {L['numero']} · {func} de {var}"
@@ -688,14 +718,13 @@ def lazos_lienzo(pl: Planta, tam: float = 64) -> list[dict]:
 
 
 def _r(nivel, lazo, objeto, mensaje, pista, fuente, regla=None):
-    """PAT 143: regla = número de la regla ISA (1 a 15) de la tabla del curso, para las pistas progresivas del validador."""
+    """Regla = número de la regla ISA (1 a 15) de la tabla del curso, para las pistas progresivas del validador."""
     return dict(nivel=nivel, lazo=lazo, objeto=objeto, mensaje=mensaje, pista=pista, fuente=fuente, regla=regla)
 
 
 def revisar_lazos(pl: Planta) -> list[dict]:
-    """Revisión de los lazos (base del validador de la tarea 6). Lista de {nivel («error» o «aviso»), lazo, objeto, mensaje, pista,
-    fuente}; fuente «ISA p. …» si la regla sale de las diapositivas ISA del curso, «buena práctica» si no (tabla de 15 reglas del
-    resumen de la tarea 2, sección 2.6). Un lazo declarado con un solo instrumento y sin líneas de señal (los lazos resumidos de los
+    """Revisión de los lazos. Lista de {nivel («error» o «aviso»), lazo, objeto, mensaje, pista,
+    fuente}; fuente «ISA p. …» si la regla sale de las diapositivas ISA del curso, «buena práctica» si no. Un lazo declarado con un solo instrumento y sin líneas de señal (los lazos resumidos de los
     ejemplos) solo recibe avisos: se completa en el lienzo. Planta sin instrumentos: un aviso."""
     if not pl.instrumentos:
         return [_r("aviso", None, None, "La planta no tiene lazos de control todavía.",
@@ -710,7 +739,6 @@ def revisar_lazos(pl: Planta) -> list[dict]:
     for L in lazos(pl):
         num, ms = L["numero"], L["miembros"]; ids = {ident(m) for m in ms}
         resumido = len(ms) == 1 and not ms[0].conexiones
-        # 1 y 5: misma primera letra en todo el lazo, salvo auxiliares como el I/P (ISA p. 19; número repetido, p. 8 y 12)
         prim = sorted({m.letras[:1].upper() for m in ms if not es_convertidor(m)})
         if len(prim) > 1:
             out.append(_r("aviso", num, ident(ms[0]), f"El número de lazo {num} se repite con distintas primeras letras ({', '.join(prim)}).",
@@ -729,11 +757,11 @@ def revisar_lazos(pl: Planta) -> list[dict]:
                 out.append(_r("error", num, ident(c), f"El lazo {num} tiene el controlador {ident(c)} pero no tiene elemento final.",
                               f"Agregue una válvula {c.letras[0]}V-{num} sobre la corriente que se manipula y únala al controlador, con "
                               "un convertidor I/P si el actuador es neumático.", "ISA pp. 18 y 34", 5))
-            # orden medición, controlador, elemento final, siguiendo las líneas de señal entre instrumentos del lazo
             sig = {i_: [s.get("destino") for s in por_id[i_].conexiones if isinstance(s, dict) and s.get("tipo") == "instrumento"
                         and s.get("destino") in ids] for i_ in ids}
 
             def alcanza(a, b):
+                """Indica si desde el instrumento a se llega al b siguiendo las líneas de señal entre instrumentos."""
                 vistos, pila = set(), [a]
                 while pila:
                     x = pila.pop()
@@ -753,7 +781,7 @@ def revisar_lazos(pl: Planta) -> list[dict]:
                                   f"Una {ident(c)} con {ident(f)}: señal eléctrica al convertidor I/P y neumática del I/P a la válvula.",
                                   "ISA p. 18", 5))
         if not resumido:
-            for f in fin:          # el elemento final actúa sobre una corriente o un equipo
+            for f in fin:
                 if not any(isinstance(s, dict) and s.get("tipo") in ("corriente", "equipo") for s in f.conexiones):
                     out.append(_r("error", num, ident(f), f"El elemento final {ident(f)} no actúa sobre ninguna corriente ni equipo.",
                                   f"Arrastre desde el punto azul de {ident(f)} hasta la corriente que manipula (por ejemplo el vapor del equipo).",
@@ -762,7 +790,7 @@ def revisar_lazos(pl: Planta) -> list[dict]:
                 out.append(_r("error", num, ident(med[0]), f"La medición del lazo {num} no está unida a proceso.",
                               f"Una {ident(med[0])} con una línea de conexión a proceso hasta el equipo o la corriente que mide.",
                               "regla 8, buena práctica (ejemplos ISA pp. 18 y 34)", 8))
-            for m in ms:           # el convertidor I/P recibe eléctrica y entrega neumática
+            for m in ms:
                 if not es_convertidor(m):
                     continue
                 ent = [s for _o, s in llegan.get(ident(m), [])]
@@ -771,7 +799,6 @@ def revisar_lazos(pl: Planta) -> list[dict]:
                     out.append(_r("error", num, ident(m), f"El convertidor I/P {ident(m)} debe recibir señal eléctrica y entregar señal neumática.",
                                   "Cambie en Propiedades el tipo de cada línea: eléctrica la que llega del controlador y neumática la que va a la válvula.",
                                   "ISA p. 17 y 18; regla 7", 7))
-        # 10: acción en falla del elemento final y fuente de alimentación del lazo (ISA p. 32, requisitos 6 y 7)
         for f in fin:
             if not f.accion_falla:
                 out.append(_r("aviso", num, ident(f), f"El elemento final {ident(f)} no declara su acción en falla.",
@@ -786,7 +813,7 @@ def revisar_lazos(pl: Planta) -> list[dict]:
             out.append(_r("aviso", num, ident(L["representante"]), f"El lazo {num} no declara su fuente de alimentación.",
                           "Escriba en Propiedades la alimentación: 24 V c.c. del transmisor, L1, L2, G del controlador o aire AS 20 psig del I/P.",
                           "ISA p. 32, requisito 6 (p. 26)", 10))
-        for c in ctl:              # 14: acción y consigna visibles en el controlador
+        for c in ctl:
             if not c.accion or not c.consigna:
                 falta = " y ".join(x for x, v in (("la acción", c.accion), ("la consigna", c.consigna)) if not v)
                 out.append(_r("aviso", num, ident(c), f"El controlador {ident(c)} no declara {falta}.",

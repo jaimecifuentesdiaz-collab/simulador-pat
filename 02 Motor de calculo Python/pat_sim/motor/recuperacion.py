@@ -1,3 +1,4 @@
+# Título: Recuperación de calor
 """Recuperación de calor: mapa de corrientes, cascada en serie y objetivo pinch (tabla del problema de
 Linnhoff y Flower, 1978, citada en Klemeš et al., 2018). Mismo algoritmo que model.py del modelo Agrozzi."""
 from __future__ import annotations
@@ -9,17 +10,19 @@ from .equipos import Sumidero
 
 @dataclass
 class Mapa:
-    corrientes: list[tuple]   # (nombre, T_in, T_out, CP, Q); CP None = latente a T_in
+    corrientes: list[tuple]
     sumidero: Sumidero
     dT: float
     T_final: float
 
     @property
     def oferta(self) -> float:
+        """Calor total que ofrecen las corrientes del mapa: suma de su calor disponible."""
         return sum(s[4] for s in self.corrientes)
 
 
 def mapa(residuales: list[Residual], sumidero: Sumidero, dT=5.0, T_final=30.0, incluir: list[str] | None = None) -> Mapa:
+    """Arma el mapa de corrientes calientes a partir de los residuales, con el sumidero, la aproximación mínima dT y la temperatura final; si se da incluir, solo las corrientes con esos nombres. Las corrientes sin CP (latentes) quedan con solo su calor."""
     st = []
     for r in residuales:
         if incluir is not None and r.nombre not in incluir:
@@ -33,6 +36,7 @@ def mapa(residuales: list[Residual], sumidero: Sumidero, dT=5.0, T_final=30.0, i
 
 
 def _etapa(Tc, s, CPc, dT):
+    """Calor intercambiado en una etapa de la cascada entre el sumidero, que entra a Tc con flujo calórico CPc, y la corriente s, con la aproximación mínima dT; no puede superar lo disponible de la corriente ni lo que permite la aproximación, y no es negativo."""
     nm, Ti, To, CP, Qav = s
     if CP is None:
         return max(0, min(Qav, CPc * (Ti - dT - Tc)))
@@ -56,6 +60,7 @@ def cascada(m: Mapa, orden: list[str] | None = None):
 
 
 def mejor_cascada(m: Mapa):
+    """Mejor orden de la cascada, buscado probando todas las permutaciones de las corrientes; devuelve (calor total, filas) o (0.0, None) si ninguna aporta calor."""
     best = (0.0, None)
     for perm in itertools.permutations([s[0] for s in m.corrientes]):
         t, f = cascada(m, list(perm))

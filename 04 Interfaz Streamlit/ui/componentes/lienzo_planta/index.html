@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Simulador de planta</title>
-<!-- Lienzo del simulador de planta (pestaña Diseño, PAT 128). Un solo archivo, sin internet: HTML, CSS y JavaScript con SVG nativo.
+<!-- Lienzo del simulador de planta (pestaña Diseño, ). Un solo archivo, sin internet: HTML, CSS y JavaScript con SVG nativo.
      Reproduce y amplía el «Diseño libre» del simulador del profesor (Scorm_pellet_profesor.html): catálogo, conexiones con reparto,
      diagrama arrastrable, capacidad efectiva, recurso crítico, sobrecarga, diagnóstico, pistas, secuencia sugerida, curva de desempeño,
      variables de planta, vista por etapas y exportación. Habla con Streamlit por postMessage (componente bidireccional, apiVersion 1). -->
@@ -11,7 +11,7 @@
 :root{--tinta:#173243;--suave:#5b7280;--borde:#d6e3e8;--fondo:#f4f8f9;--panel:#fff;--verde:#1b7a5a;--dorado:#c98c31;--rojo:#bd4b40;--azul:#2563eb}
 *{box-sizing:border-box}
 html,body{margin:0;padding:0;background:transparent}
-/* PAT 134 (04-11-2026): letra más grande en paneles, listas y etiquetas; el texto del diagrama SVG no cambia */
+/* letra más grande en paneles, listas y etiquetas; el texto del diagrama SVG no cambia */
 body{font-family:"Source Sans Pro","Segoe UI",system-ui,Arial,sans-serif;font-size:14px;color:var(--tinta)}
 button{font:inherit;font-size:13px;cursor:pointer;border:1px solid #c9dbe1;border-radius:6px;padding:3px 6px;background:#eef5f7;color:#16485a;font-weight:600;white-space:nowrap}
 button:hover{background:#dfeef2}
@@ -28,7 +28,7 @@ label.chk{display:inline-flex;gap:4px;align-items:center;font-size:15px;color:va
 h3{font-size:15.5px;margin:0 0 6px}
 h4{font-size:14px;margin:10px 0 5px;color:#25485a}
 .nota{color:var(--suave);font-size:12.5px;line-height:1.35}
-/* PAT 134: ayudas desplegables «?» (pedido de Jaime, 04-11-2026): clic despliega, otro clic oculta, sin JavaScript */
+/* ayudas desplegables «?» (pedido de Jaime, 04-11-2026): clic despliega, otro clic oculta, sin JavaScript */
 details.ayuda{margin:2px 0}
 details.ayuda.tit{margin:10px 0 5px}
 details.ayuda.tit3{margin:0 0 6px}
@@ -63,7 +63,7 @@ details.ayuda.sin-ayuda .q,details.ayuda.sin-ayuda .ayuda-txt{display:none}
 details.exp{border:1px solid var(--borde);border-radius:8px;background:var(--panel);padding:6px 10px;margin:8px 0}
 details.exp>summary{cursor:pointer;font-weight:600;color:#25485a}
 details.exp>summary h4{display:inline;margin:0}
-/* PAT 139b (pedido de Jaime, 14-11-2026): la ficha es un cuadro grande superpuesto al lienzo, con las secciones en columnas */
+/* la ficha es un cuadro grande superpuesto al lienzo, con las secciones en columnas */
 .cajon{position:absolute;left:10px;right:10px;top:10px;bottom:10px;background:#fffffffa;border:1px solid var(--borde);border-radius:11px;box-shadow:0 10px 34px #12344940;padding:10px 14px;overflow:auto;z-index:8}
 .cajon-cab{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--borde);margin-bottom:6px;padding-bottom:4px}
 .cajon-cab h3{margin:0}
@@ -72,7 +72,7 @@ details.exp>summary h4{display:inline;margin:0}
 .cajon .secs{columns:3 300px;column-gap:18px;column-rule:1px solid #e3ecef}
 .cajon .sec{break-inside:avoid;display:inline-block;width:100%;margin:0 0 8px}
 .cajon .sec>h4:first-child,.cajon .sec>details:first-child{margin-top:0}
-/* PAT 140 c (pedido de Jaime, 16-11-2026): ficha comparativa de las 3 opciones de una etapa, una columna por opción, filas alineadas,
+/* ficha comparativa de las 3 opciones de una etapa, una columna por opción, filas alineadas,
    el valor más conveniente de cada fila en verde suave; el cuadro crece hacia abajo (la página se alarga) en vez de quedar cortado */
 .cajon.largo{bottom:auto;min-height:calc(100% - 20px);overflow:visible}
 .lienzo.con-ficha{overflow:visible}
@@ -111,19 +111,19 @@ details.exp>summary h4{display:inline;margin:0}
   background-image:radial-gradient(#d6e4e9 1px,transparent 1px);background-size:19px 19px}
 .lienzo svg{grid-column:1;grid-row:1;display:block;width:100%;height:100%;touch-action:none;user-select:none}
 .lienzo.arrastrando-cat{outline:3px solid #9ccbc4;outline-offset:-3px}
-.estado{position:absolute;left:8px;top:9px;font-size:14px;padding:3px 8px;border-radius:12px;background:#e3f3ec;color:#145e45;border:1px solid #b9dccc;pointer-events:none;max-width:70%}
+.estado{position:absolute;left:8px;bottom:9px;font-size:14px;padding:3px 8px;border-radius:12px;background:#e3f3ec;color:#145e45;border:1px solid #b9dccc;pointer-events:none;max-width:70%}
 .estado.mal{background:#fbe9e7;color:#9c3329;border-color:#efc4be}
 .leyenda{grid-column:2;grid-row:1;display:flex;flex-direction:column;gap:9px;align-content:flex-start;font-size:13.5px;color:var(--suave);background:#ffffffe8;padding:12px 10px 10px;border-left:1px solid #c7dbe1;overflow:auto;z-index:3}
 .leyenda span{display:flex;align-items:center;line-height:1.25}
 .leyenda b{color:var(--tinta);font-size:13px;margin-top:4px}
 .leyenda i{display:inline-block;flex:0 0 16px;width:16px;height:4px;margin-right:6px;border-radius:2px}
-.zoom{position:absolute;right:218px;top:7px;max-width:calc(100% - 232px);flex-wrap:wrap;justify-content:flex-end;z-index:4;display:flex;gap:5px;align-items:center;background:#ffffffd0;border-radius:7px;padding:2px}
+.zoom{grid-column:1;grid-row:1;align-self:start;justify-self:end;margin:7px 8px 0 8px;max-width:calc(100% - 16px);min-width:0;box-sizing:border-box;position:relative;flex-wrap:wrap;justify-content:flex-end;z-index:4;display:flex;gap:5px;align-items:center;background:#ffffffd0;border-radius:7px;padding:2px}
 .toast{position:absolute;left:calc((100% - 210px) / 2);top:40px;transform:translateX(-50%);max-width:82%;padding:7px 12px;border-radius:7px;font-size:12px;
   background:#16485a;color:#fff;box-shadow:0 4px 14px #0003;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:5}
 .toast.ver{opacity:1}
 .toast.error{background:#a8392f}
 .toast.ok{background:#1b7a5a}
-/* PAT 140 g: destinos marcados mientras se arrastra un candidato, equipo recién elegido que parpadea y auxiliares fuera de su línea */
+/* destinos marcados mientras se arrastra un candidato, equipo recién elegido que parpadea y auxiliares fuera de su línea */
 .anillo-dest{fill:none;stroke-width:2.6;stroke-dasharray:6 4;vector-effect:non-scaling-stroke;pointer-events:none}
 .anillo-dest.propio{stroke:#1b7a5a}
 .anillo-dest.otro{stroke:#2a78d6}
@@ -185,7 +185,7 @@ svg text{font-family:"Source Sans Pro","Segoe UI",Arial,sans-serif}
 .quieto .flujo{animation:none;opacity:0}
 @keyframes avanza{to{stroke-dashoffset:-20}}
 .hit{cursor:pointer}
-/* PAT 134: instrumentos ISA-5.1 y elementos de lazo ISA-5.4 */
+/* instrumentos ISA-5.1 y elementos de lazo ISA-5.4 */
 .ins{cursor:grab}
 .asa{cursor:crosshair}
 .ins:hover .asa{stroke:#16485a;stroke-width:2.5}
@@ -197,13 +197,13 @@ svg text{font-family:"Source Sans Pro","Segoe UI",Arial,sans-serif}
 .senlista button{padding:0 6px;font-size:12px}
 #prop select{max-width:100%}
 @media (max-width:760px){.bajo{grid-template-columns:1fr}}
-/* PAT 138: Planta real y Equipos auxiliares usan este mismo lienzo en solo lectura (sin catálogo ni botones de edición) */
+/* Planta real y Equipos auxiliares usan este mismo lienzo en solo lectura (sin catálogo ni botones de edición) */
 body.solo .cols{grid-template-columns:minmax(0,1fr)}
 body.solo .izq,body.solo .editar{display:none}
 body.solo .eq{cursor:pointer}
 .aux{cursor:pointer}
 .aux:hover>*{stroke-width:2.4}
-/* PAT 139 (punto 6): elección en vivo en Planta real y Equipos auxiliares: lista de candidatos que se arrastra sobre el lienzo */
+/* elección en vivo en Planta real y Equipos auxiliares: lista de candidatos que se arrastra sobre el lienzo */
 .elec{display:none}
 body.eleccion .cols{grid-template-columns:300px minmax(0,1fr)}
 body.eleccion .izq{display:block}
@@ -212,7 +212,7 @@ body.eleccion .elec{display:block}
 body.eleccion #b-deshacer,body.eleccion #b-rehacer,body.eleccion #b-generar{display:inline-block}
 #b-generar{display:none}
 body.eleccion .eq{cursor:grab}
-/* PAT 142: vista «lazos» (Lazos de control): equipos de solo lectura, catálogo de lazos típicos e instrumentos editables */
+/* vista «lazos» (Lazos de control): equipos de solo lectura, catálogo de lazos típicos e instrumentos editables */
 body.solo.lazos .cols{grid-template-columns:264px minmax(0,1fr)}
 body.solo.lazos .izq{display:block}
 body.solo.lazos #rubro,body.solo.lazos #buscar-eq{display:none}
@@ -241,7 +241,7 @@ body.eleccion .aux{cursor:grab}
 .c-org.Tavily{background:#e4edff;color:#1d4ed8}
 .c-org.Williams{background:#fff4df;color:#7a4b0c}
 .fantasma.cand-f{padding:5px 8px;font-size:12.5px;max-width:270px;line-height:1.3}
-.aviso-vista{position:absolute;left:8px;top:40px;font-size:13.5px;padding:4px 9px;border-radius:7px;background:#fff4df;color:#7a4b0c;border:1px solid #ecc98a;pointer-events:none;max-width:68%;z-index:3}
+.aviso-vista{position:absolute;left:8px;bottom:42px;font-size:13.5px;padding:4px 9px;border-radius:7px;background:#fff4df;color:#7a4b0c;border:1px solid #ecc98a;pointer-events:none;max-width:68%;z-index:3}
 .leyenda .serv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 6px;font-size:12.5px}
 .leyenda .serv span{display:block}
 .leyenda .serv span:nth-child(even){text-align:right;font-variant-numeric:tabular-nums;color:var(--tinta)}
@@ -253,7 +253,7 @@ body.eleccion .aux{cursor:grab}
   <aside class="panel izq">
     <details class="ayuda tit3"><summary><h3>Catálogo de equipos</h3><span class="q" title="Ayuda: clic para ver u ocultar">?</span></summary><div class="ayuda-txt">Arrastre un equipo al lienzo o haga clic. Varias unidades = líneas en paralelo.</div></details>
     <select id="rubro" style="width:100%"></select>
-    <input id="buscar-eq" type="search" placeholder="Buscar equipo: nombre, letra o función" title="PAT 136: busca en todos los equipos, sin tildes ni mayúsculas" style="width:100%;box-sizing:border-box;margin-top:4px">
+    <input id="buscar-eq" type="search" placeholder="Buscar equipo: nombre, letra o función" title="busca en todos los equipos, sin tildes ni mayúsculas" style="width:100%;box-sizing:border-box;margin-top:4px">
     <div id="catalogo" class="cat-lista"></div>
     <div id="elec" class="elec">
       <details class="ayuda tit3"><summary><h3 id="elec-tit">Candidatos</h3><span class="q" title="Ayuda: clic para ver u ocultar">?</span></summary><div class="ayuda-txt">Cada candidato muestra C = C_inv + C_op + C_inef (US$ por año), su disponibilidad A, la eficiencia η en operación, el origen y la fuente: compárelos y decida usted. La lista se puede ordenar por cualquiera de esos valores. Arrastre un candidato al lienzo: mientras lo arrastra, su equipo queda marcado con un borde punteado verde y los del mismo tipo con capacidad parecida (±20 %), con uno azul. Suéltelo en un lugar libre y se aplica a su equipo, que queda donde lo soltó, unido a su línea; suéltelo sobre otro equipo marcado y se aplica a ese. También puede hacer clic en él para aplicarlo. En Equipos auxiliares, una bomba arrastrada sobre otra línea queda conectada a ella. Clic en una etapa del lienzo: solo sus candidatos. Los equipos se mueven arrastrándolos (cambio del <i>layout</i>); Ctrl+Z deshace y Ctrl+Y rehace.</div></details>
@@ -307,7 +307,7 @@ body.eleccion .aux{cursor:grab}
         <div id="barras" class="cap-lista"></div>
         </details>
       </div>
-      <!-- PAT 135 (capturas de Jaime): gráfico en la mitad izquierda y «Variables de planta» en la derecha, alineados arriba -->
+      <!-- gráfico en la mitad izquierda y «Variables de planta» en la derecha, alineados arriba -->
       <div class="mitad">
         <details class="ayuda tit sin-ayuda" id="curva-det" style="margin-top:0"><summary><h4 id="curva-tit">Curva de desempeño</h4><span class="q" title="Ayuda: clic para ver u ocultar">?</span></summary><div class="ayuda-txt" id="curva-ayuda"></div></details>
         <div id="curva"></div>
@@ -329,8 +329,8 @@ function fmt(v, d = 1) {
   if (!NF[d]) NF[d] = new Intl.NumberFormat("es-CL", {minimumFractionDigits: d, maximumFractionDigits: d});
   return NF[d].format(v);
 }
-// PAT 134: ayuda desplegable «?» para el HTML que arma el script (details y summary: el navegador la abre y la cierra)
-// PAT 134 (04-11-2026): «?» de las tablas de resultados del panel de propiedades: cómo se hace, para qué sirve y por qué importa
+// ayuda desplegable «?» para el HTML que arma el script (details y summary: el navegador la abre y la cierra)
+// «?» de las tablas de resultados del panel de propiedades: cómo se hace, para qué sirve y por qué importa
 const AYUDA_RES_EQ = "<b>Cómo se hace.</b> Resultados del equipo en la planta resuelta: carga demandada y procesada (t/h), salida de proceso, "
   + "capacidad efectiva = capacidad nominal × estado, utilización = carga / capacidad efectiva, lo que se acumula sobre la capacidad efectiva, "
   + "servicios que consume (vapor, electricidad, calor, aire) y cierre de energía = energía que entra − energía que sale (kW).<br>"
@@ -354,32 +354,32 @@ const r20 = v => Math.round(v / 20) * 20;
 function aST(type, data) { window.parent.postMessage(Object.assign({isStreamlitMessage: true, type}, data || {}), "*"); }
 let D = null, seq = 0, pend = [], primera = true, plantaNombre = null, sel = null, modo = "layout";
 let vista = {k: 0.6, tx: 20, ty: 20}, ops = {etq: true, flujo: true, ins: true}, ultimoMsg = 0, pistaN = 0, caja = null;
-// PAT 134: posiciones de los instrumentos, rutas de las corrientes (para unir señales) y avisos de rango de los parámetros
+// posiciones de los instrumentos, rutas de las corrientes (para unir señales) y avisos de rango de los parámetros
 let INS = {}, RUTAS = {}, LIM = {};
 const R_INS = 16, COLOR_SENAL = "#1f2f3a";
 let drag = null, rubro = null, timers = {}, altoPrevio = 0, firmaProp = "", firmaVars = "";
 let FL = {}, PM = {}, POS = {}, ajustePendiente = false, vistaManual = false, rubroPlanta = null;
-// PAT 133: selección múltiple (Mayús+clic) y portapapeles interno de equipos para copiar y pegar
+// selección múltiple (Mayús+clic) y portapapeles interno de equipos para copiar y pegar
 let multi = new Set(), portapapeles = null;
-// PAT 138: tres pantallas de construcción con este mismo lienzo: «ficticia» (Diseño, editable), «real» (selección comercial) y
+// tres pantallas de construcción con este mismo lienzo: «ficticia» (Diseño, editable), «real» (selección comercial) y
 // «auxiliares» (bombas, válvulas, estanques pulmón, cañerías y servicios). Las dos últimas son de solo lectura.
 const SOLO = () => !!(D && D.solo_lectura);
-// PAT 139 (punto 6): con «eleccion» la Planta real y Equipos auxiliares eligen en vivo (candidatos que se arrastran) y mueven equipos
+// con «eleccion» la Planta real y Equipos auxiliares eligen en vivo (candidatos que se arrastran) y mueven equipos
 const ELEC = () => !!(D && D.eleccion && D.vista !== "ficticia");
-// PAT 142: vista «lazos» (pantalla Lazos de control). EDIT_INS: los instrumentos se agregan, mueven, editan, conectan y quitan
+// vista «lazos» (pantalla Lazos de control). EDIT_INS: los instrumentos se agregan, mueven, editan, conectan y quitan
 // (verdadero en «ficticia» y en «lazos», aunque en «lazos» los equipos sean de solo lectura)
 const LAZOS = () => !!(D && D.vista === "lazos");
 const EDIT_INS = () => !!(D && (!D.solo_lectura || D.editar_instrumentos));
-// PAT 143 (tarea 6): conexión libre. Se puede unir cualquier salida con cualquier entrada y soltar un candidato sobre otro equipo de
+// conexión libre. Se puede unir cualquier salida con cualquier entrada y soltar un candidato sobre otro equipo de
 // su clase aunque no calce; el validador del motor (motor/validador.py) marca los errores y la pantalla no deja avanzar.
 const LIBRE = () => !!(D && D.libre);
 let abiertos = new Set(), objAnterior = null;
-let fichaOculta = null;                    // PAT 139b: al elegir o mover, la ficha (cuadro grande sobre el lienzo) no se abre sola
-const NOMBRE_VISTA = {ficticia: "Planta ficticia", real: "Planta real", auxiliares: "Equipos auxiliares", lazos: "Lazos de control"};   // PAT 142
+let fichaOculta = null;                    // al elegir o mover, la ficha (cuadro grande sobre el lienzo) no se abre sola
+const NOMBRE_VISTA = {ficticia: "Planta ficticia", real: "Planta real", auxiliares: "Equipos auxiliares", lazos: "Lazos de control"};
 let AUXC = {}, DNC = {};
 const realDe = e => (D && D.real && D.real.equipos) ? (D.real.equipos[e.id] || null) : null;
 const auxD = () => (D && D.auxiliares) || {bombas: [], valvulas: [], estanques: [], canerias: [], servicios: []};
-function indexarAux() {                    // PAT 138: equipos auxiliares por conexión y diámetro nominal de cada línea
+function indexarAux() {                    // equipos auxiliares por conexión y diámetro nominal de cada línea
   AUXC = {}; DNC = {};
   if (!D || D.vista !== "auxiliares") return;
   const a = auxD(), add = (c, tipo, x) => { if (!c) return; (AUXC[c] = AUXC[c] || {estanques: [], bombas: [], valvulas: []})[tipo].push(x); };
@@ -408,11 +408,11 @@ function diferido(clave, evento, datos, ms = 300) {
   if (timers[clave]) clearTimeout(timers[clave].t);
   timers[clave] = {evento, datos, t: setTimeout(() => { delete timers[clave]; emitir(evento, datos); }, ms)};
 }
-function vaciarDiferidos() {          // PAT 133: antes de deshacer se envía lo que estaba esperando, para no perder el orden
+function vaciarDiferidos() {          // antes de deshacer se envía lo que estaba esperando, para no perder el orden
   for (const [k, v] of Object.entries(timers)) { clearTimeout(v.t); delete timers[k]; emitir(v.evento, v.datos); }
 }
 function altura() {
-  const cj = $("cajon");                  // PAT 140 c: la ficha comparativa puede crecer bajo el lienzo; el marco de Streamlit la acompaña
+  const cj = $("cajon");                  // la ficha comparativa puede crecer bajo el lienzo; el marco de Streamlit la acompaña
   const hc = cj && !cj.hidden ? Math.ceil(cj.getBoundingClientRect().bottom + window.scrollY) + 12 : 0;
   const h = Math.max(Math.ceil(document.body.getBoundingClientRect().height) + 6, hc);
   if (Math.abs(h - altoPrevio) > 2) { altoPrevio = h; aST("streamlit:setFrameHeight", {height: h}); }
@@ -431,21 +431,21 @@ function optimista(e) {
   else if (e.evento === "renombrar") { const q = eqPor(d.id); if (q) q.nombre = d.nombre; }
   else if (e.evento === "reparto") { const c = conPor(d.clave); if (c) { if (d.reparto != null) c.reparto = d.reparto; if (d.nombre != null) c.nombre = d.nombre; } }
   else if (e.evento === "mover_instrumento") { const i = insPor(d.id); if (i) moverInsLocal(i, d.x, d.y); }
-  else if (e.evento === "elegir" && ELEC()) {   // PAT 139; PAT 140 g: con destino, el candidato se aplicó a otro equipo; con pos, quedó ahí
+  else if (e.evento === "elegir" && ELEC()) {   // con destino, el candidato se aplicó a otro equipo; con pos, quedó ahí
     const o = (D.eleccion.objetivos || []).find(x => x.id === d.objetivo);
     if (o && !(d.destino && d.destino !== d.objetivo)) o.elegido = d.candidato;
     if (o && d.pos) ponerPos((o.dianas || [])[0], d.pos);
   }
-  else if (e.evento === "mover_aux") ponerPos(d.id, d.pos);              // PAT 140 g
+  else if (e.evento === "mover_aux") ponerPos(d.id, d.pos);
 }
-function ponerPos(id, pos) {              // PAT 140 g: posición (unidades de la planta) de un auxiliar o de una etapa soltada en el lienzo
+function ponerPos(id, pos) {              // posición (unidades de la planta) de un auxiliar o de una etapa soltada en el lienzo
   if (!id) return;
   const [, x] = auxPor(id);
   if (x) { if (pos) x.pos = {x: pos.x, y: pos.y}; else delete x.pos; return; }
   const e = D && eqPor(id);
   if (e && pos) { e.x = r20(pos.x); e.y = r20(pos.y); }
 }
-function moverInsLocal(i, x, y) {          // PAT 134: posición absoluta y relativa a su equipo (para que lo siga)
+function moverInsLocal(i, x, y) {          // posición absoluta y relativa a su equipo (para que lo siga)
   i.x = x; i.y = y; i.auto = false;
   const e = i.equipo && eqPor(i.equipo);
   if (e) { i.dx = x - e.x; i.dy = y - e.y; }
@@ -453,9 +453,9 @@ function moverInsLocal(i, x, y) {          // PAT 134: posición absoluta y rela
 
 function recibir(datos) {
   D = JSON.parse(JSON.stringify(datos));
-  document.body.classList.toggle("solo", SOLO()); indexarAux();      // PAT 138
-  document.body.classList.toggle("eleccion", ELEC());                 // PAT 139
-  document.body.classList.toggle("lazos", LAZOS());                   // PAT 142
+  document.body.classList.toggle("solo", SOLO()); indexarAux();
+  document.body.classList.toggle("eleccion", ELEC());
+  document.body.classList.toggle("lazos", LAZOS());
   seq = Math.max(seq, D.ultimo_seq || 0);
   pend = pend.filter(e => e.seq > (D.ultimo_seq || 0));
   pend.forEach(optimista);
@@ -471,7 +471,7 @@ function recibir(datos) {
     $("o-senal").innerHTML = Object.entries(sen).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join("");
     $("o-senal").value = sen.electrica ? "electrica" : Object.keys(sen)[0];
   } else {
-    if (D.rubro !== rubroPlanta && D.catalogo[D.rubro]) {   // cambió el rubro en Escenario: el catálogo lo sigue (PAT 132)
+    if (D.rubro !== rubroPlanta && D.catalogo[D.rubro]) {   // cambió el rubro en Escenario: el catálogo lo sigue 
       rubroPlanta = D.rubro; rubro = D.rubro; $("rubro").value = rubro; pintarCatalogo(); pintarLeyenda();
     }
     for (const m of D.mensajes) if (m.seq > ultimoMsg) { ultimoMsg = m.seq; aviso(m.texto, m.tipo); if (m.id) { sel = m.sel === "ins" ? {t: "ins", id: m.id} : {t: "eq", id: m.id}; fichaOculta = m.id; } }
@@ -480,8 +480,8 @@ function recibir(datos) {
   if (sel && sel.t === "con" && !conPor(sel.clave)) sel = null;
   if (sel && sel.t === "ins" && !insPor(sel.id)) sel = null;
   if (sel && sel.t === "sen" && !senPor(sel.clave)[0]) sel = null;
-  if (sel && sel.t === "aux" && !auxPor(sel.id)[0]) sel = null;          // PAT 138
-  // PAT 134: con todos los eventos ya aplicados, los campos muestran el valor que usó el motor (por ejemplo el mínimo)
+  if (sel && sel.t === "aux" && !auxPor(sel.id)[0]) sel = null;
+  // con todos los eventos ya aplicados, los campos muestran el valor que usó el motor (por ejemplo el mínimo)
   if (!pend.length) document.querySelectorAll("[data-editando]").forEach(x => { delete x.dataset.editando; clearTimeout(x._t); });
   for (const id of [...multi]) if (!eqPor(id)) multi.delete(id);
   pintarTodo();
@@ -494,7 +494,7 @@ const T = () => (D && D.tam) || 64;
 let ESC = {x: 1, y: 1};
 function calcularPosiciones() {
   POS = {};
-  // PAT 138: en Equipos auxiliares el dibujo se separa (sin cambiar las posiciones guardadas) para que quepan bombas y estanques
+  // en Equipos auxiliares el dibujo se separa (sin cambiar las posiciones guardadas) para que quepan bombas y estanques
   ESC = D.vista === "auxiliares" ? {x: 1.6, y: 1.2} : {x: 1, y: 1};
   if (modo === "etapas") {
     const proc = D.conexiones.filter(c => !c.servicio), nivel = {};
@@ -537,7 +537,7 @@ function calcularPosiciones() {
   INS = {};
   for (const i of insLista()) INS[i.id] = posIns(i);
 }
-function posIns(i) {                       // PAT 134: los instrumentos de un equipo lo siguen (también en la vista por etapas)
+function posIns(i) {                       // los instrumentos de un equipo lo siguen (también en la vista por etapas)
   const P = i.equipo && POS[i.equipo];
   if (P && i.dx != null && i.dy != null) return {x: P.x + i.dx, y: P.y + i.dy};
   return {x: i.x * ESC.x, y: i.y * ESC.y};
@@ -611,10 +611,10 @@ function etiquetaCorriente(c, completo) {
   if (c.m_real != null && c.m_real < c.m * 0.999) s = `${fmt(c.m_real / 1000, 1)} de ${fmt(c.m / 1000, 1)} t/h`;
   if (completo && c.T != null) s += ` · ${fmt(c.T, 0)} °C`;
   if (c.reparto < 99.95) s += ` (${fmt(c.reparto, 0)} %)`;
-  if (DNC[c.clave]) s += ` · ${DNC[c.clave]}`;          // PAT 138: diámetro nominal de la cañería
+  if (DNC[c.clave]) s += ` · ${DNC[c.clave]}`;          // diámetro nominal de la cañería
   return s;
 }
-// PAT 139b (pedido de Jaime, 14-11-2026): una etapa con n unidades iguales en paralelo se dibuja con n símbolos dentro de su recuadro,
+// una etapa con n unidades iguales en paralelo se dibuja con n símbolos dentro de su recuadro,
 // con un colector de entrada a la izquierda y uno de salida a la derecha. Hasta 3 unidades en una columna y de 4 a 6 en dos columnas;
 // con más de 6 se dibujan 6 y el resto se indica con «+r» (motor/lienzo.dibujo_paralelo, TOPE_PARALELO). Las unidades de reserva
 // (n − k) van al final con borde punteado. Vale para la Planta real, Equipos auxiliares y las calderas elegidas en auxiliares.
@@ -685,9 +685,9 @@ function mundo(exportar) {
   // equipos
   for (const e of D.equipos) {
     const P = POS[e.id], [fondo, borde, dsh] = colorEq(e), crit = e.id === restr, s = (sel && sel.t === "eq" && sel.id === e.id) || multi.has(e.id);
-    o.push(`<g class="eq" data-eq="${e.id}"><title>${esc(`${e.id} · ${e.nombre} (${e.simbolo_nombre}; ISO 10628, categoría ${e.categoria}, letra ${e.letra})`)}</title>`);
+    o.push(`<g class="eq" data-eq="${esc(e.id)}"><title>${esc(`${e.id} · ${e.nombre} (${e.simbolo_nombre}; ISO 10628, categoría ${e.categoria}, letra ${e.letra})`)}</title>`);
     if (s) o.push(`<rect x="${P.x - 12}" y="${P.y - 12}" width="${t + 24}" height="${t + 24}" rx="12" fill="none" stroke="${"#2563eb"}" stroke-width="2" stroke-dasharray="5 4" vector-effect="non-scaling-stroke"/>`);
-    const R = realDe(e), PAR = paraleloDe(e, R);   // PAT 139b: n unidades en paralelo = n símbolos dentro de la etapa
+    const R = realDe(e), PAR = paraleloDe(e, R);   // n unidades en paralelo = n símbolos dentro de la etapa
     o.push(`<rect x="${P.x - 7}" y="${P.y - 7}" width="${t + 14}" height="${t + 14}" rx="10" fill="${fondo}" stroke="${borde}" stroke-width="${crit ? 4 : (e.efectiva != null ? 2.2 : 1.4)}"${dsh ? ` stroke-dasharray="${dsh}"` : ""} vector-effect="non-scaling-stroke"/>`);
     if (PAR && PAR.n > 1) o.push(dibujarParalelo(e, P, t, PAR, fs, fsP, R));
     else o.push(`<g transform="translate(${P.x},${P.y}) scale(${t / 60})">${e.simbolo}</g>`);
@@ -705,7 +705,7 @@ function mundo(exportar) {
     if (e.efectiva != null) o.push(`<text x="${cx}" y="${y0 + fsP * 2.35}" font-size="${fsP}" text-anchor="middle" fill="#406273" ${halo}>cap. ef. ${fmt(e.efectiva, 1)} t/h</text>`);
     if (crit) o.push(`<text x="${cx}" y="${y0 + fsP * (e.efectiva != null ? 3.5 : 2.35)}" font-size="${fsP}" font-weight="700" text-anchor="middle" fill="${lim.has(e.id) ? "#8f1d14" : "#173243"}" ${halo}>${lim.has(e.id) ? "★ Recurso crítico · sobrecarga" : "★ Recurso crítico"}</text>`);
     else if (lim.has(e.id)) o.push(`<text x="${cx}" y="${y0 + fsP * 3.5}" font-size="${fsP}" font-weight="700" text-anchor="middle" fill="#9c3329" ${halo}>Sobrecarga</text>`);
-    if (R && (ops.etq || exportar || s)) {    // PAT 138: modelo, capacidad instalada y disponibilidad k de n debajo del equipo
+    if (R && (ops.etq || exportar || s)) {    // modelo, capacidad instalada y disponibilidad k de n debajo del equipo
       let i = crit ? (e.efectiva != null ? 3 : 2) : (lim.has(e.id) ? 3 : (e.efectiva != null ? 2 : (l2 ? 1 : 0)));
       const linea = (txt, color, peso) => { i += 1; o.push(`<text x="${cx}" y="${y0 + fsP * (1.2 + 1.15 * (i - 1))}" font-size="${fsP}" text-anchor="middle" fill="${color}"${peso ? ' font-weight="700"' : ""} ${halo}>${esc(txt)}</text>`); };
       const d1 = v => fmt(v, v >= 100 ? 0 : 1);
@@ -720,7 +720,7 @@ function mundo(exportar) {
       if (drag && drag.m === "con") {
         const otro = drag.desde.lado !== g.lado && drag.desde.eq !== g.eq;
         const ok = otro && (drag.desde.lado === "out" ? compatibles(drag.desde.p.tipo, g.p.tipo) : compatibles(g.p.tipo, drag.desde.p.tipo));
-        cls += ok ? " compat" : (otro && LIBRE() ? " libre" : " incompat");      // PAT 143: con conexión libre se puede soltar igual
+        cls += ok ? " compat" : (otro && LIBRE() ? " libre" : " incompat");      // con conexión libre se puede soltar igual
         if (drag.destino && drag.destino.clave === g.clave) cls += " destino";
       }
       const rr = Math.max(4.5, 5.2 / k);
@@ -728,9 +728,9 @@ function mundo(exportar) {
     }
     o.push("</g>");
   }
-  if (D.vista === "auxiliares") o.push(dibujarAux(exportar, k, fs, fsP));   // PAT 138
-  if (ops.ins && D.lazos) o.push(dibujarLazos(exportar, k, fsP));     // PAT 142: rectángulo y rótulo de cada lazo
-  if (ops.ins) o.push(dibujarInstrumentos(exportar, k, fsP));          // PAT 134
+  if (D.vista === "auxiliares") o.push(dibujarAux(exportar, k, fs, fsP));
+  if (ops.ins && D.lazos) o.push(dibujarLazos(exportar, k, fsP));     // rectángulo y rótulo de cada lazo
+  if (ops.ins) o.push(dibujarInstrumentos(exportar, k, fsP));
   if (!exportar && drag && drag.m === "sen") {
     const c = INS[drag.id], b = drag.obj ? drag.obj.p : {x: drag.x, y: drag.y};
     if (c) o.push(`<g opacity=".85">${lineaSenal(recorte(c, b, R_INS), b, $("o-senal").value, k)}</g>`);
@@ -742,7 +742,7 @@ function mundo(exportar) {
   }
   return o.join("");
 }
-// ------------------------------------------------------------------ PAT 138: equipos auxiliares sobre las líneas
+// ------------------------------------------------------------------ equipos auxiliares sobre las líneas
 // Símbolos simples en la línea de la ISO 10628 (bomba centrífuga, válvula, válvula de retención, válvula de control y recipiente):
 // bomba con una válvula de bloqueo antes, y una de retención y otra de bloqueo después; estanque pulmón entre los dos equipos.
 const COLOR_AUX = "#1f5f8a";
@@ -758,7 +758,7 @@ const SIM_AUX = {
   vc: x => SIM_AUX.vb(x) + `<path d="M${x} 0 V-9 M${x - 5} -9 A5 5 0 0 1 ${x + 5} -9 Z" fill="#fff" stroke="#1f2f3a" stroke-width="1.3"/>`,
   bomba: () => `<circle r="8" fill="#fff" stroke="${COLOR_AUX}" stroke-width="1.7"/><path d="M-3.5 -5 L6 0 L-3.5 5 Z" fill="${COLOR_AUX}"/>`,
   estanque: () => `<rect x="-8" y="-13" width="16" height="26" rx="7" fill="#eef5f7" stroke="#16485a" stroke-width="1.6"/><path d="M-8 -1 H8" stroke="#7aa6c2" stroke-width="1.2" stroke-dasharray="2 2"/>`};
-// PAT 139b: auxiliar elegido con n unidades en paralelo (por ejemplo 2 bombas, una de reserva): n copias del símbolo apiladas en
+// auxiliar elegido con n unidades en paralelo (por ejemplo 2 bombas, una de reserva): n copias del símbolo apiladas en
 // perpendicular a la línea, con un colector antes y otro después (ext = [x del colector de entrada, x del de salida, separación]).
 function cuerpoParalelo(cuerpo, A, ext, rotar, ang) {
   if (!A || A.n <= 1 || !ext) return cuerpo;
@@ -783,7 +783,7 @@ function simboloAux(id, titulo, p, cuerpo, rotar, sc, exportar, fsP, k, ext) {
     + ((ops.etq || exportar || s) ? `<text x="${f1(p.x + 11 * sc)}" y="${f1(p.y + 16 * sc)}" font-size="${f1(fsP * 0.82)}" fill="${COLOR_AUX}" font-weight="600" paint-order="stroke" stroke="#fff" stroke-width="${3 / k}">${esc(id)}</text>` : "")
     + "</g>";
 }
-let PAUX = {};                              // PAT 140 g: centro dibujado de cada auxiliar (para arrastrarlo y marcarlo)
+let PAUX = {};                              // centro dibujado de cada auxiliar (para arrastrarlo y marcarlo)
 const posAux = x => (x.pos && modo === "layout") ? {x: x.pos.x * ESC.x, y: x.pos.y * ESC.y, ang: 0} : null;
 function trazoAux(p, q, k) {                // auxiliar fuera de su línea: trazo punteado que lo une a su línea
   return `<path class="trazo-aux" d="M${f1(p.x)} ${f1(p.y)} L${f1(q.x)} ${f1(q.y)}"/><circle cx="${f1(q.x)}" cy="${f1(q.y)}" r="${f1(3 / k)}" fill="${COLOR_AUX}" pointer-events="none"/>`;
@@ -826,7 +826,7 @@ function dibujarAux(exportar, k, fs, fsP) {
   }
   return tz.join("") + o.join("");
 }
-function lineaBajo(pt, id) {               // PAT 140 g: línea con bomba bajo el puntero, distinta de la de la bomba id (o null)
+function lineaBajo(pt, id) {               // línea con bomba bajo el puntero, distinta de la de la bomba id (o null)
   const [t, x] = auxPor(id);
   if (t !== "bomba" || !x || x.en_diagrama) return null;
   let mejor = null, dmin = 14 / vista.k;
@@ -837,7 +837,7 @@ function lineaBajo(pt, id) {               // PAT 140 g: línea con bomba bajo e
   }
   return mejor && mejor !== x.con ? mejor : null;
 }
-// ------------------------------------------------------------------ PAT 134: instrumentos ISA-5.1 y líneas de señal
+// ------------------------------------------------------------------ instrumentos ISA-5.1 y líneas de señal
 const f1 = v => (+v).toFixed(1);
 function recorte(a, b, r) { const L = Math.hypot(b.x - a.x, b.y - a.y) || 1; return {x: a.x + (b.x - a.x) * r / L, y: a.y + (b.y - a.y) * r / L}; }
 function bordeEq(e, q) {                  // punto del borde del recuadro del equipo en dirección a q
@@ -894,7 +894,7 @@ function extremoSenal(i, s) {
   else if (s.tipo === "instrumento") { const q = INS[s.destino]; if (q) b = recorte(q, c, R_INS); }
   return b ? {a: recorte(c, b, R_INS), b: {x: b.x, y: b.y}} : null;
 }
-// PAT 142: cada lazo se encierra en un rectángulo de esquinas redondeadas a trazos en su color, con el rótulo «Lazo 101 · control
+// cada lazo se encierra en un rectángulo de esquinas redondeadas a trazos en su color, con el rótulo «Lazo 101 · control
 // de temperatura». La caja sigue a los instrumentos dibujados (también al arrastrarlos o en la vista por etapas).
 function cajaLazo(L) {
   const pts = (L.miembros || []).map(id => INS[id]).filter(Boolean);
@@ -926,7 +926,7 @@ function dibujarInstrumentos(exportar, k, fsP) {
       if (ss) L.push(`<path d="${d}" stroke="#93b4f5" stroke-width="8" fill="none" vector-effect="non-scaling-stroke" stroke-linecap="round"/>`);
       L.push(lineaSenal(ex.a, ex.b, s.senal, k));
       if (s.parametro_nombre && (ops.etq || exportar || ss)) L.push(`<text x="${f1(ex.b.x + 4)}" y="${f1(ex.b.y - 4)}" font-size="${f1(fsP * 0.85)}" fill="#33508f" paint-order="stroke" stroke="#fff" stroke-width="${f1(3 / k)}">${esc(corto(s.parametro_nombre, 24))}</text>`);
-      if (s.entre_lazos) {                // PAT 142: rótulo de la relación entre lazos en la mitad de la línea
+      if (s.entre_lazos) {                // rótulo de la relación entre lazos en la mitad de la línea
         const mx = (ex.a.x + ex.b.x) / 2, my = (ex.a.y + ex.b.y) / 2;
         L.push(`<text x="${f1(mx)}" y="${f1(my - 5)}" font-size="${f1(fsP * 0.85)}" font-weight="700" text-anchor="middle" fill="#7c3aed" paint-order="stroke" stroke="#fff" stroke-width="${f1(3 / k)}">${esc(s.relacion_nombre || "sin relación")}</text>`);
       }
@@ -972,19 +972,19 @@ function pintarSVG() {
   else if (D.resuelta) { est.textContent = `Planta resuelta · ${D.equipos.length} equipos · ${D.conexiones.length} corrientes${insLista().length ? ` · ${insLista().length} instrumentos` : ""}${modo === "etapas" ? " · vista por etapas" : ""}`; est.className = "estado"; }
   else { est.textContent = `Sin resolver: ${D.motivo || "revise el diagnóstico"}`; est.className = "estado mal"; }
   if (SOLO() && D.equipos.length) est.textContent += ELEC() ? ` · ${NOMBRE_VISTA[D.vista] || ""}: arrastre un candidato al lienzo`
-    : LAZOS() ? ` · ${(D.lazos || []).length} lazos · suelte un lazo típico sobre un equipo`      // PAT 142
-    : ` · ${NOMBRE_VISTA[D.vista] || ""} (solo lectura)`;      // PAT 138 y 139
+    : LAZOS() ? ` · ${(D.lazos || []).length} lazos · suelte un lazo típico sobre un equipo`
+    : ` · ${NOMBRE_VISTA[D.vista] || ""} (solo lectura)`;
   const av = $("aviso-vista");
   const txt = ELEC() ? (D.vista === "real" && D.real && !D.real.con_seleccion && (D.eleccion.objetivos || []).length
     ? "Sin equipos elegidos: arrastre al lienzo un candidato de la izquierda o use «Generar automáticamente»." : null)
     : (SOLO() && D.real ? D.real.aviso : null);
   av.hidden = !txt; if (txt) av.textContent = txt;
-  if (ELEC() && D.vista === "auxiliares") rotularElegidos();          // PAT 139
-  if (ELEC()) pintarDestinos();                                        // PAT 140 g
+  if (ELEC() && D.vista === "auxiliares") rotularElegidos();
+  if (ELEC()) pintarDestinos();
 }
 function caja_bbox() {
   const t = T(); let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-  const extra = SOLO() ? 45 : 0;          // PAT 138: rótulos de la planta real
+  const extra = SOLO() ? 45 : 0;          // rótulos de la planta real
   for (const e of D.equipos) { const P = POS[e.id]; x0 = Math.min(x0, P.x - 40); y0 = Math.min(y0, P.y - 30); x1 = Math.max(x1, P.x + t + 60); y1 = Math.max(y1, P.y + t + 75 + extra); }
   if (ops.ins) for (const i of insLista()) { const c = INS[i.id]; if (!c) continue; x0 = Math.min(x0, c.x - 34); y0 = Math.min(y0, c.y - 30); x1 = Math.max(x1, c.x + 40); y1 = Math.max(y1, c.y + 40); }
   if (!isFinite(x0)) return {x0: 0, y0: 0, x1: 800, y1: 400};
@@ -1012,10 +1012,10 @@ function pintarLeyenda() {
   const usar = ["producto", "biomasa", "subproducto", "vapor", "condensado", "aire", "calor", "electricidad"];
   $("leyenda").innerHTML = "<b>Utilización</b>" + SEMAFORO.map(x => `<span><i style="background:${x.barra};height:11px;width:11px;flex-basis:11px;border-radius:50%"></i>${x.txt}</span>`).join("") + "<b>Tipos de corriente</b>" + usar.filter(k => D.tipos[k]).map(k => `<span><i style="background:${D.tipos[k].color}"></i>${esc(D.tipos[k].nombre)}</span>`).join("") + '<b>Equipo</b><span><i style="background:none;height:auto;width:auto;flex-basis:16px;color:#c98c31;font-size:15px;line-height:1">★</i>recurso crítico</span>' + leyendaVista();
 }
-function leyendaVista() {                  // PAT 138: símbolos de la planta real y de los equipos auxiliares, y resumen de servicios
+function leyendaVista() {                  // símbolos de la planta real y de los equipos auxiliares, y resumen de servicios
   if (!SOLO()) return "";
   const ico = (cuerpo, vb = "-20 -16 40 32") => `<svg width="26" height="20" viewBox="${vb}" style="flex:0 0 26px;margin-right:6px">${cuerpo}</svg>`;
-  if (LAZOS()) return "<b>Lazos de control</b>"      // PAT 142
+  if (LAZOS()) return "<b>Lazos de control</b>"
     + `<span>${ico('<rect x="-16" y="-10" width="32" height="20" rx="6" fill="none" stroke="#1b7a5a" stroke-width="1.6" stroke-dasharray="5 3"/>')}rectángulo a trazos: instrumentos de un lazo</span>`
     + '<span><b style="color:#7c3aed;margin-right:6px">cascada</b>relación entre lazos en la línea de señal</span>';
   let h = "<b>Planta real</b>"
@@ -1045,12 +1045,12 @@ function equipoEn(pt) {
 }
 function filtroDestino(desde) {
   return g => g.lado !== desde.lado && g.eq !== desde.eq &&
-    (LIBRE() || (desde.lado === "out" ? compatibles(desde.p.tipo, g.p.tipo) : compatibles(g.p.tipo, desde.p.tipo)));   // PAT 143
+    (LIBRE() || (desde.lado === "out" ? compatibles(desde.p.tipo, g.p.tipo) : compatibles(g.p.tipo, desde.p.tipo)));
 }
 svgEl.addEventListener("pointerdown", ev => {
   if (ev.button !== 0 || !D) return;
   const pt = aMundo(ev);
-  if (SOLO() && EDIT_INS()) {              // PAT 142: en Lazos de control los instrumentos se arrastran y se unen con señales
+  if (SOLO() && EDIT_INS()) {              // en Lazos de control los instrumentos se arrastran y se unen con señales
     const as2 = ev.target.closest("[data-asa]");
     if (as2 && insPor(as2.dataset.asa)) {
       drag = {m: "sen", id: as2.dataset.asa, x: pt.x, y: pt.y, x0: pt.x, y0: pt.y, obj: null};
@@ -1063,16 +1063,16 @@ svgEl.addEventListener("pointerdown", ev => {
       svgEl.setPointerCapture(ev.pointerId); ev.preventDefault(); return;
     }
   }
-  if (SOLO()) {                            // PAT 138: solo seleccionar (ficha) y mover la vista
+  if (SOLO()) {                            // solo seleccionar (ficha) y mover la vista
     const ax = ev.target.closest("[data-aux]"), ie2 = ev.target.closest("[data-ins]"), sg2 = ev.target.closest("[data-sen]"), ee2 = ev.target.closest("[data-eq]"), ce2 = ev.target.closest("[data-con]");
     const nuevo = ax ? {t: "aux", id: ax.dataset.aux} : ie2 && insPor(ie2.dataset.ins) ? {t: "ins", id: ie2.dataset.ins} : sg2 ? {t: "sen", clave: sg2.dataset.sen}
       : ee2 && eqPor(ee2.dataset.eq) ? {t: "eq", id: ee2.dataset.eq} : ce2 ? {t: "con", clave: ce2.dataset.con} : null;
-    if (nuevo && nuevo.t === "eq" && ELEC() && modo === "layout") {     // PAT 139: en la elección en vivo los equipos se mueven
+    if (nuevo && nuevo.t === "eq" && ELEC() && modo === "layout") {     // en la elección en vivo los equipos se mueven
       const e = eqPor(nuevo.id);
       drag = {m: "eq", id: e.id, x0: pt.x, y0: pt.y, ex: POS[e.id].x, ey: POS[e.id].y, movido: false, shift: false};
       svgEl.setPointerCapture(ev.pointerId); ev.preventDefault(); return;
     }
-    if (nuevo && nuevo.t === "aux" && ELEC() && D.vista === "auxiliares" && modo === "layout" && PAUX[nuevo.id]) {   // PAT 140 g
+    if (nuevo && nuevo.t === "aux" && ELEC() && D.vista === "auxiliares" && modo === "layout" && PAUX[nuevo.id]) {
       const P = PAUX[nuevo.id];
       drag = {m: "aux", id: nuevo.id, x0: pt.x, y0: pt.y, px: P.x, py: P.y, movido: false, linea: null};
       svgEl.setPointerCapture(ev.pointerId); ev.preventDefault(); return;
@@ -1081,7 +1081,7 @@ svgEl.addEventListener("pointerdown", ev => {
     drag = {m: "pan", sx: ev.clientX, sy: ev.clientY, tx: vista.tx, ty: vista.ty, movido: false};
     svgEl.setPointerCapture(ev.pointerId); return;
   }
-  const as = ev.target.closest("[data-asa]");              // PAT 134: arrastrar una línea de señal desde un instrumento
+  const as = ev.target.closest("[data-asa]");              // arrastrar una línea de señal desde un instrumento
   if (as && insPor(as.dataset.asa)) {
     drag = {m: "sen", id: as.dataset.asa, x: pt.x, y: pt.y, x0: pt.x, y0: pt.y, obj: null};
     svgEl.setPointerCapture(ev.pointerId); pintarSVG(); ev.preventDefault(); return;
@@ -1123,9 +1123,9 @@ svgEl.addEventListener("pointermove", ev => {
     if (Math.abs(dx) + Math.abs(dy) > 4 / vista.k) drag.movido = true;
     if (!drag.movido) return;
     if (modo === "etapas") return;
-    const e = eqPor(drag.id); e.x = r20(Math.max(0, (drag.ex + dx) / ESC.x)); e.y = r20(Math.max(0, (drag.ey + dy) / ESC.y));   // PAT 139: escala de Equipos auxiliares
+    const e = eqPor(drag.id); e.x = r20(Math.max(0, (drag.ex + dx) / ESC.x)); e.y = r20(Math.max(0, (drag.ey + dy) / ESC.y));   // escala de Equipos auxiliares
     pintarSVG();
-  } else if (drag.m === "aux") {           // PAT 140 g: el auxiliar se mueve; sobre otra línea con bomba, esa línea se marca
+  } else if (drag.m === "aux") {           // el auxiliar se mueve; sobre otra línea con bomba, esa línea se marca
     const dx = pt.x - drag.x0, dy = pt.y - drag.y0;
     if (Math.abs(dx) + Math.abs(dy) > 4 / vista.k) drag.movido = true;
     if (!drag.movido) return;
@@ -1165,22 +1165,22 @@ function finArrastre(ev) {
   } else if (d.m === "eq") {
     if (d.movido && modo === "layout") { const e = eqPor(d.id); emitir("mover", {id: e.id, x: e.x, y: e.y}); }
     else if (d.movido && modo === "etapas") aviso("En la vista por etapas los equipos no se mueven: vuelva a «Layout».", "error");
-    if (d.shift && !d.movido) {            // PAT 133: Mayús+clic arma una selección de varios equipos
+    if (d.shift && !d.movido) {            // Mayús+clic arma una selección de varios equipos
       if (sel && sel.t === "eq" && sel.id !== d.id) multi.add(sel.id);
       if (multi.has(d.id)) { multi.delete(d.id); sel = multi.size ? {t: "eq", id: [...multi].pop()} : null; }
       else { multi.add(d.id); sel = {t: "eq", id: d.id}; }
       if (multi.size === 1 && sel && multi.has(sel.id)) multi.clear();
     } else { if (!multi.has(d.id)) multi.clear(); sel = {t: "eq", id: d.id}; }
-    fichaOculta = d.movido ? d.id : null;    // PAT 139b: la ficha (cuadro grande) se abre con un clic, no al mover un equipo
+    fichaOculta = d.movido ? d.id : null;    // la ficha (cuadro grande) se abre con un clic, no al mover un equipo
     pintarTodo();
-  } else if (d.m === "aux") {            // PAT 140 g: clic = ficha; arrastre = nueva posición o, sobre otra línea, reconexión
+  } else if (d.m === "aux") {            // clic = ficha; arrastre = nueva posición o, sobre otra línea, reconexión
     multi.clear(); sel = {t: "aux", id: d.id};
     if (!d.movido) { fichaOculta = null; pintarTodo(); return; }
     const [, x] = auxPor(d.id), pos = x && x.pos ? {x: x.pos.x, y: x.pos.y} : null;
     if (d.linea) emitir("conectar_aux", {id: d.id, con: d.linea, pos});
     else emitir("mover_aux", {id: d.id, pos});
     fichaOculta = d.id; pintarTodo();
-  } else if (d.m === "sen") {            // PAT 134
+  } else if (d.m === "sen") {
     if (d.obj) emitir("conectar_senal", {origen: d.id, tipo: d.obj.tipo, destino: d.obj.destino, senal: $("o-senal").value});
     else if (Math.hypot(d.x - d.x0, d.y - d.y0) > 8 / vista.k) aviso("Suelte la línea de señal sobre un equipo, una corriente u otro instrumento.", "error");
     multi.clear(); sel = {t: "ins", id: d.id}; pintarTodo();
@@ -1189,7 +1189,7 @@ function finArrastre(ev) {
     if (d.movido && modo === "layout" && i) emitir("mover_instrumento", {id: i.id, x: i.x, y: i.y});
     else if (d.movido && modo === "etapas") aviso("En la vista por etapas los instrumentos no se mueven: vuelva a «Layout».", "error");
     multi.clear(); sel = {t: "ins", id: d.id};
-    if (LAZOS()) fichaOculta = d.movido ? d.id : null;      // PAT 142: al arrastrar, Propiedades no tapa el lienzo; se abre con un clic
+    if (LAZOS()) fichaOculta = d.movido ? d.id : null;      // al arrastrar, Propiedades no tapa el lienzo; se abre con un clic
     pintarTodo();
   } else if (d.m === "pan" && !d.movido) { sel = null; multi.clear(); pintarTodo(); }
 }
@@ -1200,17 +1200,17 @@ svgEl.addEventListener("wheel", ev => {
   const r = svgEl.getBoundingClientRect();
   zoom(Math.exp(-ev.deltaY * 0.0015), ev.clientX - r.left, ev.clientY - r.top);
 }, {passive: false});
-function enCampoDeTexto() {             // PAT 133: con el foco en un campo, los atajos son los del navegador
+function enCampoDeTexto() {             // con el foco en un campo, los atajos son los del navegador
   const a = document.activeElement;
   return !!a && (["INPUT", "SELECT", "TEXTAREA"].includes(a.tagName) || a.isContentEditable);
 }
 document.addEventListener("keydown", ev => {
   if (!D || enCampoDeTexto()) return;
-  if (SOLO()) {                                                                                     // PAT 138
+  if (SOLO()) {
     const c2 = ev.ctrlKey || ev.metaKey, k2 = (ev.key || "").toLowerCase();
-    if ((ELEC() || EDIT_INS()) && c2 && !ev.altKey && k2 === "z" && !ev.shiftKey) { ev.preventDefault(); deshacer(); return; }      // PAT 139 y 142
+    if ((ELEC() || EDIT_INS()) && c2 && !ev.altKey && k2 === "z" && !ev.shiftKey) { ev.preventDefault(); deshacer(); return; }
     if ((ELEC() || EDIT_INS()) && c2 && !ev.altKey && (k2 === "y" || (k2 === "z" && ev.shiftKey))) { ev.preventDefault(); rehacer(); return; }
-    if (EDIT_INS() && (ev.key === "Delete" || ev.key === "Supr") && sel && (sel.t === "ins" || sel.t === "sen")) { ev.preventDefault(); quitarSel(); return; }   // PAT 142
+    if (EDIT_INS() && (ev.key === "Delete" || ev.key === "Supr") && sel && (sel.t === "ins" || sel.t === "sen")) { ev.preventDefault(); quitarSel(); return; }
     if (ev.key === "Escape") { sel = null; multi.clear(); pintarTodo(); }
     return;
   }
@@ -1269,7 +1269,7 @@ function quitarSel() {
   if (!sel) return;
   multi.clear();
   if (sel.t === "eq") emitir("quitar_equipo", {id: sel.id});
-  else if (sel.t === "ins") emitir("quitar_instrumento", {id: sel.id});           // PAT 134
+  else if (sel.t === "ins") emitir("quitar_instrumento", {id: sel.id});
   else if (sel.t === "sen") emitir("quitar_senal", {clave: sel.clave});
   else emitir("quitar_conexion", {clave: sel.clave});
   sel = null;
@@ -1284,7 +1284,7 @@ function conectar(o, ps, d, pe, reparto) {
 // ------------------------------------------------------------------ catálogo (arrastrar al lienzo)
 const AYUDA_CAT_EQ = "Arrastre un equipo al lienzo o haga clic. Varias unidades = líneas en paralelo.";
 const AYUDA_CAT_LAZOS = "Arrastre un lazo típico y suéltelo sobre un equipo: quedan sus instrumentos con el número de lazo siguiente libre y sus líneas de señal. Los instrumentos sueltos se sueltan sobre un equipo, una corriente o un lugar libre. Para unir dos lazos, arrastre desde el punto azul de un instrumento hasta un instrumento de otro lazo.";
-function tituloCatalogo(lazos) {          // PAT 142: el panel de la izquierda cambia de nombre en Lazos de control
+function tituloCatalogo(lazos) {          // el panel de la izquierda cambia de nombre en Lazos de control
   const d = document.querySelector(".izq > details.tit3"); if (!d) return;
   const h = d.querySelector("h3"), t = d.querySelector(".ayuda-txt");
   if (h) h.textContent = lazos ? "Catálogo de lazos" : "Catálogo de equipos";
@@ -1293,9 +1293,9 @@ function tituloCatalogo(lazos) {          // PAT 142: el panel de la izquierda c
 function pintarCatalogo() {
   const cat = D.catalogo[rubro];
   tituloCatalogo(!!cat.tipicos);
-  if (cat.instrumentos) {                 // PAT 134: puntos de control de ISA-5.1 y elementos de lazo de ISA-5.4
+  if (cat.instrumentos) {                 // puntos de control de ISA-5.1 y elementos de lazo de ISA-5.4
     let g0 = null;
-    // PAT 142: en Lazos de control, primero el grupo «Lazos típicos» (plantillas que se sueltan sobre un equipo)
+    // en Lazos de control, primero el grupo «Lazos típicos» (plantillas que se sueltan sobre un equipo)
     const tip = (cat.tipicos || []).map((c, j) => (j === 0 ? `<div class="cat-grupo">${esc(c.grupo)}</div>` : "")
       + `<div class="item tipico" data-tipico="${esc(c.variable)}" title="${esc(`${c.nombre}: ${c.letras}. Suéltelo sobre un equipo; el parámetro que gobierna se toma del equipo si lo tiene.`)}">`
       + `<svg width="40" height="40" viewBox="-26 -24 52 60">${c.svg}</svg><div class="tx"><b>＋ ${esc(c.nombre)}</b><br><i>${esc(c.letras)}</i></div></div>`).join("");
@@ -1304,8 +1304,8 @@ function pintarCatalogo() {
       + `<svg width="40" height="40" viewBox="-26 -24 52 60">${c.svg}</svg><div class="tx"><b>＋ ${esc(c.letras)} · ${esc(c.nombre)}</b><br><i>${c.isa51 ? "ISA-5.1" : "ISA-5.4"}</i></div></div>`).join("");
     return;
   }
-  let catPrev = null;   // PAT 132: en «Todos los equipos» se agrupan por categoría de la Tabla C.1 de la ISO 10628
-  // PAT 136 (T22): listas por función y por planta (solo tipo y grupo: el resto sale de «todos») y buscador sin tildes
+  let catPrev = null;   // en «Todos los equipos» se agrupan por categoría de la Tabla C.1 de la ISO 10628
+  // listas por función y por planta (solo tipo y grupo: el resto sale de «todos») y buscador sin tildes
   const TT = Object.fromEntries(((D.catalogo.todos || cat).equipos || []).map(e => [e.tipo, e]));
   const q = normTxt($("buscar-eq") ? $("buscar-eq").value : "").split(" ").filter(x => x);
   let lista = (q.length && D.catalogo.todos ? D.catalogo.todos.equipos : cat.equipos).map(x => x.simbolo ? x : Object.assign({}, TT[x.tipo] || {}, x)).filter(x => x.simbolo);
@@ -1314,17 +1314,17 @@ function pintarCatalogo() {
   const cabecera = c => { if (c.grupo && !q.length) { if (c.grupo === catPrev) return ""; catPrev = c.grupo; return `<div class="cat-grupo">${esc(c.grupo)}</div>`; }
     if (agrupa !== "todos" || c.categoria === catPrev) return ""; catPrev = c.categoria; return `<div class="cat-grupo">${c.categoria} · ${esc(c.categoria_nombre || "")}</div>`; };
   if (!lista.length) { $("catalogo").innerHTML = `<div class="cat-grupo">Sin equipos para «${esc($("buscar-eq").value)}»</div>`; return; }
-  $("catalogo").innerHTML = lista.map(c => cabecera(c) + `<div class="item" data-tipo="${c.tipo}" title="${esc(`${c.simbolo_nombre}. ISO 10628: categoría ${c.categoria}, letra ${c.letra}. Entradas: ${c.entradas.map(p => p.nombre).join(", ") || "ninguna"}; salidas: ${c.salidas.map(p => p.nombre).join(", ")}`)}">`
+  $("catalogo").innerHTML = lista.map(c => cabecera(c) + `<div class="item" data-tipo="${esc(c.tipo)}" title="${esc(`${c.simbolo_nombre}. ISO 10628: categoría ${c.categoria}, letra ${c.letra}. Entradas: ${c.entradas.map(p => p.nombre).join(", ") || "ninguna"}; salidas: ${c.salidas.map(p => p.nombre).join(", ")}`)}">`
     + `<svg width="36" height="36" viewBox="0 0 60 60">${c.simbolo}</svg><div class="tx"><b>＋ ${esc(c.letra)} · ${esc(c.nombre)}</b><br><i>${esc((c.entradas.map(p => p.nombre).join("/") || "—") + " → " + c.salidas.map(p => p.nombre).join("/"))}</i></div></div>`).join("");
 }
 $("rubro").addEventListener("change", () => { rubro = $("rubro").value; pintarCatalogo(); altura(); });
-function normTxt(t) { return String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\*/g, " ").replace(/\s+/g, " ").trim(); }   // PAT 136
+function normTxt(t) { return String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\*/g, " ").replace(/\s+/g, " ").trim(); }
 $("buscar-eq").addEventListener("input", () => { pintarCatalogo(); altura(); });
 $("catalogo").addEventListener("pointerdown", ev => {
   const it = ev.target.closest(".item"); if (!it || ev.button !== 0) return;
   ev.preventDefault();
-  if (it.dataset.tipico) { arrastrarTipico(ev, it); return; }      // PAT 142
-  const esIsa = !!it.dataset.isa;          // PAT 134
+  if (it.dataset.tipico) { arrastrarTipico(ev, it); return; }
+  const esIsa = !!it.dataset.isa;
   const c = esIsa ? D.catalogo[rubro].instrumentos.find(x => x.clave === it.dataset.isa) : (D.catalogo.todos || D.catalogo[rubro]).equipos.find(x => x.tipo === it.dataset.tipo);
   if (!c) return;
   const f = document.createElement("div"); f.className = "fantasma"; f.style.display = "none";
@@ -1353,7 +1353,7 @@ $("catalogo").addEventListener("pointerdown", ev => {
   };
   it.addEventListener("pointermove", mover); it.addEventListener("pointerup", soltar); it.addEventListener("pointercancel", soltar);
 });
-function arrastrarTipico(ev, it) {       // PAT 142: lazo típico del catálogo arrastrado hasta un equipo del lienzo
+function arrastrarTipico(ev, it) {       // lazo típico del catálogo arrastrado hasta un equipo del lienzo
   const c = (D.catalogo[rubro].tipicos || []).find(x => x.variable === it.dataset.tipico); if (!c) return;
   const f = document.createElement("div"); f.className = "fantasma"; f.style.display = "none";
   f.innerHTML = `<svg width="46" height="46" viewBox="-26 -24 52 60">${c.svg}</svg>`; document.body.appendChild(f);
@@ -1374,14 +1374,14 @@ function arrastrarTipico(ev, it) {       // PAT 142: lazo típico del catálogo 
   };
   it.addEventListener("pointermove", mover); it.addEventListener("pointerup", soltar); it.addEventListener("pointercancel", soltar);
 }
-function soltarLazo(c, pt, movido) {      // PAT 142: sobre un equipo (o, con un clic, sobre el equipo seleccionado)
+function soltarLazo(c, pt, movido) {      // sobre un equipo (o, con un clic, sobre el equipo seleccionado)
   if (modo === "etapas") { modo = "layout"; botonesVista(); calcularPosiciones(); }
   if (!ops.ins) { ops.ins = true; $("o-ins").checked = true; }
   const e = pt ? equipoEn(pt) : (!movido && sel && sel.t === "eq" ? eqPor(sel.id) : null);
   if (!e) { aviso(movido ? "Suelte el lazo típico sobre un equipo: sus instrumentos quedan unidos a él." : "Arrastre el lazo típico hasta un equipo del lienzo (o seleccione un equipo y haga clic en el lazo).", "error"); return; }
   emitir("agregar_lazo", {variable: c.variable, equipo: e.id});
 }
-function soltarInstrumento(c, pt) {       // PAT 134: agrega el símbolo; sobre un equipo queda unido a él y junto a él
+function soltarInstrumento(c, pt) {       // agrega el símbolo; sobre un equipo queda unido a él y junto a él
   if (modo === "etapas") { modo = "layout"; botonesVista(); calcularPosiciones(); }
   if (!ops.ins) { ops.ins = true; $("o-ins").checked = true; }
   let d;
@@ -1420,7 +1420,7 @@ function pintarKPIs() {
     k.cascada_kW != null ? `${fmt(100 * k.cobertura, 1)} % del sumidero ${k.sumidero} (${fmt(k.sumidero_kW, 0)} kW)` : "");
   h += kpi("Inversión declarada", k.inversion_declarada ? "$" + fmt(k.inversion_declarada / 1e6, 0) + " M" : "—", "", "Suma del costo declarado en cada equipo");
   h += kpi("Conexiones", String(k.conexiones ?? D.conexiones.length));
-  if (SOLO() && !LAZOS()) {                       // PAT 138; PAT 142: no en Lazos de control
+  if (SOLO() && !LAZOS()) {                       // no en Lazos de control
     const cs = k.con_seleccion ?? 0, ts = k.seleccionables ?? 0;
     h += kpi("Disponibilidad de la línea", k.A_linea != null ? fmt(100 * k.A_linea, 1) + " %" : "—", "", "Producto de las disponibilidades k de n de las etapas con selección comercial (línea en serie)");
     h += kpi("Equipos con selección", `${cs} de ${ts}`, cs < ts ? "critico" : "bien", "Equipos con modelo comercial aplicado en Planta real");
@@ -1439,10 +1439,10 @@ function pintarBarras() {
   $("barras").innerHTML = lst.map(e => {
     const s = sel && sel.t === "eq" && sel.id === e.id ? " sel" : "";
     const nom = `<span class="nm"><b>${esc(e.id)}</b> ${esc(corto(e.nombre, 22))}</span>`;
-    if (e.efectiva == null) return `<div class="cap${s}" data-eq="${e.id}" title="Sin capacidad nominal: haga clic y declárela en Propiedades">${nom}<div class="pista"><div class="lleno sin"></div></div><span class="vl">${fmt(e.demanda, 1)} t/h · sin cap.</span></div>`;
+    if (e.efectiva == null) return `<div class="cap${s}" data-eq="${esc(e.id)}" title="Sin capacidad nominal: haga clic y declárela en Propiedades">${nom}<div class="pista"><div class="lleno sin"></div></div><span class="vl">${fmt(e.demanda, 1)} t/h · sin cap.</span></div>`;
     const ur = e.util_real ?? 0, ud = e.util_demanda ?? 0, sobre = (e.sobrecarga || 0) > 1e-6, crit = e.id === restr;
     const meta = sobre ? `<span class="meta sobre">Sobrecarga: llegan ${fmt(e.demanda, 1)} t/h, se acumulan ${fmt(e.sobrecarga, 1)} t/h${crit ? " · recurso crítico" : ""}</span>` : crit ? `<span class="meta critico">Recurso crítico: el equipo más exigido de la línea</span>` : "";
-    return `<div class="cap${s}" data-eq="${e.id}" title="Utilización ${fmt(100 * ud, 1)} %; nominal ${fmt(e.capacidad, 1)} t/h × estado ${fmt(e.estado ?? 1, 2)}; demanda ${fmt(e.demanda, 1)} t/h">${nom}`
+    return `<div class="cap${s}" data-eq="${esc(e.id)}" title="Utilización ${fmt(100 * ud, 1)} %; nominal ${fmt(e.capacidad, 1)} t/h × estado ${fmt(e.estado ?? 1, 2)}; demanda ${fmt(e.demanda, 1)} t/h">${nom}`
       + `<div class="pista"><div class="lleno" style="width:${Math.min(100, 100 * ur).toFixed(1)}%;background:${semaforo(ud).barra}"></div><span class="pct">${fmt(100 * ud, 0)} %${crit ? " ★" : ""}</span></div>`
       + `<span class="vl">${fmt(e.procesado, 1)} / ${fmt(e.efectiva, 1)} t/h</span>${meta}</div>`;
   }).join("");
@@ -1456,16 +1456,16 @@ $("barras").addEventListener("click", ev => {
 function filaParam(e, p) {
   const k = `p:${e.id}:${p.clave}`, et = `${esc(p.nombre)}${p.unidad && p.unidad !== "—" ? ` [${esc(p.unidad)}]` : ""}`;
   const tip = `Categoría: ${p.categoria}. Fuente: ${p.fuente || "—"}.${p.justificacion ? " " + p.justificacion : ""}`;
-  const marca = `<span class="info" title="${esc(tip)}">i</span> <small>${esc(p.categoria)}</small>`;     // PAT 140: ayuda y fuente en todos los tipos de parámetro
+  const marca = `<span class="info" title="${esc(tip)}">i</span> <small>${esc(p.categoria)}</small>`;     // ayuda y fuente en todos los tipos de parámetro
   if (p.fijado) return `<div class="fila solo"><span class="et">${et} ${marca}</span>`
     + `<span class="nota">${fmt(p.valor, 4)} · lo ajusta la especificación «${esc(p.fijado)}» (Variables de planta)</span></div>`;
-  if (p.tipo === "bool") return `<div class="fila solo"><label class="chk" style="margin:0;color:#30505f"><input type="checkbox" data-k="${k}" data-ev="parametro" data-id="${e.id}" data-clave="${p.clave}" ${p.valor ? "checked" : ""}>${et} ${marca}</label></div>`;
-  if (p.tipo === "texto") return `<div class="fila solo"><span class="et">${et} ${marca}</span>`       // PAT 140: etiquetas de texto (modelo, materia…)
-    + `<input type="text" data-k="${k}" data-ev="parametro" data-id="${e.id}" data-clave="${p.clave}" value="${esc(p.valor ?? "")}"></div>`;
+  if (p.tipo === "bool") return `<div class="fila solo"><label class="chk" style="margin:0;color:#30505f"><input type="checkbox" data-k="${esc(k)}" data-ev="parametro" data-id="${esc(e.id)}" data-clave="${esc(p.clave)}" ${p.valor ? "checked" : ""}>${et} ${marca}</label></div>`;
+  if (p.tipo === "texto") return `<div class="fila solo"><span class="et">${et} ${marca}</span>`       // etiquetas de texto (modelo, materia…)
+    + `<input type="text" data-k="${esc(k)}" data-ev="parametro" data-id="${esc(e.id)}" data-clave="${esc(p.clave)}" value="${esc(p.valor ?? "")}"></div>`;
   const val = p.valor == null ? "" : p.valor;
-  const rng = p.deslizador ? `<input type="range" data-k="${k}:r" data-ev="parametro" data-id="${e.id}" data-clave="${p.clave}" min="${p.min}" max="${p.max}" step="${p.paso}" value="${p.valor ?? p.min}">` : "<span></span>";
+  const rng = p.deslizador ? `<input type="range" data-k="${esc(k)}:r" data-ev="parametro" data-id="${esc(e.id)}" data-clave="${esc(p.clave)}" min="${p.min}" max="${p.max}" step="${p.paso}" value="${p.valor ?? p.min}">` : "<span></span>";
   return `<div class="fila"><span class="et">${et} <span class="info" title="${esc(tip)}">i</span> <small>${esc(p.categoria)}</small><span class="lim" data-lim="${k}">${esc(LIM[k] || "")}</span></span>${rng}`
-    + `<input type="number" data-k="${k}" data-ev="parametro" data-id="${e.id}" data-clave="${p.clave}" step="any" value="${val}" placeholder="${p.opcional ? "vacío" : ""}"></div>`;
+    + `<input type="number" data-k="${esc(k)}" data-ev="parametro" data-id="${esc(e.id)}" data-clave="${esc(p.clave)}" step="any" value="${val}" placeholder="${p.opcional ? "vacío" : ""}"></div>`;
 }
 function resultadosEq(e) {
   const r = [];
@@ -1496,21 +1496,21 @@ function resultadosCon(c) {
 function pintarProp() {
   if (fichaOculta && !(sel && (sel.id === fichaOculta))) fichaOculta = null;
   $("cajon").hidden = !sel || (!!fichaOculta && sel.id === fichaOculta);
-  const editaIns = EDIT_INS() && sel && (sel.t === "ins" || sel.t === "sen");      // PAT 142: Propiedades del instrumento en Lazos de control
+  const editaIns = EDIT_INS() && sel && (sel.t === "ins" || sel.t === "sen");      // Propiedades del instrumento en Lazos de control
   $("cajon").querySelector("h3").textContent = SOLO() && !editaIns ? "Ficha" : "Propiedades";
-  const largo = !!(SOLO() && sel && ELEC() && objCompDe(sel.id) && !$("cajon").hidden);           // PAT 140 c: ficha comparativa más alta
+  const largo = !!(SOLO() && sel && ELEC() && objCompDe(sel.id) && !$("cajon").hidden);           // ficha comparativa más alta
   $("cajon").classList.toggle("largo", largo); $("lienzo").classList.toggle("con-ficha", largo);
-  if (SOLO() && !editaIns) { $("prop").innerHTML = fichaSolo(); firmaProp = ""; return; }          // PAT 138: sin campos editables
+  if (SOLO() && !editaIns) { $("prop").innerHTML = fichaSolo(); firmaProp = ""; return; }          // sin campos editables
   let h = "", firma = "";
   if (sel && sel.t === "eq") {
     const e = eqPor(sel.id);
     const cap = e.params.filter(p => ["capacidad", "estado", "costo", "consumo_especifico"].includes(p.clave));
-    const textos = e.params.filter(p => p.tipo === "texto");          // PAT 140: modelo, materia y etiquetas de corrientes
+    const textos = e.params.filter(p => p.tipo === "texto");          // modelo, materia y etiquetas de corrientes
     const otros = e.params.filter(p => !cap.includes(p) && p.tipo !== "texto");
     firma = "eq:" + e.id + ":" + e.params.map(p => p.clave + (p.fijado ? "f" : "") + p.tipo).join(",");
     h = `<div class="cab"><svg width="38" height="38" viewBox="-4 -4 68 68">${e.simbolo}</svg><div><b>${esc(e.id)} · ${esc(e.nombre_tipo)}</b><span>${esc(e.simbolo_nombre)} · ISO 10628 cat. ${e.categoria}, letra ${e.letra}</span></div></div>`
-      + `<div class="secs"><section class="sec"><div class="fila solo"><span class="et">Nombre del equipo</span><input type="text" data-k="n:${e.id}" data-ev="renombrar" data-id="${e.id}" value="${esc(e.nombre)}"></div>`
-      + ayudaHTML(AYUDA_RES_EQ, "margin:2px 0 0", "Resultados del equipo")   // PAT 134: «?» de la tabla
+      + `<div class="secs"><section class="sec"><div class="fila solo"><span class="et">Nombre del equipo</span><input type="text" data-k="n:${esc(e.id)}" data-ev="renombrar" data-id="${esc(e.id)}" value="${esc(e.nombre)}"></div>`
+      + ayudaHTML(AYUDA_RES_EQ, "margin:2px 0 0", "Resultados del equipo")   // «?» de la tabla
       + `<div id="res-sel">${resultadosEq(e)}</div></section>`
       + (cap.length ? `<section class="sec"><h4>Capacidad · teoría de restricciones</h4>${cap.map(p => filaParam(e, p)).join("")}</section>` : "")
       + (textos.length ? `<section class="sec"><h4>Modelo y etiquetas</h4>${textos.map(p => filaParam(e, p)).join("")}</section>` : "")
@@ -1522,13 +1522,13 @@ function pintarProp() {
     firma = "con:" + c.clave;
     h = `<div class="cab"><svg width="38" height="38" viewBox="0 0 38 38"><path d="M4 19 H30" stroke="${c.color}" stroke-width="4"${c.tipo === "vapor" ? ' stroke-dasharray="6 3"' : ""}/><path d="M28 13 L36 19 L28 25Z" fill="${c.color}"/></svg>`
       + `<div><b>Corriente ${esc(c.nombre || "sin número")}</b><span>${esc(c.tipo_txt)} · ${esc(c.origen)}.${esc(c.puerto_origen)} → ${esc(c.destino)}.${esc(c.puerto_destino)}</span></div></div>`
-      + `<div class="secs"><section class="sec">` + ayudaHTML(AYUDA_RES_CON, "margin:2px 0 0", "Resultados de la corriente")   // PAT 134: «?» de la tabla
+      + `<div class="secs"><section class="sec">` + ayudaHTML(AYUDA_RES_CON, "margin:2px 0 0", "Resultados de la corriente")   // «?» de la tabla
       + `<div id="res-sel">${resultadosCon(c)}</div></section><section class="sec">`
-      + `<div class="fila"><span class="et">Reparto del caudal de salida [%]</span><input type="range" data-k="c:${c.clave}:r" data-ev="reparto" data-clave="${esc(c.clave)}" min="0" max="100" step="1" value="${c.reparto}">`
-      + `<input type="number" data-k="c:${c.clave}" data-ev="reparto" data-clave="${esc(c.clave)}" min="0" max="100" step="any" value="${c.reparto}"></div>`
+      + `<div class="fila"><span class="et">Reparto del caudal de salida [%]</span><input type="range" data-k="c:${esc(c.clave)}:r" data-ev="reparto" data-clave="${esc(c.clave)}" min="0" max="100" step="1" value="${c.reparto}">`
+      + `<input type="number" data-k="c:${esc(c.clave)}" data-ev="reparto" data-clave="${esc(c.clave)}" min="0" max="100" step="any" value="${c.reparto}"></div>`
       + `<div class="fila solo"><span class="et">Número de corriente (ISO 10628)</span><input type="text" data-k="cn:${c.clave}" data-ev="nombre_corriente" data-clave="${esc(c.clave)}" value="${esc(c.nombre)}"></div>`
       + `<button class="peligro" data-accion="quitar">Quitar conexión (Supr)</button></section></div>`;
-  } else if (sel && sel.t === "ins") {    // PAT 134
+  } else if (sel && sel.t === "ins") {
     const i = insPor(sel.id), {x, y, dx, dy, auto, ...resto} = i;
     firma = "ins:" + JSON.stringify(resto) + "|" + D.equipos.map(q => q.id).join(",") + "|" + D.conexiones.map(c => c.clave).join(",") + "|" + insLista().map(q => q.id).join(",");
     h = propIns(i);
@@ -1547,7 +1547,7 @@ function pintarProp() {
     actualizarValores($("prop"));
   } else { $("prop").innerHTML = h; firmaProp = firma; }
 }
-// PAT 138: ficha de solo lectura (Planta real y Equipos auxiliares)
+// ficha de solo lectura (Planta real y Equipos auxiliares)
 const filaF = (a, b) => `<span>${esc(a)}</span><span>${esc(b)}</span>`;
 const pctF = (v, d = 2) => v == null ? "—" : fmt(100 * v, d) + " %";
 const usdF = v => v == null ? "sin referencia" : "US$ " + fmt(v, 0);
@@ -1572,7 +1572,7 @@ function fichaAux(id) {
       filaF("Diámetro", fmt(x.D_m, 2) + " m"), filaF("Altura", fmt(x.H_m, 2) + " m"), filaF("Costo comprado", usdF(x.costo_usd))].join("")}</div>`
     + `<div class="nota">Dimensionado por ${esc({residencia: "tiempo de residencia", falla: "pulmón por falla", mayor: "el mayor de los dos métodos"}[x.metodo] || x.metodo || "—")}; costo Supuesto escalado con Williams (motor/auxiliares.py).</div>`;
 }
-// PAT 140 g: «Conectar después»: línea que sirve una bomba (lista) y vuelta del símbolo a su línea
+// «Conectar después»: línea que sirve una bomba (lista) y vuelta del símbolo a su línea
 const nombreEq = id => { const e = D && eqPor(id); return e ? `${e.id} ${e.nombre}` : String(id || ""); };
 function controlesAux(id) {
   if (!ELEC() || D.vista !== "auxiliares") return "";
@@ -1597,7 +1597,7 @@ $("prop").addEventListener("click", ev => {
   const id = b.dataset.reubicarAux;
   emitir("mover_aux", {id, pos: null}); ponerPos(id, null); pintarTodo();
 });
-// PAT 139b: costo total y disponibilidad del candidato elegido para un equipo o auxiliar (elección en vivo), para la ficha
+// costo total y disponibilidad del candidato elegido para un equipo o auxiliar (elección en vivo), para la ficha
 function costoElegido(id) {
   if (!ELEC()) return "";
   const o = objetivos().find(x => (x.dianas || []).includes(id)); if (!o) return "";
@@ -1609,7 +1609,7 @@ function costoElegido(id) {
     filaF("C = C_inv + C_op + C_inef", us(c.C)), filaF("Disponibilidad A", pctF(c.A)), filaF("η en operación", pctF(c.eta, 1)), filaF("Origen", c.org || "—")].join("")}</div>`
     + `<div class="nota">Fuente: ${md(c.fuente || "sin dato")}${c.url ? ` (${esc(c.url)})` : ""}. Costos en US$ por año (motor/costo_total.py).</div></section>`;
 }
-// PAT 140 c: ficha comparativa de las 3 opciones de una etapa (o de un auxiliar). Los textos ya vienen del motor (motor/tres_opciones.py).
+// ficha comparativa de las 3 opciones de una etapa (o de un auxiliar). Los textos ya vienen del motor (motor/tres_opciones.py).
 const COL_OP = ["#2a78d6", "#c98c31", "#1b7a5a"];
 function objCompDe(id) { return objetivos().find(o => (o.dianas || []).includes(id) && o.comparacion && (o.comparacion.opciones || []).length) || null; }
 function svgCurvas(cu, req, unidad, solo, W = 300, H = 170) {
@@ -1640,7 +1640,7 @@ function fichaComparativa(o) {
     h += `<div class="comp-graf"><details class="ayuda"><summary><b style="font-size:13px">Curva de eficiencia de las ${n} opciones (misma escala)</b><span class="qi" title="Cómo leer el gráfico: clic para ver u ocultar">ⓘ</span></summary><div class="ayuda-txt">${esc(ayC)}</div></details><div class="comp-ley">`
       + ops.map((x, i) => `<span><i style="background:${COL_OP[i % 3]}"></i>Opción ${i + 1}: ${esc(x.titulo)}</span>`).join("") + `</div>`
       + `<div style="max-width:620px">${svgCurvas(cp.curva, cp.requerida, cp.unidad, null, 560, 210)}</div>`
-      + `</div>`;   // PAT 140 d: el único gráfico de curvas de la ficha; PAT 140 e: su texto explicativo va en el ⓘ del título, cerrado por defecto
+      + `</div>`;   // el único gráfico de curvas de la ficha; su texto explicativo va en el ⓘ del título, cerrado por defecto
   }
   h += `<div class="comp" style="--nop:${n}"><div class="c-h">Opción</div>`;
   ops.forEach((x, i) => {
@@ -1650,7 +1650,7 @@ function fichaComparativa(o) {
   for (const sc of cp.secciones || []) {
     h += `<div class="c-sec">${esc(sc.titulo)}</div>`;
     for (const f of sc.filas) {
-      h += `<div class="c-et"${f.ayuda ? ` title="${esc(f.ayuda)}"` : ""}>` + (f.info   // PAT 140 e: ⓘ con el para qué y el por qué (clic o toque; funciona en pantalla táctil)
+      h += `<div class="c-et"${f.ayuda ? ` title="${esc(f.ayuda)}"` : ""}>` + (f.info   // ⓘ con el para qué y el por qué (clic o toque; funciona en pantalla táctil)
         ? `<details class="ayuda"><summary><span>${esc(f.etq)}</span><span class="qi" title="Cómo se calcula y para qué sirve: clic para ver u ocultar">ⓘ</span></summary><div class="ayuda-txt">${esc(f.info)}</div></details>`
         : esc(f.etq)) + `</div>`;
       f.valores.forEach((v, i) => { const al = /^US\$/.test(v) ? " usd" : (/^\d/.test(v) ? "" : " txt"); h += `<div class="c-v${al}${f.conveniente[i] ? " conv" : ""}">${esc(v)}</div>`; });   // plata a la derecha, números al centro, texto a la izquierda
@@ -1660,18 +1660,18 @@ function fichaComparativa(o) {
   h += `<div class="c-et"><b>Elegir</b></div>` + ops.map(x => { const c = cands.find(y => y.id === x.id), ap = o.elegido === x.id;
     return `<div><button class="prim c-elegir" data-elegir-op="${esc(x.id)}" data-obj="${esc(o.id)}"${c && !ap ? "" : " disabled"}>${ap ? "Aplicada" : "Elegir esta opción"}</button></div>`; }).join("");
   h += `</div>`;
-  // PAT 140 e: sin la regla de las 3 opciones ni la base de cálculo (sus cifras están en los ⓘ de «Costo total»)
+  // sin la regla de las 3 opciones ni la base de cálculo (sus cifras están en los ⓘ de «Costo total»)
   return h;
 }
 function fichaSolo() {
-  const nota = ELEC() ? ""     // PAT 140 e: sin la línea «Las conexiones se cambian en Planta ficticia…»
-    : LAZOS() ? '<div class="nota" style="margin-top:6px">Los equipos y las corrientes se cambian en Planta ficticia (Diseño). Aquí se sueltan los lazos típicos sobre un equipo y se editan los instrumentos.</div>'   // PAT 142
+  const nota = ELEC() ? ""     // sin la línea «Las conexiones se cambian en Planta ficticia…»
+    : LAZOS() ? '<div class="nota" style="margin-top:6px">Los equipos y las corrientes se cambian en Planta ficticia (Diseño). Aquí se sueltan los lazos típicos sobre un equipo y se editan los instrumentos.</div>'
     : '<div class="nota" style="margin-top:6px">Los equipos y las conexiones se cambian en Planta ficticia (Diseño); la selección comercial, en Planta real.</div>';
   if (!sel) return `<div class="nota">Haga clic en un equipo${D.vista === "auxiliares" ? ", una bomba, una válvula o un estanque" : ""} para ver su ficha.</div>` + nota;
-  const oc = ELEC() && (sel.t === "eq" || sel.t === "aux") ? objCompDe(sel.id) : null;       // PAT 140 c: 3 opciones en columnas
+  const oc = ELEC() && (sel.t === "eq" || sel.t === "aux") ? objCompDe(sel.id) : null;       // 3 opciones en columnas
   if (oc) {
     let cab = "";
-    if (sel.t === "aux") { const f = fichaAux(sel.id); cab = f.slice(0, f.indexOf("</div></div>") + 12) + controlesAux(sel.id); }   // PAT 140 g
+    if (sel.t === "aux") { const f = fichaAux(sel.id); cab = f.slice(0, f.indexOf("</div></div>") + 12) + controlesAux(sel.id); }
     else { const e = eqPor(sel.id); if (e) cab = `<div class="cab"><svg width="38" height="38" viewBox="-4 -4 68 68">${e.simbolo}</svg><div><b>${esc(e.id)} · ${esc(e.nombre)}</b><span>${esc(e.nombre_tipo)} · ISO 10628 cat. ${e.categoria}, letra ${e.letra}</span></div></div>`; }
     return cab + `<div class="nota" style="font-weight:600;color:#25485a">Comparación de las ${(oc.comparacion.opciones || []).length} opciones</div>` + fichaComparativa(oc) + nota;
   }
@@ -1732,7 +1732,7 @@ function propIns(i) {
   h += campo("Equipo", lista("equipo", [["", "Sin equipo"]].concat(D.equipos.map(q => [q.id, `${q.id} · ${q.nombre}`]))));
   if (e) h += campo("Parámetro que mide o controla", lista("parametro", [["", "Ninguno"]].concat(e.params.filter(p => p.tipo !== "texto").map(p => [p.clave, p.nombre]))));
   if (i.isa51) h += campo("Elemento final de control", txt("elemento_final", "Por ejemplo TV-101"));
-  if (i.isa51) {                          // PAT 142: información mínima de ISA-5.4 (p. 32, requisitos 6 y 7; pp. 23, 26, 27 y 28)
+  if (i.isa51) {                          // información mínima de ISA-5.4 (p. 32, requisitos 6 y 7; pp. 23, 26, 27 y 28)
     const alims = [["", "Sin declarar"]].concat((isa.alimentaciones || []).map(a => [a, a]));
     if (i.alimentacion && !alims.some(a => a[0] === i.alimentacion)) alims.push([i.alimentacion, i.alimentacion]);
     h += `<h4>Datos del lazo ISA-5.4</h4>` + campo("Fuente de alimentación", lista("alimentacion", alims));
@@ -1757,16 +1757,16 @@ function propSen(i, s) {
   let h = `<div class="cab"><svg width="38" height="38" viewBox="0 0 38 38">${lineaSenal({x: 3, y: 19}, {x: 35, y: 19}, s.senal, 1)}</svg><div><b>Señal ${esc(i.id)} → ${esc(nombreDestino(s))}</b><span>${esc(s.senal_nombre)} · ISA-5.1</span></div></div>`;
   h += `<div class="fila solo"><span class="et">Tipo de señal</span><select data-k="sn:${esc(s.clave)}" data-ev="senal_ins" data-clave="${esc(s.clave)}">${opciones(Object.entries(isa.senales || {}), s.senal)}</select></div>`;
   if (e) h += `<div class="fila solo"><span class="et">Parámetro de ${esc(e.id)} que mide o controla</span><select data-k="sp:${esc(s.clave)}" data-ev="senal_par" data-clave="${esc(s.clave)}">${opciones([["", "Ninguno"]].concat(e.params.filter(p => p.tipo !== "texto").map(p => [p.clave, p.nombre])), s.parametro)}</select></div>`;
-  if (s.entre_lazos) h += `<div class="fila solo"><span class="et">Relación entre lazos (une el lazo ${esc(i.lazo)} con otro lazo)</span><select data-k="sr:${esc(s.clave)}" data-ev="senal_rel" data-clave="${esc(s.clave)}">${opciones([["", "Sin relación"]].concat(Object.entries(isa.relaciones || {})), s.relacion)}</select></div>`;   // PAT 142
+  if (s.entre_lazos) h += `<div class="fila solo"><span class="et">Relación entre lazos (une el lazo ${esc(i.lazo)} con otro lazo)</span><select data-k="sr:${esc(s.clave)}" data-ev="senal_rel" data-clave="${esc(s.clave)}">${opciones([["", "Sin relación"]].concat(Object.entries(isa.relaciones || {})), s.relacion)}</select></div>`;
   h += `<button data-accion="ver-ins" data-id="${esc(i.id)}">Ver ${esc(i.id)}</button> <button class="peligro" data-accion="quitar">Quitar línea (Supr)</button>`;
   return h;
 }
 function valorDe(inp) {
   const d = inp.dataset;
-  if (d.ev === "ins") { const i = insPor(d.id); return i ? (i[d.campo] ?? "") : null; }          // PAT 134
+  if (d.ev === "ins") { const i = insPor(d.id); return i ? (i[d.campo] ?? "") : null; }
   if (d.ev === "senal_ins") { const s = senPor(d.clave)[1]; return s ? s.senal : null; }
   if (d.ev === "senal_par") { const s = senPor(d.clave)[1]; return s ? s.parametro : null; }
-  if (d.ev === "senal_rel") { const s = senPor(d.clave)[1]; return s ? (s.relacion || "") : null; }     // PAT 142
+  if (d.ev === "senal_rel") { const s = senPor(d.clave)[1]; return s ? (s.relacion || "") : null; }
   if (d.ev === "parametro") { const p = eqPor(d.id)?.params.find(p => p.clave === d.clave); return p ? (p.tipo === "bool" ? p.valor : p.valor) : null; }
   if (d.ev === "renombrar") return eqPor(d.id)?.nombre;
   if (d.ev === "reparto") return conPor(d.clave)?.reparto;
@@ -1785,16 +1785,16 @@ function actualizarValores(raiz) {
     else if (inp.type === "number") inp.value = v == null ? "" : +(+v).toPrecision(6);
     else inp.value = v ?? "";
   });
-  raiz.querySelectorAll("select[data-k]").forEach(s => { if (s !== document.activeElement) { const v = valorDe(s); if (v != null) s.value = v; } });   // PAT 134
+  raiz.querySelectorAll("select[data-k]").forEach(s => { if (s !== document.activeElement) { const v = valorDe(s); if (v != null) s.value = v; } });
 }
 function manejarEntrada(ev, inmediato, ms = 300) {
   const inp = ev.target; if (!inp.dataset || !inp.dataset.ev) return;
   const d = inp.dataset;
-  if (d.ev === "ins" || d.ev === "senal_ins" || d.ev === "senal_par" || d.ev === "senal_rel") {        // PAT 134: se envían al confirmar
+  if (d.ev === "ins" || d.ev === "senal_ins" || d.ev === "senal_par" || d.ev === "senal_rel") {        // se envían al confirmar
     if (!inmediato || String(valorDe(inp) ?? "") === inp.value) return;
     if (d.ev === "ins") emitir("instrumento", {id: d.id, [d.campo]: inp.value});
     else if (d.ev === "senal_ins") emitir("senal", {clave: d.clave, senal: inp.value});
-    else if (d.ev === "senal_rel") emitir("senal", {clave: d.clave, relacion: inp.value || null});     // PAT 142
+    else if (d.ev === "senal_rel") emitir("senal", {clave: d.clave, relacion: inp.value || null});
     else emitir("senal", {clave: d.clave, parametro: inp.value || null});
     return;
   }
@@ -1803,7 +1803,7 @@ function manejarEntrada(ev, inmediato, ms = 300) {
   par.forEach(o => { if (o !== inp && o.type !== inp.type && v != null && o.type !== "checkbox") o.value = v; });
   inp.dataset.editando = "1"; clearTimeout(inp._t); inp._t = setTimeout(() => { delete inp.dataset.editando; }, 900);
   const clave = d.k.replace(/:r$/, "");
-  if (d.ev === "parametro" && typeof v === "number") avisoLimite(d.id, d.clave, v);   // PAT 134: «Mínimo 0,03»
+  if (d.ev === "parametro" && typeof v === "number") avisoLimite(d.id, d.clave, v);   // «Mínimo 0,03»
   if (d.ev === "parametro") { optimista({evento: "parametro", datos: {id: d.id, clave: d.clave, valor: v}}); diferido(clave, "parametro", {id: d.id, clave: d.clave, valor: v}, inmediato ? 0 : ms); }
   else if (d.ev === "renombrar") { if (inmediato && v.trim()) emitir("renombrar", {id: d.id, nombre: v.trim()}); return; }
   else if (d.ev === "reparto") { if (v == null) return; optimista({evento: "reparto", datos: {clave: d.clave, reparto: v}}); diferido(clave, "reparto", {clave: d.clave, reparto: v}, inmediato ? 0 : ms); }
@@ -1826,7 +1826,7 @@ for (const id of ["prop", "vars"]) {
   $(id).addEventListener("keydown", ev => { if (ev.key === "Enter" && ev.target.tagName === "INPUT") ev.target.blur(); });
 }
 $("prop").addEventListener("click", ev => { if (ev.target.closest('[data-accion="quitar"]')) quitarSel(); });
-$("prop").addEventListener("click", ev => {                     // PAT 134: líneas de señal desde el panel
+$("prop").addEventListener("click", ev => {                     // líneas de señal desde el panel
   const q = ev.target.closest("[data-quitar-sen]"); if (q) { emitir("quitar_senal", {clave: q.dataset.quitarSen}); return; }
   if (ev.target.closest('[data-accion="conectar-senal"]') && sel && sel.t === "ins") {
     const [t, ...r] = ($("s-dest").value || "").split("|");
@@ -1835,14 +1835,14 @@ $("prop").addEventListener("click", ev => {                     // PAT 134: lín
     return;
   }
   const v = ev.target.closest('[data-accion="ver-ins"]'); if (v) { sel = {t: "ins", id: v.dataset.id}; pintarTodo(); }
-  const va = ev.target.closest("[data-ver-aux]"); if (va) { ev.preventDefault(); sel = {t: "aux", id: va.dataset.verAux}; pintarTodo(); }   // PAT 138
+  const va = ev.target.closest("[data-ver-aux]"); if (va) { ev.preventDefault(); sel = {t: "aux", id: va.dataset.verAux}; pintarTodo(); }
 });
 $("prop").addEventListener("change", ev => {
   if (ev.target.id !== "s-dest") return;
   const [t, ...r] = ev.target.value.split("|"), e = t === "equipo" ? eqPor(r.join("|")) : null, sp = $("s-par");
   sp.hidden = !e; sp.innerHTML = e ? opciones([["", "Parámetro que mide o controla (opcional)"]].concat(e.params.filter(p => p.tipo !== "texto").map(p => [p.clave, p.nombre])), "") : "";
 });
-$("prop").addEventListener("click", ev => {                     // PAT 140 c: «Elegir esta opción» de la ficha comparativa
+$("prop").addEventListener("click", ev => {                     // «Elegir esta opción» de la ficha comparativa
   const b = ev.target.closest("[data-elegir-op]"); if (!b || b.disabled) return;
   const o = objetivos().find(x => x.id === b.dataset.obj), c = o && (o.candidatos || []).find(x => x.id === b.dataset.elegirOp);
   if (o && c) elegir(o, c);
@@ -1852,7 +1852,7 @@ $("cerrar").onclick = () => { sel = null; pintarTodo(); };
 
 const NOMBRES_GLOBALES = {T_final_residual: ["Temperatura final del calor residual", "°C", 10, 80, 1], dT_min: ["Diferencia mínima de temperatura", "K", 1, 30, 0.5]};
 function pintarVars() {
-  if (SOLO()) {                            // PAT 138: solo lectura
+  if (SOLO()) {                            // solo lectura
     const f = D.alimentaciones.map(a => filaF(`Alimentación de ${a.id}`, fmt(a.valor, 2) + " t/h"))
       .concat(D.especs.map(s => filaF(s.descripcion, fmt(s.valor, 2) + " " + s.unidad)))
       .concat(Object.entries(D.globales).map(([k, v]) => filaF((NOMBRES_GLOBALES[k] || [k])[0], fmt(v, 1) + " " + ((NOMBRES_GLOBALES[k] || [k, ""])[1]))));
@@ -1863,20 +1863,20 @@ function pintarVars() {
   for (const a of D.alimentaciones) {
     if (!a.editable) { h += `<div class="fila solo"><span class="et">Alimentación de ${esc(a.id)} [t/h]</span><span class="nota">${fmt(a.valor, 2)} t/h · la ajusta la especificación de producción</span></div>`; continue; }
     h += `<div class="fila"><span class="et">Alimentación planificada de ${esc(a.id)} [t/h] <span class="info" title="${esc(a.nombre)}">i</span></span>`
-      + `<input type="range" data-k="a:${a.id}:r" data-ev="alimentacion" data-id="${a.id}" min="0" max="${a.max}" step="0.1" value="${a.valor}"><input type="number" data-k="a:${a.id}" data-ev="alimentacion" data-id="${a.id}" step="any" value="${+a.valor.toPrecision(6)}"></div>`;
+      + `<input type="range" data-k="a:${esc(a.id)}:r" data-ev="alimentacion" data-id="${esc(a.id)}" min="0" max="${a.max}" step="0.1" value="${a.valor}"><input type="number" data-k="a:${esc(a.id)}" data-ev="alimentacion" data-id="${esc(a.id)}" step="any" value="${+a.valor.toPrecision(6)}"></div>`;
   }
   for (const s of D.especs) h += `<div class="fila"><span class="et">${esc(s.descripcion)} [${esc(s.unidad)}] <span class="info" title="${esc(`Especificación de diseño: ${s.equipo_var}.${s.param} se ajusta para que la entrada de ${s.equipo_obj} alcance este valor`)}">i</span></span>`
     + `<input type="range" data-k="s:${s.indice}:r" data-ev="espec" data-indice="${s.indice}" data-fac="${s.factor}" min="${s.min}" max="${s.max}" step="${s.unidad === "t/h" ? 0.01 : 0.1}" value="${s.valor}">`
     + `<input type="number" data-k="s:${s.indice}" data-ev="espec" data-indice="${s.indice}" data-fac="${s.factor}" step="any" value="${+s.valor.toPrecision(6)}"></div>`;
   for (const [k, v] of Object.entries(D.globales)) {
     const [n, u, lo, hi, st] = NOMBRES_GLOBALES[k] || [k, "", 0, Math.max(1, 2 * v), 0.1];
-    h += `<div class="fila"><span class="et">${esc(n)} [${esc(u)}]</span><input type="range" data-k="g:${k}:r" data-ev="global" data-clave="${k}" min="${lo}" max="${hi}" step="${st}" value="${v}"><input type="number" data-k="g:${k}" data-ev="global" data-clave="${k}" step="any" value="${v}"></div>`;
+    h += `<div class="fila"><span class="et">${esc(n)} [${esc(u)}]</span><input type="range" data-k="g:${esc(k)}:r" data-ev="global" data-clave="${k}" min="${lo}" max="${hi}" step="${st}" value="${v}"><input type="number" data-k="g:${esc(k)}" data-ev="global" data-clave="${k}" step="any" value="${v}"></div>`;
   }
   if (firma === firmaVars) actualizarValores($("vars"));
   else { $("vars").innerHTML = h || '<span class="nota">Sin variables de planta.</span>'; firmaVars = firma; }
 }
 
-// PAT 139b (pedido del profesor Torres, 14-11-2026): curva característica de eficiencia de la línea, η/η_max contra la producción,
+// curva característica de eficiencia de la línea, η/η_max contra la producción,
 // con un máximo en el punto de diseño (motor/lienzo.curva_eficiencia_linea). Reemplaza a la recta «producción real contra
 // alimentación», que solo repetía la proporción del balance hasta el cuello de botella.
 const AYUDA_CURVA_EF = "<b>Cómo se lee.</b> Eje x: producción de la línea (t/h de producto), de 0 a la capacidad de la línea (donde se satura el recurso crítico). "
@@ -1958,32 +1958,32 @@ function pintarCurva() {
     curvaAyuda("Línea azul: carga que le llega; verde: lo que procesa (hasta su capacidad efectiva). Punto: operación actual.");
   } else { $("curva-tit").textContent = "Curva de desempeño"; $("curva").innerHTML = '<span class="nota">Resuelva la planta y declare capacidades para ver la curva de eficiencia de la línea.</span>'; curvaAyuda(""); }
 }
-function curvaAyuda(texto, html) {     // PAT 134: la lectura de la curva va en su «?»; sin curva no hay «?»
+function curvaAyuda(texto, html) {     // la lectura de la curva va en su «?»; sin curva no hay «?»
   const d = $("curva-det"), t = $("curva-ayuda");
   if (html) { if (t.innerHTML !== texto) t.innerHTML = texto; } else if (t.textContent !== texto) t.textContent = texto;
   d.classList.toggle("sin-ayuda", !texto);
   if (!texto) d.open = false;
 }
 
-// PAT 135 (04-11-2026): se quitó el panel «Conexiones de puertos»; las conexiones se hacen y se quitan en el lienzo.
+// se quitó el panel «Conexiones de puertos»; las conexiones se hacen y se quitan en el lienzo.
 
 function pintarCaja() {
   const c = $("caja");
   if (!caja) return;
-  if (caja === "diag") c.innerHTML = "<b>Diagnóstico solicitado:</b><ul>" + D.diagnostico.map(x => `<li class="${x.nivel}"${x.equipo ? ` data-eq="${x.equipo}"` : ""}>${md(x.texto)}</li>`).join("") + "</ul>";
+  if (caja === "diag") c.innerHTML = "<b>Diagnóstico solicitado:</b><ul>" + D.diagnostico.map(x => `<li class="${esc(x.nivel)}"${x.equipo ? ` data-eq="${esc(x.equipo)}"` : ""}>${md(x.texto)}</li>`).join("") + "</ul>";
   else { const p = D.pistas, i = (pistaN - 1) % p.length; c.innerHTML = `<b>Pista ${pistaN} · situación actual</b><p style="margin:4px 0">${md(p[i])}</p><span class="nota">Esta pista es una orientación; no realiza cambios en el diseño.</span>`; }
 }
 $("caja").addEventListener("click", ev => { const li = ev.target.closest("[data-eq]"); if (li && eqPor(li.dataset.eq)) { sel = {t: "eq", id: li.dataset.eq}; pintarTodo(); } });
 
 let toastT = null;
-function md(s) { return esc(s).replace(/\*([^*\n]+)\*/g, "<i>$1</i>"); }   // PAT 135: *hot break* en cursiva
+function md(s) { return esc(s).replace(/\*([^*\n]+)\*/g, "<i>$1</i>"); }   // *hot break* en cursiva
 function aviso(texto, tipo) {
-  const malo = tipo === "error" || tipo === "aviso";       // PAT 134: «aviso» = valor acotado por el motor
-  const t = $("toast"); t.innerHTML = md(texto); t.className = "toast ver" + (malo ? " error" : (tipo === "ok" ? " ok" : ""));   // PAT 140 g: verde
+  const malo = tipo === "error" || tipo === "aviso";       // «aviso» = valor acotado por el motor
+  const t = $("toast"); t.innerHTML = md(texto); t.className = "toast ver" + (malo ? " error" : (tipo === "ok" ? " ok" : ""));   // verde
   clearTimeout(toastT); toastT = setTimeout(() => { t.className = "toast"; }, malo ? 5200 : 3600);
 }
 
-// ------------------------------------------------------------------ PAT 139 (punto 6): elección en vivo
+// ------------------------------------------------------------------ elección en vivo
 const objetivos = () => (ELEC() && D.eleccion.objetivos) || [];
 function objDeSel() {
   if (!sel || (sel.t !== "eq" && sel.t !== "aux")) return null;
@@ -1998,7 +1998,7 @@ function htmlCand(o, c) {
     + `<div class="c-det"><span title="C_inv, C_op y C_inef en US$ por año">C_inv ${fmtC(c.Ci)} · C_op ${fmtC(c.Co)} · C_inef ${fmtC(c.Cf)}</span></div></div>`;
 }
 const ORDEN = {C: [1, "C"], Ci: [1, "Ci"], Co: [1, "Co"], Cf: [1, "Cf"], A: [-1, "A"], eta: [-1, "eta"]};
-function ordenar(cs) {                     // PAT 139b: el estudiante ordena la lista por la columna que quiera
+function ordenar(cs) {                     // el estudiante ordena la lista por la columna que quiera
   const v = $("elec-orden").value || "C";
   if (v === "org") return [...cs].sort((a, b) => String(a.org).localeCompare(String(b.org), "es") || (a.C ?? Infinity) - (b.C ?? Infinity));
   const [sg, k] = ORDEN[v] || ORDEN.C;
@@ -2025,7 +2025,7 @@ function pintarEleccion() {
     return cab + `<div class="obj${act ? " sel" : ""}"><div class="obj-cab" data-abrir="${esc(o.id)}"><b>${abierto ? "▾" : "▸"} ${esc(o.nombre)}</b><br>`
       + `<span class="nota">${esc(o.req || "")}</span> ${el ? `<span class="ok">✓ ${esc(corto(el.etq, 40))}</span>` : (o.elegido ? `<span class="ok">✓ ${esc(corto(o.etq_elegido || "elegido", 40))}</span>` : `<span class="falta">sin elegir</span>`)}</div>`
       + (abierto ? ordenar(o.candidatos || []).map(c => htmlCand(o, c)).join("") || `<div class="nota" style="padding:4px 7px">Sin candidatos.</div>` : "")
-      + (abierto && o.n_todos > (o.candidatos || []).length ? `<div class="nota" style="padding:3px 7px">${(o.candidatos || []).length} opciones de distinto número de unidades, de ${o.n_todos}; las demás están en «Todas las opciones» bajo el lienzo. Clic en la etapa: ficha comparativa.</div>` : "") + `</div>`;   // PAT 140 c
+      + (abierto && o.n_todos > (o.candidatos || []).length ? `<div class="nota" style="padding:3px 7px">${(o.candidatos || []).length} opciones de distinto número de unidades, de ${o.n_todos}; las demás están en «Todas las opciones» bajo el lienzo. Clic en la etapa: ficha comparativa.</div>` : "") + `</div>`;
   }).join("") + (act ? `<div class="nota" style="margin-top:4px"><a href="#" data-todas="1">Ver todas las etapas</a></div>` : "");
 }
 function dianaEn(e) {                       // id del equipo, bomba, válvula o estanque bajo el puntero ("" = lienzo vacío; null = fuera)
@@ -2036,7 +2036,7 @@ function dianaEn(e) {                       // id del equipo, bomba, válvula o 
   const q = el && el.closest ? el.closest("[data-eq]") : null; if (q) return q.dataset.eq;
   const eq = equipoEn(aMundo(e)); return eq ? eq.id : "";
 }
-// PAT 140 g: el candidato se suelta en cualquier lugar libre del lienzo (se aplica a su equipo, que queda ahí) o sobre otro equipo de la
+// el candidato se suelta en cualquier lugar libre del lienzo (se aplica a su equipo, que queda ahí) o sobre otro equipo de la
 // misma clase con capacidad parecida (±20 %); mientras se arrastra, los destinos quedan marcados y el equipo elegido parpadea al soltar.
 let arrCand = null, parpadeo = null;
 function art(n) {                            // «la bomba P-101 …», «el estanque pulmón …», «la etapa F1 …»: el nombre dentro de una frase
@@ -2073,7 +2073,7 @@ function textoDestino(o, c, dn, dest) {
   if (dn === "") return `Se aplica a ${esc(art(nom))}` + (movible(o) ? (auxPor(o.dianas[0])[0] ? " y queda aquí, unida a su línea." : " y la etapa queda aquí, con sus líneas.") : ".");
   if (x && x.tipo === "propio") return `Se aplica a ${esc(art(nom))}.`;
   if (x && x.tipo === "otro") return `Se aplica a ${esc(art(x.o2.nombre_largo || x.o2.id))} (${esc(x.motivo)}).`;
-  if (x && LIBRE()) return `<span class="no">Se aplica a ${esc(art(x.o2.nombre_largo || x.o2.id))}, pero no calza: ${esc(x.motivo)}.</span>`;   // PAT 143
+  if (x && LIBRE()) return `<span class="no">Se aplica a ${esc(art(x.o2.nombre_largo || x.o2.id))}, pero no calza: ${esc(x.motivo)}.</span>`;
   if (x) return `<span class="no">No calza en ${esc(art(x.o2.nombre_largo || x.o2.id))}: ${esc(x.motivo)}.</span>`;
   return `<span class="no">${esc(nombreDe(dn))} es otro tipo de equipo: suéltelo en un lugar libre o sobre un equipo marcado.</span>`;
 }
@@ -2097,7 +2097,7 @@ function pintarDestinos() {                  // anillos punteados de los destino
     h.push(`<rect class="${cls}" x="${f1(x)}" y="${f1(y)}" width="${f1(w)}" height="${f1(w)}" rx="${f1(Math.min(14, w / 2))}"/>`);
     if (etq) h.push(`<text class="etq-dest" x="${f1(x + w / 2)}" y="${f1(y - 6 / k)}" font-size="${f1(fs)}" text-anchor="middle" fill="${color}" paint-order="stroke" stroke="#fff" stroke-width="${f1(3.5 / k)}">${esc(etq)}</text>`);
   };
-  if (arrCand) for (const [id, d] of arrCand.dest) if (d.tipo !== "nocalza" || LIBRE())       // PAT 143: con conexión libre, en naranjo
+  if (arrCand) for (const [id, d] of arrCand.dest) if (d.tipo !== "nocalza" || LIBRE())       // con conexión libre, en naranjo
     anillo(id, `anillo-dest ${d.tipo}${arrCand.sobre === id ? " sobre" : ""}`, id, d.tipo === "propio" ? "#1b7a5a" : (d.tipo === "nocalza" ? "#b45309" : "#1d4ed8"));
   if (parpadeo && Date.now() < parpadeo.hasta) anillo(parpadeo.id, "parpadeo", "", "");
   if (h.length) g.insertAdjacentHTML("beforeend", h.join(""));
@@ -2125,7 +2125,7 @@ function soltarCandidato(o, c, dn, pt, dest) {
   }
   if (x && x.tipo === "propio") { elegir(o, c); return; }
   if (x && x.tipo === "otro") { elegir(o, c, {destino: x.o2.id}, x.o2); return; }
-  if (x && LIBRE()) { elegir(o, c, {destino: x.o2.id}, x.o2); aviso(`Se aplicó ${c.etq} a ${art(x.o2.nombre_largo || x.o2.id)}, pero no calza: ${x.motivo}.`, "aviso"); return; }   // PAT 143
+  if (x && LIBRE()) { elegir(o, c, {destino: x.o2.id}, x.o2); aviso(`Se aplicó ${c.etq} a ${art(x.o2.nombre_largo || x.o2.id)}, pero no calza: ${x.motivo}.`, "aviso"); return; }
   if (x) aviso(`No se aplicó ${c.etq} a ${art(x.o2.nombre_largo || x.o2.id)}: ${x.motivo}. Suéltelo en un lugar libre del lienzo para aplicarlo a ${nom}.`, "error");
   else aviso(`${nombreDe(dn)} es otro tipo de equipo. Suelte el candidato en un lugar libre del lienzo (se aplica a ${nom}) o sobre un equipo marcado.`, "error");
   pintarSVG();
@@ -2190,12 +2190,12 @@ function rotularElegidos() {                 // Equipos auxiliares: el modelo el
 
 function pintarTodo() {
   if (!D) return;
-  if (SOLO()) pintarLeyenda();           // PAT 138: el resumen de servicios cambia con la planta
+  if (SOLO()) pintarLeyenda();           // el resumen de servicios cambia con la planta
   pintarKPIs(); pintarSVG(); pintarBarras(); pintarProp(); pintarVars(); pintarCurva(); pintarCaja(); botonesHistorial(); pintarEleccion();
   ajustarCatalogo(); altura();
 }
-function ajustarCatalogo() {          // PAT 135: el panel del catálogo llega hasta donde termina el lienzo (720 px)
-  if (SOLO() && !LAZOS()) return;       // PAT 138: sin catálogo en solo lectura (PAT 142: salvo Lazos de control)
+function ajustarCatalogo() {          // el panel del catálogo llega hasta donde termina el lienzo (720 px)
+  if (SOLO() && !LAZOS()) return;       // sin catálogo en solo lectura 
   const lista = $("catalogo"), lz = $("lienzo");
   const alto = Math.round(lz.getBoundingClientRect().bottom - lista.getBoundingClientRect().top - 9);   // 8 px de relleno y 1 de borde del panel
   if (alto > 120 && Math.abs((parseFloat(lista.style.height) || 0) - alto) > 1) { lista.style.height = alto + "px"; lista.style.maxHeight = alto + "px"; }
@@ -2210,12 +2210,12 @@ $("b-pista").onclick = () => { pistaN += 1; caja = "pista"; pintarCaja(); altura
 $("b-sec").onclick = () => emitir("secuencia", {});
 $("b-cap").onclick = () => emitir("capacidades", {holgura: +$("b-holg").value, solo_vacias: true});
 $("b-guardar").onclick = () => emitir("guardar", {});
-$("b-generar").onclick = () => { if (ELEC()) emitir("generar", {}); };          // PAT 139
+$("b-generar").onclick = () => { if (ELEC()) emitir("generar", {}); };
 $("b-deshacer").onclick = () => deshacer(); $("b-rehacer").onclick = () => rehacer(); $("b-duplicar").onclick = () => duplicar();
 $("z-mas").onclick = () => zoom(1.25); $("z-menos").onclick = () => zoom(0.8); $("z-ajustar").onclick = () => { vistaManual = false; ajustar(); };
 $("o-etq").onchange = ev => { ops.etq = ev.target.checked; pintarSVG(); };
 $("o-flujo").onchange = ev => { ops.flujo = ev.target.checked; pintarSVG(); };
-$("o-ins").onchange = ev => { ops.ins = ev.target.checked; if (!ops.ins && sel && (sel.t === "ins" || sel.t === "sen")) sel = null; pintarTodo(); };   // PAT 134
+$("o-ins").onchange = ev => { ops.ins = ev.target.checked; if (!ops.ins && sel && (sel.t === "ins" || sel.t === "sen")) sel = null; pintarTodo(); };
 $("b-exp").onchange = ev => { const v = ev.target.value; ev.target.value = ""; if (v) exportar(v); };
 
 function svgExportable() {

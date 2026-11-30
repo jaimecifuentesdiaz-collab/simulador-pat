@@ -1,3 +1,4 @@
+# Título: Escenario
 """Escenario: planta de agar agar en polvo a partir de alga roja Gracilaria seca (rubro agar).
 
 Línea (McHugh, 2003; Armisen y Galatas, 1987): recepción del alga seca, lavado e hidratación, tratamiento alcalino con NaOH a 85 °C,
@@ -13,12 +14,13 @@ from ..catalogos import agar as A
 from ..catalogos.servicios import CalderaGas
 from .biomasa_comun import nueva_planta, fijar_produccion
 from . import capacidades as _cap
+from ..datos import catalogos as _CAT, catalogos_adaptadores_etapa4a as _AD4
 
 NOMBRE = "Planta de agar agar (escenario base)"
-AGAR_T_ANO = 602.0      # t de agar en polvo al año (catalogos/plantas_genericas.py, tipo de planta agar)
+AGAR_T_ANO = 602.0
 BASE = dict(produccion=AGAR_T_ANO / (330 * 24), M0=0.20, naoh=0.035, Tbano=85.0, Text=95.0, rend=0.2326, cext=0.01, xgel=0.20,
             Mseco=0.15, Tae=75.0, Tas=45.0, dias=330, hpd=24, Tfin=30.0, dT=5.0)
-PARAMS = [  # (clave, etiqueta, mínimo, máximo, paso, formato) para la pantalla Escenario
+PARAMS = [
     ("produccion", "Agar en polvo producido (t/h)", 0.005, 2.0, 0.001, "%.5f"),
     ("M0", "Humedad del alga recibida (base húmeda)", 0.05, 0.40, 0.01, "%.2f"),
     ("naoh", "Concentración de NaOH del baño (fracción)", 0.01, 0.08, 0.005, "%.3f"),
@@ -36,8 +38,26 @@ PARAMS = [  # (clave, etiqueta, mínimo, máximo, paso, formato) para la pantall
 ]
 
 
+def _partida() -> tuple[dict, list]:
+    """BASE y PARAMS del escenario de agar desde cat_parametro_defecto (ámbito escenario); sin catálogo, las constantes del código."""
+    todos = _CAT.catalogo(_AD4.TABLA_PARTIDA, _AD4.escenarios_de_partida, lambda: {"agar": (BASE, PARAMS)})
+    return todos.get("agar", (BASE, PARAMS))
+
+
+def base() -> dict:
+    """Parámetros de partida del escenario (BASE), con lo que el docente cambió en el catálogo."""
+    return _partida()[0]
+
+
+def params() -> list:
+    """Parámetros que se pueden mover en la pantalla Escenario (PARAMS): clave, etiqueta, mínimo, máximo, paso y formato."""
+    return _partida()[1]
+
+
 def crear(capacidades=True, **kw):
-    p = dict(BASE); p.update(kw)
+    """Crea y resuelve la planta de agar con sus equipos, conexiones, producción e instrumentos; los parámetros se
+    pueden reemplazar con argumentos y las capacidades se aplican si se pide. Devuelve la Planta."""
+    p = dict(base()); p.update(kw)
     pl = nueva_planta(NOMBRE, "agar", p); E = pl.agregar
     E(A.RecepcionAlga("B1", "Recepción del alga seca", 40, 120, humedad=p["M0"], dias=p["dias"], horas_dia=p["hpd"]))
     E(A.LavadoAlga("R1", "Lavado e hidratación", 200, 120))
@@ -60,8 +80,6 @@ def crear(capacidades=True, **kw):
     C("T1", "producto", "Z1", "entrada", nombre="9"); C("Z1", "producto", "A1", "entrada", nombre="10")
     C("D1", "vapor", "C1", "vapor", nombre="V1"); C("D1", "vapor", "W1", "vapor", nombre="V2"); C("D1", "vapor", "T1", "vapor", nombre="V3")
     fijar_produccion(pl, "B1", "A1", p["produccion"], "Agar en polvo producido")
-    # Controladores con alimentación, acción y consigna (ISA-5.4, como los lazos típicos de motor/instrumentacion.py): acción inversa
-    # con la válvula de vapor que cierra en falla y con la de agua de enfriamiento que abre en falla (Supuesto de diseño)
     ctl = lambda letras, num, eq, desc, par, fin, consigna: Instrumento(letras, num, eq, "plc", desc, par, fin, alimentacion="L1, L2, G",
                                                                          accion="inversa", consigna=consigna)
     pl.instrumentos += [
@@ -75,12 +93,11 @@ def crear(capacidades=True, **kw):
     ]
     pl._p = p
     pl.resolver()
-    if capacidades:                       # capacidad nominal de partida (PAT 132), como en los demás escenarios
+    if capacidades:
         _cap.aplicar(pl)
     return pl
 
 
-# ----------------------------------------------------------------------------------------------- recuperación con todas las corrientes
 def objetivo_pinch_multiple(pl, dT: float | None = None, T_final: float | None = None) -> dict:
     """Tabla del problema (Linnhoff y Flower, 1978, en Klemeš et al., 2018) con todas las corrientes calientes del mapa y todos los
     sumideros de la planta a la vez. Complementa motor/resumen.resumen_planta, que cruza las calientes con un solo sumidero (el
@@ -90,7 +107,7 @@ def objetivo_pinch_multiple(pl, dT: float | None = None, T_final: float | None =
     Tf = float(g.get("T_final_residual", 30.0)) if T_final is None else float(T_final)
     calientes, frias = [], []
     for r in pl.residuales():
-        if r.CP is None:                   # latente a T_in: se reparte en 1 K para la tabla (no hay en el agar)
+        if r.CP is None:
             calientes.append((r.nombre, r.T_in, r.T_in - 1.0, r.Q))
             continue
         To = r.T_out if r.T_out is not None else Tf

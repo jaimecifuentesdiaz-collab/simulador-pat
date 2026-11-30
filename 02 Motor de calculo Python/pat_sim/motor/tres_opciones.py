@@ -1,10 +1,10 @@
-"""Tres opciones de instalación por etapa y su ficha comparativa (PAT 140 c, pedido de Jaime del 16-11-2026).
+# Título: Tres opciones de instalación por etapa y su ficha comparativa
+"""Tres opciones de instalación por etapa y su ficha comparativa.
 
-Pedido: en Planta real cada etapa muestra siempre 3 opciones de instalación (por ejemplo 3 unidades, 2 unidades y 1 unidad) y, al
+En Planta real cada etapa muestra siempre 3 opciones de instalación (por ejemplo 3 unidades, 2 unidades y 1 unidad) y, al
 pinchar la etapa, la ficha las compara en 3 columnas con los resultados del equipo, la selección comercial, la eficiencia en operación,
 el costo total y la curva η(q)/η_max de cada una, para escoger la que más conviene instalar.
 
-Regla de las 3 opciones (decisión de PAT 140 c, documentada en Cambios_PAT140c_16nov2026.md):
 1. A los candidatos de siempre (costo_total.candidatos_con_avisos: equipos reales de Tavily y de la base de respaldo, con n = k y
    n = k + 1, y la estimación de Williams del tamaño justo) se agregan las divisiones de la etapa en k = 1, 2 y 3 unidades iguales que
    operan todas (n = k). Cada división usa el equipo real (base de respaldo o Tavily) más cercano por arriba a la capacidad por unidad
@@ -19,25 +19,17 @@ Los equipos auxiliares (motor/eleccion_auxiliares.py) usan elegir_tres y compara
 No usa Streamlit.
 """
 from __future__ import annotations
-import math
 
+from .formato import numero_finito as _num
 from . import costo_total as CT, seleccion as SEL
 
 N_OPCIONES = 3
-DIVISIONES = (1, 2, 3)                 # k unidades iguales que operan todas (n = k)
-CALZA = 0.20                           # mismo criterio que datos/referencia_equipos.CALZA (±20 %)
+DIVISIONES = (1, 2, 3)
+CALZA = 0.20
 REGLA = ("Tres opciones de distinto número de unidades n: para cada n la de menor C = C_inv + C_op + C_inef y, de esas, las 3 de menor C. "
          "Además de los candidatos reales se prueban las divisiones de la etapa en 1, 2 y 3 unidades iguales con el equipo real más "
          "cercano a la capacidad por unidad (hasta 20 % más grande) o, si no hay, la estimación de Williams de ese tamaño. Ordenadas por n; "
          "las demás quedan en la tabla «Elegir por etapa».")
-
-
-def _num(x):
-    try:
-        x = float(x)
-    except (TypeError, ValueError):
-        return None
-    return x if math.isfinite(x) else None
 
 
 def _f(v, d=1) -> str:
@@ -48,14 +40,15 @@ def _f(v, d=1) -> str:
 
 
 def _pct(v, d=1) -> str:
+    """Texto de un porcentaje: v por 100 con d decimales y el signo %; «sin dato» si v es None."""
     return "sin dato" if v is None else _f(100.0 * float(v), d) + " %"
 
 
 def _usd(v) -> str:
+    """Texto de un monto en dólares con prefijo «US$» y sin decimales; «sin dato» si v es None."""
     return "sin dato" if v is None else "US$ " + _f(v, 0)
 
 
-# ---------------------------------------------------------------- elección de las 3
 def elegir_tres(cands: list[dict], m: int = N_OPCIONES) -> list[dict]:
     """De una lista de candidatos (cada uno con n y C), para cada n el de menor C y, de esos, los m de menor C; devueltos ordenados por n
     (y C). Candidatos sin n o sin C quedan fuera. Lista vacía si no hay."""
@@ -67,7 +60,6 @@ def elegir_tres(cands: list[dict], m: int = N_OPCIONES) -> list[dict]:
     return sorted(mejores, key=lambda c: (int(c["n"]), float(c["C"])))
 
 
-# ---------------------------------------------------------------- divisiones de la etapa en k unidades
 def _reales(req: dict, filas: list[dict]) -> list[dict]:
     """Filas de equipos reales (base de respaldo o Tavily) con precio, en la unidad de la etapa."""
     out = []
@@ -92,14 +84,14 @@ def _fila_williams(req: dict, cap: float, k: int) -> tuple[dict, list[str]]:
         cap_tipo = RE.convertir(req["tipo"], cap, req["unidad"], RE.UNIDAD_TIPO.get(req["tipo"], req["unidad"])) or cap
         w = RE.precio_williams(req["tipo"], cap_tipo)
         precio, fuente, avisos = _num(w.get("precio_usd")), w.get("fuente") or "", list(w.get("avisos") or [])
-    except Exception as e:                       # sin el módulo o sin referencias: queda la correlación de costeo.py
+    except Exception as e:
         avisos.append(f"Sin el ajuste de Williams de la base de respaldo ({type(e).__name__}): se usa la correlación de costeo.py.")
     fab = ("sin dato (equipo hipotético del tamaño justo)" if k == 1
            else f"sin dato (equipo hipotético, la etapa dividida en {k} unidades iguales)")
     fila = dict(tipo=req["tipo_catalogo"], modelo=f"Equipo de {nombre} {req['unidad']} (índice de Williams)", fabricante=fab, capacidad=float(cap),
                 unidad=req["unidad"], mtbf_h=None, mttr_h=None, fuente_confiabilidad="", precio_usd=precio,
                 anio_precio=date.today().year, fuente_precio=("Precio estimado con " + fuente) if fuente else "",
-                fuente_capacidad="Capacidad por unidad = requerida / k (PAT 140 c)", categoria="Supuesto", url="", origen="Williams",
+                fuente_capacidad="Capacidad por unidad = requerida / k", categoria="Supuesto", url="", origen="Williams",
                 potencia_kw=None, fuente_potencia="", q_peak=None, eta_max=None, puntos_eta=None, fecha="")
     return fila, avisos
 
@@ -127,7 +119,7 @@ def opciones_division(req: dict, filas: list[dict], P: dict, ref: dict | None = 
             estimada = True
         try:
             a = SEL.evaluar(req, fila, k, k, P, None, ref)
-        except Exception as e:                   # una división mala no bota la etapa
+        except Exception as e:
             avisos.append(f"No se pudo evaluar la división en {k} unidades ({type(e).__name__}: {e}).")
             continue
         org = fila.get("origen") or "Williams"
@@ -160,7 +152,6 @@ def candidatos_tres(pl, equipo_id: str, economia: dict | None = None, buscar_en_
     return dict(res, candidatos=todos, tres=tres, avisos=list(dict.fromkeys(avisos)), parametros=P)
 
 
-# ---------------------------------------------------------------- resultados de la etapa en la planta resuelta
 def restricciones(pl):
     """Teoría de restricciones de la planta (motor/lienzo.restricciones), una sola vez para todas las fichas. None si falla."""
     try:
@@ -203,7 +194,6 @@ def resultados_etapa(pl, equipo_id: str, tr=_SIN) -> dict | None:
     return out
 
 
-# ---------------------------------------------------------------- ficha comparativa
 def _conveniente(vals: list, criterio: str | None) -> list[bool]:
     """Marca en cada fila los valores más convenientes: «min», «max» o «cien» (más cerca de 100 %). Sin criterio, con menos de 2
     valores o con todos iguales: ninguno."""
@@ -220,13 +210,13 @@ def _conveniente(vals: list, criterio: str | None) -> list[bool]:
 
 
 def _fila(etq: str, textos: list[str], nums: list | None = None, criterio: str | None = None, ayuda: str = "", info: str = "") -> dict:
-    """info: texto del ⓘ de la fila (para qué y por qué, con las cifras vigentes y su fuente); vacío = sin ⓘ."""
+    """Info: texto del ⓘ de la fila (para qué y por qué, con las cifras vigentes y su fuente); vacío = sin ⓘ."""
     return dict(etq=etq, valores=textos, conveniente=_conveniente(nums or [None] * len(textos), criterio), criterio=criterio or "", ayuda=ayuda,
                 info=info)
 
 
 def info_costo(d: dict) -> dict:
-    """PAT 140 e: textos del ⓘ de las filas de «Costo total» (para qué y por qué de cada ecuación), con las cifras vigentes tomadas del
+    """Textos del ⓘ de las filas de «Costo total» (para qué y por qué de cada ecuación), con las cifras vigentes tomadas del
     detalle del costo (costo_total.costo_total_opcion): las mismas que usa la base de cálculo. Sin detalle, sin textos."""
     if not d:
         return {}
@@ -260,12 +250,13 @@ def info_costo(d: dict) -> dict:
 
 
 def _sin_referencias(t: str) -> str:
-    """PAT 140 g (pedido de Jaime, 17-11-2026): los textos que ve el usuario no nombran el simulador de referencia del curso."""
+    """Los textos que ve el usuario no nombran el simulador de referencia del curso."""
     return (t.replace("orden de magnitud del simulador del profesor", "orden de magnitud de referencia")
              .replace("del simulador del profesor", "de referencia").replace("simulador del profesor", "simulador de referencia"))
 
 
 def _supuesto_conf(c: dict) -> bool:
+    """Indica si la confiabilidad del candidato c es un supuesto: su fuente empieza con «Supuesto» o un aviso de costo dice que no trae MTBF."""
     f = str(c.get("fuente_confiabilidad") or "")
     if f.startswith("Supuesto"):
         return True
@@ -273,6 +264,7 @@ def _supuesto_conf(c: dict) -> bool:
 
 
 def _origen(c: dict) -> str:
+    """Origen del precio del candidato c para mostrar: «Williams (estimado)», el origen con la nota de precio estimado si es una estimación, o el origen tal cual («sin dato» si falta)."""
     org = c.get("origen") or "sin dato"
     if org == "Williams":
         return "Williams (estimado)"
@@ -292,7 +284,7 @@ def _curva(opciones: list[dict], S: float, puntos: int = 41) -> dict:
         q_op = _num(c.get("q_unidad")) or (S / k)
         qp = _num(d.get("q_peak")) or _num(c.get("capacidad")) or q_op or 1.0
         a = _num(d.get("a_curva"))
-        escala = q_op / S if S > 0 else 1.0 / k          # carga por unidad por cada unidad de producción de la etapa
+        escala = q_op / S if S > 0 else 1.0 / k
         series.append((c, qp, a, escala))
         picos.append(qp / escala if escala > 0 else S)
     xmax = min(3.0 * S, max([1.5 * S] + [1.15 * p for p in picos])) if S > 0 else 1.0
@@ -327,7 +319,6 @@ def comparativa(opciones: list[dict], etapa: dict, resultados: dict | None = Non
     det = [c.get("detalle_costo") or {} for c in ops]
     inst_tph = [(_num(c.get("instalada_t_h")) if _num(c.get("instalada_t_h")) is not None
                  else (_num(c.get("capacidad")) or 0.0) * int(c.get("n") or 0) * tph_u) for c in ops]
-    # Resultados del equipo (planta real)
     if resultados:
         dem, proc0, sale0 = resultados.get("demanda"), resultados.get("procesado"), resultados.get("sale")
         est = resultados.get("estado") or 1.0
@@ -345,8 +336,8 @@ def comparativa(opciones: list[dict], etapa: dict, resultados: dict | None = Non
             _fila("Cierre de energía", [_f(cie, 3) + " kW"] * len(ops))],
             nota=("Con la opción instalada: capacidad efectiva = capacidad instalada × estado; procesada = mínimo entre la demanda y la "
                   "capacidad efectiva; la salida se escala con lo procesado. El balance de materia y energía no cambia.")))
-    # Selección comercial
     def _cap(v):
+        """Capacidad v como texto con la unidad u, con 2, 1 o 0 decimales según su magnitud; «sin dato» si v es None."""
         return "sin dato" if v is None else f"{_f(v, 2 if v < 100 else (1 if v < 1000 else 0))} {u}"
 
     mtbf_t, mttr_t, mtbf_n = [], [], []
@@ -372,7 +363,6 @@ def comparativa(opciones: list[dict], etapa: dict, resultados: dict | None = Non
         _fila("Disponibilidad de una unidad", [_pct(v, 2) for v in Au], Au, "max", "A = 1 − (MTTR/(MTBF + MTTR) + t_MP)"),
         _fila("Disponibilidad de la etapa (k de n)", [_pct(v, 2) + f" ({c.get('k')} de {c.get('n')})" for v, c in zip(A, ops)], A, "max")],
         nota="Fuente de MTBF y MTTR: " + "; ".join(dict.fromkeys(_sin_referencias(str(c.get("fuente_confiabilidad") or "la ficha del equipo"))[:160] for c in ops)) + "."))
-    # Eficiencia en operación
     qp = [_num(d.get("q_peak")) or _num(c.get("capacidad")) for c, d in zip(ops, det)]
     qu = [_num(c.get("q_unidad")) for c in ops]
     rel = [None if (q is None or not p) else q / p for q, p in zip(qu, qp)]
@@ -388,7 +378,6 @@ def comparativa(opciones: list[dict], etapa: dict, resultados: dict | None = Non
         _fila("Energía al año (con η)", [("sin dato" if (v is None or not d.get("potencia_unidad_kw")) else _f(v, 0) + " kWh/año") for v, d in zip(kwh, det)],
               [v if d.get("potencia_unidad_kw") else None for v, d in zip(kwh, det)], "min")],
         nota="Las k unidades en operación se reparten la carga (Supuesto «reparto»); la de reserva espera detenida."))
-    # Costo total
     inv = [_num(d.get("inversion_usd")) for d in det]
     pu = [_num(c.get("precio_usd")) for c in ops]
     d0 = next((d for d in det if d), {})

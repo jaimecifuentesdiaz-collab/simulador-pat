@@ -1,4 +1,4 @@
--- Simulador PAT en Supabase, archivo 99: verificación final (PAT 144 b, tarea T8, 20-11-2026).
+-- Simulador PAT en Supabase, archivo 99: verificación final.
 -- Solo lee el catálogo de PostgreSQL: no cambia nada. Devuelve una fila por control con «ok» = true o false.
 -- Todo debe salir true; la última fila resume cuántos controles fallaron.
 
@@ -42,6 +42,8 @@ controles(n, control, ok) as (
   union all
   -- 5. nadie cambia su rol ni los datos de un proyecto por fuera de las funciones
   select 5, 'authenticated no puede actualizar perfiles.rol', not has_column_privilege('authenticated', 'public.perfiles', 'rol', 'update')
+  union all
+  select 5, 'authenticated no puede actualizar perfiles.nombre', not has_column_privilege('authenticated', 'public.perfiles', 'nombre', 'update')
   union all
   select 5, 'authenticated no puede actualizar proyectos.datos', not has_column_privilege('authenticated', 'public.proyectos', 'datos', 'update')
   union all

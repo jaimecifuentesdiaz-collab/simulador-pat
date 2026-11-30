@@ -1,9 +1,11 @@
+# Título: Base de datos SQLite del simulador PAT (fase 4)
 """Base de datos SQLite del simulador PAT (fase 4). Usa solo la biblioteca estándar (sqlite3).
 
-Tablas: proyectos, versiones (la planta completa en JSON), corridas (resultados de cada cálculo), fuentes (citas del
-Capítulo 1) y parametros_catalogo (valor por defecto, unidad, categoría, fuente y justificación de cada parámetro de
-cada tipo de equipo). PAT 138: proyectos_usuario y proyectos_usuario_versiones (proyectos que guarda cada persona, con la
-planta y el estado de la sesión). PAT 140 g: proyectos_usuario_autoguardado (una ranura de guardado automático por proyecto,
+Tablas: proyectos, versiones (la planta completa en JSON), corridas (resultados de cada cálculo) y fuentes (citas del
+Capítulo 1). Los parámetros por defecto de cada tipo de equipo están en el catálogo cat_equipo_parametro (datos/catalogos.py: Supabase,
+copia local SQLite o código); la tabla antigua parametros_catalogo se retira al abrir la base (decisión D5,
+datos/mantenedor_catalogos.migrar_parametros_antiguos). proyectos_usuario y proyectos_usuario_versiones (proyectos que guarda cada persona, con la
+planta y el estado de la sesión). proyectos_usuario_autoguardado (una ranura de guardado automático por proyecto,
 la «partida» que se retoma al volver a abrir la aplicación). SharePoint de la UTAL queda como extensión futura: exige que TI
 registre la aplicación.
 """
@@ -15,9 +17,8 @@ from pathlib import Path
 
 AQUI = Path(__file__).resolve().parent
 CSV_FUENTES = AQUI / "fuentes_capitulo1.csv"
-CSV_FUENTES_BIOMASA = AQUI / "fuentes_biomasa.csv"     # fase 6: pellet, chip de madera y leña
-CSV_FUENTES_AGAR = AQUI / "fuentes_agar.csv"           # PAT 143 b: agar agar
-# …/Aplicacion simulador/02 Motor de calculo Python/pat_sim/datos/bd.py  →  …/Aplicacion simulador/03 Base de datos
+CSV_FUENTES_BIOMASA = AQUI / "fuentes_biomasa.csv"
+CSV_FUENTES_AGAR = AQUI / "fuentes_agar.csv"
 RUTA_PREDETERMINADA = AQUI.parents[2] / "03 Base de datos" / "simulador_pat.db"
 NOMBRE_AGROZZI = "Planta basada en Agrozzi"
 
@@ -60,25 +61,10 @@ CREATE TABLE IF NOT EXISTS fuentes (
     nota TEXT NOT NULL DEFAULT '',
     sha1 TEXT NOT NULL DEFAULT ''
 );
-CREATE TABLE IF NOT EXISTS parametros_catalogo (
-    tipo_equipo TEXT NOT NULL,
-    clave TEXT NOT NULL,
-    nombre TEXT NOT NULL,
-    valor_defecto TEXT,
-    unidad TEXT NOT NULL DEFAULT '',
-    categoria TEXT NOT NULL DEFAULT '',
-    fuente TEXT NOT NULL DEFAULT '',
-    justificacion TEXT NOT NULL DEFAULT '',
-    minimo REAL,
-    maximo REAL,
-    PRIMARY KEY (tipo_equipo, clave)
-);
 CREATE INDEX IF NOT EXISTS ix_versiones_proyecto ON versiones (proyecto_id, numero);
 CREATE INDEX IF NOT EXISTS ix_corridas_version ON corridas (version_id);
 """
 
-# PAT 133 (mejora 16): modo curso. Tablas nuevas con CREATE TABLE IF NOT EXISTS, así una base creada antes las recibe al
-# abrirse sin perder nada. La clave del profesor se guarda solo como hash con sal (motor/curso.py), nunca en claro.
 ESQUEMA_CURSO = """
 CREATE TABLE IF NOT EXISTS curso (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -108,11 +94,6 @@ CREATE INDEX IF NOT EXISTS ix_estudiantes_curso ON estudiantes (curso_id);
 CREATE INDEX IF NOT EXISTS ix_entregas_estudiante ON entregas (estudiante_id);
 """
 
-# PAT 138 (pedido de Jaime, 13-11-2026): proyectos del usuario. Cada proyecto se llama «Proyecto de <persona> <n>» (o el nombre
-# que la persona escriba, sin repetir) y guarda la planta, el estado de la sesión para retomar (desafío, economía, temporada,
-# datos medidos, layout y demás) y las cifras clave para la lista. Cada «Guardar» agrega una versión al historial del proyecto;
-# la fila del proyecto lleva la copia de la última. Sin límite de cantidad. Las tablas proyectos y versiones de la fase 4 siguen
-# igual (plantas precargadas y versiones antiguas).
 ESQUEMA_PROYECTOS_USUARIO = """
 CREATE TABLE IF NOT EXISTS proyectos_usuario (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -144,10 +125,6 @@ CREATE TABLE IF NOT EXISTS proyectos_usuario_versiones (
 CREATE INDEX IF NOT EXISTS ix_proyectos_usuario_persona ON proyectos_usuario (persona, numero);
 CREATE INDEX IF NOT EXISTS ix_proyectos_usuario_versiones ON proyectos_usuario_versiones (proyecto_id, numero);
 """
-# PAT 140 g (17-11-2026): guardado automático tipo «partida». Una sola fila por proyecto que se sobrescribe en cada guardado
-# automático (no llena el historial: las versiones numeradas siguen siendo solo las del botón «Guardar proyecto»). usuario: el
-# usuario con acceso controlado que escribió; equipo: el nombre del computador, para ofrecer «Continuar la última partida» del
-# mismo computador sin acceso controlado. Tabla nueva con CREATE TABLE IF NOT EXISTS: una base anterior la recibe sin perder nada.
 ESQUEMA_AUTOGUARDADO = """
 CREATE TABLE IF NOT EXISTS proyectos_usuario_autoguardado (
     proyecto_id INTEGER PRIMARY KEY REFERENCES proyectos_usuario(id) ON DELETE CASCADE,
@@ -161,7 +138,7 @@ CREATE TABLE IF NOT EXISTS proyectos_usuario_autoguardado (
 );
 CREATE INDEX IF NOT EXISTS ix_autoguardado_fecha ON proyectos_usuario_autoguardado (fecha);
 """
-FORMATO_PARTIDA = "partida_simulador_pat"      # archivo .json de «Descargar partida» y «Cargar partida»
+FORMATO_PARTIDA = "partida_simulador_pat"
 _RE_NOMBRE_AUTO = re.compile(r"^proyecto(?: de (.+?))? (\d+)$", re.IGNORECASE)
 
 
@@ -198,7 +175,7 @@ def leer_nombre_automatico(nombre: str) -> tuple[str, int] | None:
 
 
 def planta_completa_a_dict(pl) -> dict:
-    """planta_a_dict más la categoría, la fuente y la justificación de los parámetros que difieren del catálogo (selección
+    """Planta_a_dict más la categoría, la fuente y la justificación de los parámetros que difieren del catálogo (selección
     comercial, datos medidos), para que la planta cargada muestre lo mismo. planta_desde_dict ignora la clave _meta_params."""
     d = planta_a_dict(pl)
     try:
@@ -216,7 +193,8 @@ def planta_completa_a_dict(pl) -> dict:
         if meta:
             d["_meta_params"] = meta
     except Exception:
-        pass                                            # sin metadatos: la planta y sus cifras se guardan igual
+        # Los metadatos de parámetros son opcionales: si el JSON antiguo no los trae, se devuelve el diccionario sin ellos.
+        pass
     return d
 
 
@@ -311,7 +289,41 @@ def copiar_planta(pl, resolver: bool = True):
     return nueva.resolver() if resolver else nueva
 
 
-class BaseDatos:
+class ProyectosUsuarioComun:
+    """Lógica común de los proyectos del usuario para la base local (BaseDatos) y la nube (AlmacenNube de datos/nube.py): dueño,
+    nombre sugerido y renombrado automático. Cada clase pone solo el acceso a datos: buscar_proyecto_usuario, siguiente_numero y
+    renombrar_proyecto_usuario (unificación D2 de Revision_pendientes_y_duplicacion_27-11-2026.md)."""
+
+    @staticmethod
+    def es_dueno(proyecto: dict | None, usuario: str | None) -> bool:
+        """True si el proyecto es del usuario (usuario None = sin control de dueño, todo vale)."""
+        if usuario is None:
+            return True
+        if not proyecto:
+            return False
+        return limpiar_nombre(proyecto.get("usuario") or "").casefold() == limpiar_nombre(usuario).casefold() != ""
+
+    def nombre_sugerido(self, persona: str = "") -> str:
+        """Nombre automático libre: «Proyecto de <persona> <n>» con el siguiente número de esa persona."""
+        n = self.siguiente_numero(persona)
+        while self.buscar_proyecto_usuario(nombre_automatico(persona, n)) is not None:
+            n += 1
+        return nombre_automatico(persona, n)
+
+    def renombrar_si_automatico(self, actual: dict, persona: str) -> str:
+        """Si el proyecto nació del guardado automático como «Proyecto <n>», sin versiones, y ahora hay nombre de persona, pasa a
+        «Proyecto de <persona> <n>». Devuelve el nombre con que queda."""
+        nombre = actual["nombre"]; auto = leer_nombre_automatico(nombre)
+        if persona and not actual.get("n_versiones") and auto and not auto[0]:
+            try:
+                nombre = self.renombrar_proyecto_usuario(actual["id"], self.nombre_sugerido(persona))
+            except Exception:
+                # Renombrar el proyecto es cosmético: si falla se conserva el nombre actual y el autoguardado continúa.
+                pass
+        return nombre
+
+
+class BaseDatos(ProyectosUsuarioComun):
     """Acceso a simulador_pat.db. Abre una conexión por operación (Streamlit ejecuta cada recarga en un hilo distinto)."""
 
     def __init__(self, ruta: str | os.PathLike | None = None):
@@ -350,11 +362,16 @@ class BaseDatos:
     def inicializar(self):
         with self._con() as con:
             con.executescript(ESQUEMA)
-            con.executescript(ESQUEMA_CURSO)          # PAT 133: tablas del modo curso
-            con.executescript(ESQUEMA_PROYECTOS_USUARIO)   # PAT 138: proyectos del usuario (se crean solas en una base anterior)
-            con.executescript(ESQUEMA_AUTOGUARDADO)        # PAT 140 g: ranura de guardado automático por proyecto
+            con.executescript(ESQUEMA_CURSO)
+            con.executescript(ESQUEMA_PROYECTOS_USUARIO)
+            con.executescript(ESQUEMA_AUTOGUARDADO)
+        from .mantenedor_catalogos import migrar_parametros_antiguos
+        try:
+            self.migracion_parametros = migrar_parametros_antiguos(self)
+        except (sqlite3.Error, OSError) as e:
+            # La base sigue abriéndose aunque no se pueda retirar la tabla antigua (por ejemplo, de solo lectura); se reintenta al abrirla de nuevo.
+            self.migracion_parametros = dict(retirada=False, error=str(e))
 
-    # ------------------------------------------------------------------ proyectos del usuario (PAT 138)
     _COLS_LISTA = ("id, nombre, persona, numero, usuario, nota, rubro, tipo_planta, creado, modificado, n_versiones, resumen_json")
 
     @staticmethod
@@ -368,7 +385,7 @@ class BaseDatos:
         nombre = limpiar_nombre(nombre)
         with self._con() as con:
             f = con.execute(f"SELECT {self._COLS_LISTA} FROM proyectos_usuario WHERE nombre = ? COLLATE NOCASE", (nombre,)).fetchone()
-            if f is None:                               # NOCASE solo iguala letras sin tilde: se revisa también con casefold
+            if f is None:
                 clave = nombre.casefold()
                 f = next((x for x in con.execute(f"SELECT {self._COLS_LISTA} FROM proyectos_usuario")
                           if x["nombre"].casefold() == clave), None)
@@ -392,13 +409,6 @@ class BaseDatos:
                     usados.append(a[1])
         return max(usados) + 1
 
-    def nombre_sugerido(self, persona: str = "") -> str:
-        """Nombre automático libre: «Proyecto de <persona> <n>» con el siguiente número de esa persona."""
-        n = self.siguiente_numero(persona)
-        while self.buscar_proyecto_usuario(nombre_automatico(persona, n)) is not None:
-            n += 1
-        return nombre_automatico(persona, n)
-
     def guardar_proyecto_usuario(self, planta, nombre: str | None = None, estado: dict | None = None, resumen: dict | None = None,
                                  persona: str = "", nota: str = "", usuario: str = "", proyecto_id: int | None = None,
                                  sobrescribir: bool = False, dueno: str | None = None) -> dict:
@@ -406,7 +416,7 @@ class BaseDatos:
         - proyecto_id: guarda en ese proyecto (una versión más); si además viene un nombre distinto, lo renombra.
         - Sin proyecto_id: crea un proyecto con el nombre (o el automático de la persona si no viene). Si el nombre ya existe,
           lanza NombreRepetido, salvo con sobrescribir=True, que guarda en ese proyecto como una versión más.
-        PAT 139: con dueno (usuario con acceso controlado que no es docente) solo se escribe en proyectos de ese usuario: el
+        con dueno (usuario con acceso controlado que no es docente) solo se escribe en proyectos de ese usuario: el
         proyecto abierto de otro lanza PermissionError y un nombre de otro usuario es NombreRepetido sin poder sobrescribirlo.
         Devuelve {id, nombre, version, nuevo}."""
         persona = limpiar_nombre(persona)
@@ -414,7 +424,7 @@ class BaseDatos:
         if dueno is not None and actual is not None and not self.es_dueno(actual, dueno):
             raise PermissionError(f"El proyecto «{actual['nombre']}» es de otro usuario: guárdelo como un proyecto nuevo")
         if proyecto_id is not None and actual is None:
-            proyecto_id = None                          # el proyecto abierto se eliminó: se crea de nuevo
+            proyecto_id = None
         nombre = limpiar_nombre(nombre) or (actual["nombre"] if actual else self.nombre_sugerido(persona))
         auto = leer_nombre_automatico(nombre)
         otro = self.buscar_proyecto_usuario(nombre)
@@ -439,7 +449,7 @@ class BaseDatos:
                 proyecto_id = int(cur.lastrowid); nuevo = True
             else:
                 nuevo = False
-                if nombre != actual["nombre"]:          # renombrado al guardar
+                if nombre != actual["nombre"]:
                     con.execute("UPDATE proyectos_usuario SET nombre = ?, numero = ?, persona = CASE WHEN ? <> '' THEN ? ELSE persona END "
                                 "WHERE id = ?", (nombre, auto[1] if auto else None, auto[0] if auto else "", auto[0] if auto else "",
                                                  proyecto_id))
@@ -458,7 +468,7 @@ class BaseDatos:
 
     def listar_proyectos_usuario(self, buscar: str | None = None, persona: str | None = None, usuario: str | None = None) -> list[dict]:
         """Proyectos del usuario, del último modificado al primero, sin la planta ni el estado (para la lista). buscar filtra por
-        nombre o persona sin distinguir mayúsculas ni tildes. PAT 139: usuario (el dueño, con acceso controlado) deja solo los
+        nombre o persona sin distinguir mayúsculas ni tildes. usuario (el dueño, con acceso controlado) deja solo los
         proyectos de ese usuario; None no filtra (docente o aplicación sin acceso controlado)."""
         with self._con() as con:
             filas = [self._fila_lista(f) for f in con.execute(
@@ -493,7 +503,7 @@ class BaseDatos:
             else:
                 f = con.execute("SELECT numero, planta_json, estado_json, resumen_json FROM proyectos_usuario_versiones "
                                 "WHERE proyecto_id = ? AND numero = ?", (int(proyecto_id), int(version))).fetchone()
-            if f is None and version is None:          # sin historial: la copia de la fila del proyecto
+            if f is None and version is None:
                 f = con.execute("SELECT 0 AS numero, planta_json, estado_json, resumen_json FROM proyectos_usuario WHERE id = ?",
                                 (int(proyecto_id),)).fetchone()
         if f is None:
@@ -501,15 +511,6 @@ class BaseDatos:
         pl = planta_completa_desde_dict(json.loads(f["planta_json"]), resolver=resolver)
         return dict(proyecto=p, version=int(f["numero"]), planta=pl, estado=json.loads(f["estado_json"] or "{}"),
                     resumen=json.loads(f["resumen_json"] or "{}"))
-
-    @staticmethod
-    def es_dueno(proyecto: dict | None, usuario: str | None) -> bool:
-        """PAT 139: True si el proyecto es del usuario (usuario None = sin control de dueño, todo vale)."""
-        if usuario is None:
-            return True
-        if not proyecto:
-            return False
-        return limpiar_nombre(proyecto.get("usuario") or "").casefold() == limpiar_nombre(usuario).casefold() != ""
 
     def renombrar_proyecto_usuario(self, proyecto_id: int, nuevo: str) -> str:
         nuevo = limpiar_nombre(nuevo)
@@ -538,7 +539,6 @@ class BaseDatos:
             return dict(proyectos=con.execute("SELECT COUNT(*) FROM proyectos_usuario").fetchone()[0],
                         versiones=con.execute("SELECT COUNT(*) FROM proyectos_usuario_versiones").fetchone()[0])
 
-    # ------------------------------------------------------------------ guardado automático (PAT 140 g)
     def autoguardar_proyecto_usuario(self, planta, estado: dict | None = None, resumen: dict | None = None,
                                      proyecto_id: int | None = None, persona: str = "", usuario: str = "", equipo: str | None = None,
                                      huella: str = "", dueno: str | None = None) -> dict:
@@ -568,12 +568,7 @@ class BaseDatos:
                 proyecto_id = int(cur.lastrowid)
             nuevo = True
         else:
-            nombre = actual["nombre"]; auto = leer_nombre_automatico(nombre)
-            if persona and not actual.get("n_versiones") and auto and not auto[0]:
-                try:                                    # «Proyecto 3» nacido del autoguardado pasa a llevar el nombre de la persona
-                    nombre = self.renombrar_proyecto_usuario(proyecto_id, self.nombre_sugerido(persona))
-                except Exception:
-                    pass
+            nombre = self.renombrar_si_automatico(actual, persona)
         with self._con() as con:
             con.execute("INSERT OR REPLACE INTO proyectos_usuario_autoguardado (proyecto_id, usuario, equipo, fecha, huella, planta_json, "
                         "estado_json, resumen_json) VALUES (?,?,?,?,?,?,?,?)",
@@ -640,7 +635,6 @@ class BaseDatos:
         ea.pop("_meta", None); ev.pop("_meta", None)
         return ea == ev
 
-    # ------------------------------------------------------------------ proyectos
     def crear_proyecto(self, nombre: str, rubro: str = "general", descripcion: str = "") -> int:
         nombre = nombre.strip()
         if not nombre:
@@ -670,7 +664,6 @@ class BaseDatos:
         with self._con() as con:
             con.execute("DELETE FROM proyectos WHERE id = ?", (proyecto_id,))
 
-    # ------------------------------------------------------------------ versiones
     def guardar_version(self, proyecto_id: int, planta, nota: str = "") -> dict:
         """Guarda la planta como una versión nueva del proyecto (número correlativo). Devuelve {id, numero}."""
         texto = a_json(planta_a_dict(planta)); ahora = _ahora()
@@ -712,7 +705,6 @@ class BaseDatos:
         with self._con() as con:
             con.execute("DELETE FROM versiones WHERE id = ?", (version_id,))
 
-    # ------------------------------------------------------------------ corridas
     def guardar_corrida(self, version_id: int, resumen: dict) -> int:
         gb = resumen.get("gas_base") or {}; gc = resumen.get("gas_cascada") or {}
         with self._con() as con:
@@ -740,7 +732,6 @@ class BaseDatos:
             raise KeyError(f"No existe la corrida {corrida_id}")
         d = dict(f); d["resumen"] = json.loads(d.pop("resumen_json")); return d
 
-    # ------------------------------------------------------------------ fuentes
     def agregar_fuente(self, cita: str, archivo: str, doi: str | None = None, url: str | None = None,
                        fecha_consulta: str | None = None, nota: str = "", sha1: str = "") -> int:
         with self._con() as con:
@@ -767,34 +758,33 @@ class BaseDatos:
                 n += 1
         return n
 
-    # ------------------------------------------------------------------ catálogo de parámetros
     def sembrar_catalogo(self) -> int:
-        """Copia a la base los parámetros por defecto de cada tipo de equipo (tal como están en los catálogos de Python)."""
-        from ..catalogos.registro import TIPOS
-        n = 0
-        with self._con() as con:
-            for tipo, cls in TIPOS.items():
-                for p in cls.params_base:
-                    con.execute(
-                        "INSERT OR REPLACE INTO parametros_catalogo (tipo_equipo, clave, nombre, valor_defecto, unidad, categoria, fuente, justificacion, minimo, maximo) "
-                        "VALUES (?,?,?,?,?,?,?,?,?,?)",
-                        (tipo, p.clave, p.nombre, a_json(p.valor), p.unidad, p.categoria, p.fuente, p.justificacion, p.minimo, p.maximo))
-                    n += 1
-        return n
+        """Deja listo el catálogo de parámetros por defecto: retira la tabla antigua parametros_catalogo si sigue en la base y devuelve
+        cuántos parámetros tiene cat_equipo_parametro (copia local de esta base o, sin ella, los del programa). Ya no copia nada: el
+        catálogo vive en cat_equipo_parametro (decisión D5) y la copia local solo guarda lo que el docente edita."""
+        from .mantenedor_catalogos import migrar_parametros_antiguos
+        migrar_parametros_antiguos(self)
+        return len(self.parametros_catalogo())
 
     def parametros_catalogo(self, tipo_equipo: str | None = None) -> list[dict]:
-        sql, args = "SELECT * FROM parametros_catalogo", ()
-        if tipo_equipo:
-            sql += " WHERE tipo_equipo = ?"; args = (tipo_equipo,)
-        with self._con() as con:
-            filas = [dict(f) for f in con.execute(sql + " ORDER BY tipo_equipo, rowid", args)]
-        for f in filas:
-            f["valor_defecto"] = json.loads(f["valor_defecto"]) if f["valor_defecto"] is not None else None
-        return filas
+        """Parámetros por defecto de cada tipo de equipo desde cat_equipo_parametro (la copia local de esta base o, si no la tiene, los
+        del programa), con las claves de la tabla antigua: tipo_equipo, clave, nombre, valor_defecto (con su tipo de Python), unidad,
+        categoria, fuente, justificacion, minimo y maximo. No usa la red ni cambia la caché de los catálogos."""
+        from . import catalogos as CAT, catalogos_carga as CC
+        try:
+            filas = CAT.leer_espejo(self, "cat_equipo_parametro")
+        except CAT.ErrorCatalogo:
+            filas = []
+        filas = filas or CC.filas("cat_equipo_parametro")
+        return [dict(tipo_equipo=f["tipo"], clave=f["clave"], nombre=f["nombre"],
+                     valor_defecto=CC.valor_de(f["tipo_valor"], f["valor_num"], f["valor_texto"]), unidad=f["unidad"],
+                     categoria=f["categoria"], fuente=f["fuente"], justificacion=f["justificacion"], minimo=f["minimo"],
+                     maximo=f["maximo"]) for f in sorted(filas, key=lambda x: (x["tipo"], x["orden"], x["clave"]))
+                if not tipo_equipo or f["tipo"] == tipo_equipo]
 
-    # ------------------------------------------------------------------ precarga
     def precargar(self) -> dict:
-        """Deja listos los proyectos (Agrozzi y los escenarios de pellet, chip, leña y agar), las fuentes y el catálogo de parámetros (idempotente)."""
+        """Deja listos los proyectos (Agrozzi y los escenarios de pellet, chip, leña y agar), las fuentes y el catálogo de parámetros
+        (idempotente)."""
         from ..escenarios import agrozzi
         from ..motor.resumen import resumen_planta
         out = {}
@@ -804,14 +794,13 @@ class BaseDatos:
         if self.obtener_proyecto(NOMBRE_AGROZZI) is None:
             pid = self.crear_proyecto(NOMBRE_AGROZZI, "tomate",
                                       "Línea de pasta de tomate de la planta basada en Agrozzi (Empresas Carozzi S.A., Teno), "
-                                      "como en Modelo_PAT_Agrozzi_v2.xlsx.")
+                                      "como en Modelo Agrozzi v2.")
             pl = agrozzi.crear()
-            v = self.guardar_version(pid, pl, "Línea base de la planta basada en Agrozzi (Modelo_PAT_Agrozzi_v2.xlsx, parámetros del 26-10-2026)")
+            v = self.guardar_version(pid, pl, "Línea base de la planta basada en Agrozzi (Modelo Agrozzi v2, parámetros del 26-10-2026)")
             self.guardar_corrida(v["id"], resumen_planta(pl))
             out["proyecto_agrozzi"] = pid
         if CSV_FUENTES_BIOMASA.exists():
             out["fuentes_biomasa"] = self.cargar_fuentes_csv(CSV_FUENTES_BIOMASA)
-        # fase 6: un proyecto por rubro de biomasa con su escenario base
         from ..escenarios import pellet, chip, lena
         for mod, rubro in ((pellet, "pellet"), (chip, "chip"), (lena, "lena")):
             if self.obtener_proyecto(mod.NOMBRE) is None:
@@ -820,7 +809,6 @@ class BaseDatos:
                 v = self.guardar_version(pid, pl, "Escenario base de la fase 6 (parámetros con fuente, 29-10-2026)")
                 self.guardar_corrida(v["id"], resumen_planta(pl))
                 out[f"proyecto_{rubro}"] = pid
-        # PAT 143 b: fuentes y escenario base del agar agar
         if CSV_FUENTES_AGAR.exists():
             out["fuentes_agar"] = self.cargar_fuentes_csv(CSV_FUENTES_AGAR)
         from ..escenarios import agar
@@ -835,9 +823,8 @@ class BaseDatos:
     def contar(self) -> dict:
         with self._con() as con:
             return {t: con.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0]
-                    for t in ("proyectos", "versiones", "corridas", "fuentes", "parametros_catalogo")}
+                    for t in ("proyectos", "versiones", "corridas", "fuentes")}
 
-    # ------------------------------------------------------------------ modo curso (PAT 133, mejora 16)
     def obtener_curso(self, ref: int | str) -> dict | None:
         with self._con() as con:
             col = "id" if isinstance(ref, int) else "nombre"

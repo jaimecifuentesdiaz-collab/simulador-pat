@@ -1,4 +1,5 @@
-"""PAT 140 g (17-11-2026): guardado automático tipo «partida» con el probador de Streamlit (sin navegador).
+# Título: Guardado automático tipo «partida» con el probador de Streamlit (sin navegador)
+"""Guardado automático tipo «partida» con el probador de Streamlit (sin navegador).
 Recorrer pantallas no crea proyectos; el primer cambio crea uno con el nombre automático y lo guarda solo (sin versiones numeradas);
 una sesión nueva ofrece «Continuar con el último proyecto» y la carga como se dejó (también la planta basada en Agrozzi con sus cifras);
 «Empezar de nuevo» la descarta; un error del guardado no bota la aplicación; con acceso controlado cada estudiante ve solo su
@@ -15,16 +16,16 @@ BD_ORIGEN = Path(__file__).resolve().parents[2] / "03 Base de datos" / "simulado
 @pytest.fixture()
 def base(tmp_path, monkeypatch):
     bd = tmp_path / "t.db"; shutil.copyfile(BD_ORIGEN, bd)
-    with sqlite3.connect(bd) as con:                # PAT 140 h: la base real ya puede traer partidas guardadas; cada prueba parte sin ellas
+    with sqlite3.connect(bd) as con:
         if con.execute("SELECT name FROM sqlite_master WHERE name = 'proyectos_usuario_autoguardado'").fetchone():
             con.execute("DELETE FROM proyectos_usuario_autoguardado")
-        con.execute("DELETE FROM proyectos_usuario_versiones"); con.execute("DELETE FROM proyectos_usuario")   # y sin proyectos de usuario
+        con.execute("DELETE FROM proyectos_usuario_versiones"); con.execute("DELETE FROM proyectos_usuario")
     monkeypatch.setenv("PAT_SIM_DB", str(bd)); monkeypatch.setenv("PAT_INICIO", "blanco")
     monkeypatch.delenv("PAT_TODAS_LAS_PAGINAS", raising=False)
     for k in ("PAT_ACCESO", "PAT_USUARIOS", "PAT_AUTOGUARDADO"):
         monkeypatch.delenv(k, raising=False)
     import streamlit as st
-    st.cache_resource.clear()                       # obtener_bd() abre la base de esta prueba
+    st.cache_resource.clear()
     yield bd
     st.cache_resource.clear()
 
@@ -67,14 +68,12 @@ def test_primer_cambio_crea_la_partida_y_otra_sesion_la_retoma(base):
     at.run()
     assert not at.exception
     assert _n(base, "proyectos_usuario") == n0 + 1 and _n(base, "proyectos_usuario_autoguardado") == 1
-    assert _n(base, "proyectos_usuario_versiones") == v0          # el guardado automático no agrega versiones numeradas
+    assert _n(base, "proyectos_usuario_versiones") == v0
     lat = [c.value for c in at.sidebar.caption]
     assert any("Proyecto de Ana Pérez 1" in c for c in lat) and any(c.startswith(":green[Guardado automático: ") for c in lat)
     assert not any("Hay cambios sin guardar" in c for c in lat)
-    # el botón «Guardar proyecto» sigue creando una versión numerada
     at.sidebar.button(key="pry_guardar_lateral").click(); at.run()
     assert _n(base, "proyectos_usuario_versiones") == v0 + 1 and _n(base, "proyectos_usuario") == n0 + 1
-    # sesión nueva: ofrece continuar y la carga
     at2 = _abrir("Desafío")
     assert _con_oferta(at2) and any("Proyecto de Ana Pérez 1" in t for t in _textos(at2))
     at2.button(key="partida_continuar").click(); at2.run()
@@ -93,7 +92,7 @@ def test_empezar_de_nuevo_descarta_la_oferta(base):
 
 
 def test_cargar_proyecto_abre_la_pantalla_proyectos(base):
-    """PAT 140 h: la oferta dice «Continuar con el último proyecto», tiene tres botones y la explicación va en un ⓘ desplegable."""
+    """La oferta dice «Continuar con el último proyecto», tiene tres botones y la explicación va en un ⓘ desplegable."""
     at = _abrir()
     at.session_state["persona_nombre"] = "Eva"; at.run()
     at2 = _abrir("Desafío")
@@ -125,7 +124,7 @@ def test_proyectos_muestra_el_guardado_automatico_y_lo_abre(base):
     sel = at.selectbox(key=f"pys_ver_{pid}")
     assert sel.options[0].startswith("Guardado automático")
     html = "".join(h.proto.body for h in at.get("html"))
-    assert "Guardado automático" in html                            # columna de la tabla de proyectos
+    assert "Guardado automático" in html
     assert any(b.label == "Descargar proyecto (.json)" for b in at.get("download_button"))
     at.button(key="pys_cargar").click(); at.run()
     assert not at.exception and any("Retomado el proyecto" in s.value for s in at.success)
@@ -164,7 +163,7 @@ def test_acceso_controlado_cada_uno_su_partida(base, monkeypatch):
     monkeypatch.setenv("PAT_ACCESO", "usuarios")
     monkeypatch.setenv("PAT_USUARIOS", "ana.perez;estudiante;Clave123;Ana Pérez\nluis.soto;estudiante;Clave456;Luis Soto")
     at = _entrar("ana.perez", "Clave123")
-    at.session_state["persona_nombre"] = "Ana María Pérez"; at.run()     # el nombre del usuario ya estaba al entrar
+    at.session_state["persona_nombre"] = "Ana María Pérez"; at.run()
     with sqlite3.connect(base) as con:
         assert con.execute("SELECT usuario FROM proyectos_usuario_autoguardado").fetchall() == [("ana.perez",)]
     luis = _entrar("luis.soto", "Clave456")

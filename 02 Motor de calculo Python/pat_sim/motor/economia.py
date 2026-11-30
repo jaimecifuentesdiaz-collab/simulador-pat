@@ -1,7 +1,8 @@
+# Título: Gas natural desplazado, CO2 evitado, valorización y evaluación económica (VAN, TIR)
 """Gas natural desplazado, CO2 evitado, valorización y evaluación económica (VAN, TIR)."""
 from __future__ import annotations
 
-K_MMBTU = 293.071  # kWh por MMBtu
+K_MMBTU = 293.071
 
 
 def gas(Q_kW: float, horas: float, caldera) -> dict:
@@ -25,10 +26,12 @@ def equilibrio_bomba_calor(cobertura_cascada: float, eta_pcs: float, cop: float,
 
 
 def van(flujos: list[float], tasa: float) -> float:
+    """Valor actual neto de la lista de flujos (el primero en el año 0) descontados a la tasa dada."""
     return sum(f / (1 + tasa) ** i for i, f in enumerate(flujos))
 
 
 def tir(flujos: list[float]) -> float | None:
+    """Tasa interna de retorno de los flujos, calculada por bisección entre -95 % y 1000 %; devuelve None si el VAN no cambia de signo en ese rango."""
     f = lambda r: van(flujos, r)
     lo, hi = -0.95, 10.0
     if f(lo) * f(hi) > 0: return None
@@ -40,6 +43,7 @@ def tir(flujos: list[float]) -> float | None:
 
 
 def evaluacion(inversion: float, ahorro_anual: float, costo_anual: float, anios: int, tasa: float) -> dict:
+    """Evalúa un proyecto con inversión inicial y flujo neto anual constante (ahorro menos costo) durante anios años; devuelve los flujos, el VAN a la tasa dada, la TIR y el período de recuperación en años (None si el flujo neto no es positivo)."""
     flujos = [-inversion] + [ahorro_anual - costo_anual] * anios
     neto = ahorro_anual - costo_anual
     return dict(flujos=flujos, VAN=van(flujos, tasa), TIR=tir(flujos), recuperacion_anios=inversion / neto if neto > 0 else None)

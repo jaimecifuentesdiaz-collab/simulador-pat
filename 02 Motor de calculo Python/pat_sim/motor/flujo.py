@@ -1,5 +1,5 @@
-"""Proceso de diseño iterativo en nueve etapas (PAT 135, tarea T16; correo del profesor Torres del 04-11-2026: «en todo
-momento se puede volver atrás»).
+# Título: Proceso de diseño iterativo en nueve etapas
+"""Proceso de diseño iterativo en nueve etapas.
 
 Cada etapa tiene su nombre, las pantallas del índice que la componen, un criterio para darla por hecha y una huella (hash)
 de sus datos de entrada. Al completar una etapa se guarda su huella y la de todas las anteriores (registrar). Si después
@@ -28,14 +28,12 @@ class Etapa:
     paginas: tuple
 
 
-# Pantallas según el índice de app.py (GRUPOS); «Selección de equipos» la construye otro equipo.
 ETAPAS = (
     Etapa(1, "Desafío: tipo de planta y demanda", "Desafío", ("Desafío", "Demanda", "Escenario")),
     Etapa(2, "Planta ficticia: diagrama de flujo teórico", "P. ficticia", ("Diseño",)),
     Etapa(3, "Planta real: equipos comerciales y confiabilidad", "P. real", ("Selección de equipos",)),
     Etapa(4, "Teoría de restricciones y redundancias", "Restricciones", ("Selección de equipos",)),
     Etapa(5, "Equipos auxiliares y balances", "Auxiliares", ("Equipos auxiliares", "Balances", "Recuperación de calor", "Alternativas")),
-    # PAT 142: la pantalla Instrumentación pasa a llamarse «Lazos de control»; el nombre antiguo queda para los índices que aún lo usan
     Etapa(6, "Lazos de control", "Lazos de control", ("Lazos de control", "Instrumentación")),
     Etapa(7, "Costeo", "Costeo", ("Costeo",)),
     Etapa(8, "Evaluación económica con riesgo", "Economía", ("Economía", "Riesgo económico")),
@@ -44,22 +42,24 @@ ETAPAS = (
 NUMEROS = tuple(e.num for e in ETAPAS)
 _POR_NUM = {e.num: e for e in ETAPAS}
 
-# Parámetros de los equipos que pertenecen a otras etapas que la de balances
 _CLAVES_UNIDADES = ("unidades", "n_unidades", "en_paralelo", "paralelo")
 _CLAVES_RESTRICCION = ("capacidad", "estado")
 _CLAVES_COSTO = ("costo", "consumo_especifico")
 
 
 def etapa(num: int) -> Etapa:
+    """Etapa del proceso de diseño con el número num."""
     return _POR_NUM[num]
 
 
 def _hash(obj) -> str:
+    """Huella de 12 caracteres (SHA-1 del JSON ordenado) del objeto, para detectar si cambió."""
     texto = json.dumps(obj, sort_keys=True, default=str, ensure_ascii=False)
     return hashlib.sha1(texto.encode("utf-8")).hexdigest()[:12]
 
 
 def _planta(s):
+    """Planta guardada en el estado s, o None si no hay."""
     return s.get("pl")
 
 
@@ -77,10 +77,12 @@ def _params(pl, claves=None, excluir=()):
 
 
 def _es_unidades(k: str) -> bool:
+    """Indica si la clave k es un parámetro de cantidad de unidades o de equipos en paralelo."""
     return k in _CLAVES_UNIDADES
 
 
 def _unidades_planta(pl) -> dict:
+    """Valores de los parámetros de cantidad de unidades de los equipos de la planta, con claves «equipo.parámetro»."""
     return {f"{i}.{k}": getattr(p, "valor", p) for i, eq in (getattr(pl, "equipos", None) or {}).items()
             for k, p in (getattr(eq, "params", None) or {}).items() if _es_unidades(k)}
 
@@ -99,6 +101,7 @@ def seleccion_aplicada(s) -> bool:
 
 
 def _restricciones_revisadas(s) -> bool:
+    """Indica si el estado s tiene revisadas las restricciones, es decir, la selección con restricciones, redundancias o teoría de restricciones, o redundancias propias."""
     sel = s.get("seleccion")
     if isinstance(sel, dict) and any(sel.get(k) for k in ("restricciones", "redundancias", "teoria_restricciones")):
         return True
@@ -107,7 +110,7 @@ def _restricciones_revisadas(s) -> bool:
 
 def criterio_hecha(n: int, s) -> bool:
     """Si los datos de la sesión permiten dar la etapa por hecha (aparte de que se haya registrado)."""
-    from .itinerario import _con_capacidades, _cierra      # PAT 135: condiciones del itinerario del Curso, sin duplicarlas
+    from .itinerario import _con_capacidades, _cierra
     pl = _planta(s)
     equipos = getattr(pl, "equipos", None) or {}
     resuelta = bool(getattr(pl, "resuelta", False))
@@ -120,7 +123,7 @@ def criterio_hecha(n: int, s) -> bool:
     if n == 4:
         return seleccion_aplicada(s) and _restricciones_revisadas(s) and _con_capacidades(pl)
     if n == 5:
-        return bool(equipos) and _cierra(pl)          # balances de materia y energía cerrados en cada equipo
+        return bool(equipos) and _cierra(pl)
     if n == 6:
         return bool(getattr(pl, "instrumentos", None))
     if n == 7:
@@ -193,6 +196,7 @@ def dada_por_hecha(n: int, s) -> bool:
 
 
 def estado_etapa(n: int, s) -> str:
+    """Estado de la etapa n: pendiente si no está dada por hecha, por revisar si sus insumos cambiaron y hecha en otro caso."""
     if not dada_por_hecha(n, s):
         return PENDIENTE
     return POR_REVISAR if etapas_cambiadas(n, s) else HECHA
@@ -215,7 +219,6 @@ def estados(s) -> dict:
     return {n: estado_etapa(n, s) for n in NUMEROS}
 
 
-# ---------------------------------------------------------------- navegación
 def etapa_de_pagina(pagina, preferida=None):
     """Etapa a la que pertenece una pantalla (None si no es parte del proceso). Con dos candidatas (Selección de equipos)
     gana la preferida si es una de ellas, y si no la primera."""
@@ -246,4 +249,5 @@ def etapa_vecina(n, delta: int, validas=None):
 
 
 def por_revisar(s) -> list:
+    """Números de las etapas cuyo estado es por revisar."""
     return [n for n, e in estados(s).items() if e == POR_REVISAR]

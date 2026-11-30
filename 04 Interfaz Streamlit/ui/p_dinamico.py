@@ -1,21 +1,24 @@
-"""Pestaña Dinámica (PAT 133, mejora 20): arranque y parada del calentamiento (hot break o aire de secado) como sistema de
+# Título: Pestaña Dinámica
+"""Pestaña Dinámica: arranque y parada del calentamiento (hot break o aire de secado) como sistema de
 primer orden con la masa térmica del equipo, curva del calor recuperable en el tiempo y, en la biomasa, secado por cargas."""
 from __future__ import annotations
 import pandas as pd
 import streamlit as st
 from pat_sim.motor import dinamico as D
 from . import comun as C
-from . import ayudas_tablas as AT   # PAT 134: «?» de cada tabla
+from . import ayudas_tablas as AT
 
 
 def _submuestreo(serie: dict, n: int = 600) -> dict:
+    """Reduce cada serie a unos n puntos, tomando uno cada cierto paso, para graficar más liviano."""
     largo = len(next(iter(serie.values()))); paso = max(1, largo // n)
     return {k: v[::paso] for k, v in serie.items()}
 
 
 def mostrar():
+    """Dibuja la pestaña Dinámica: simula el arranque y la parada de un equipo con un modelo de primer orden y muestra sus curvas, balance de energía y supuestos."""
     pl = C.planta()
-    C.ayuda("Modelo de primer orden C·dT/dt = Q − CP·(T − T entrada), integrado con Euler explícito. La masa térmica C es la del acero "   # PAT 134: ayuda «?»
+    C.ayuda("Modelo de primer orden C·dT/dt = Q − CP·(T − T entrada), integrado con Euler explícito. La masa térmica C es la del acero "
             "del equipo más la retención de producto; el calor lo regula un control con prealimentación y acción proporcional, con tope "
             "en la capacidad de la válvula o del hogar. En la parada se corta el calor. Todos los datos del equipo son supuestos declarados.",
             "Dinámica del arranque y la parada", 3)
@@ -42,7 +45,7 @@ def mostrar():
     try:
         a_ = D.arranque_parada(pl, r, dt_s=dt or None, masa_acero_t=masa, residencia_min=resid, tau_fuentes_min=tauf,
                                ganancia=gan, sobrecapacidad=sob)
-    except Exception as ex:                    # paso inestable o supuesto fuera de rango
+    except Exception as ex:
         st.error(f"No se pudo simular: {ex}")
         return
     m1, m2, m3, m4 = st.columns(4)
@@ -55,7 +58,7 @@ def mostrar():
     st.caption(f"Equipo: {a_['equipo']} · {a_['nombre_equipo']} ({a_['nombre']}). Paso de tiempo {C.fmt(a_['dt_s'], 2)} s; parada a los "
                f"{C.fmt(a_['t_parada_min'], 1)} min. Se va con el producto bajo la temperatura de proceso: "
                f"{C.fmt(a_['energia_producto_fuera_kWh'], 0)} kWh. En la parada el equipo devuelve {C.fmt(a_['energia_parada_kWh'], 0)} kWh al producto.")
-    C.ayuda("La energía perdida en el arranque es el calor entregado hasta el 95 %, que no sirve al proceso: "   # PAT 134
+    C.ayuda("La energía perdida en el arranque es el calor entregado hasta el 95 %, que no sirve al proceso: "
             "una parte calienta el acero y el resto se va con el producto que sale bajo la temperatura de proceso.")
     S = _submuestreo(a_["series"])
     st.markdown("#### Temperatura de salida")
@@ -66,28 +69,29 @@ def mostrar():
                                 "Calor externo (kW)": S["Q_ext"]}, index=pd.Index(S["t_min"], name="min")),
                   x_label="Tiempo (min)", y_label="kW")
     b_ = a_["balance"]
-    AT.tabla("din_balance", "Balance de energía de la simulación")   # PAT 134: «?» de la tabla
+    AT.tabla("din_balance", "Balance de energía de la simulación")
     C.mostrar_tabla([dict(n="Calor entregado al equipo", v=b_["calor_kWh"]), dict(n="Calor que sale con el producto", v=b_["producto_kWh"]),
                      dict(n="Calor acumulado en el acero al final", v=b_["acumulado_kWh"]), dict(n="Cierre del balance integrado", v=b_["cierre_kWh"]),
                      dict(n="Calor cubierto con recuperación", v=b_["recuperado_kWh"]), dict(n="Calor externo (caldera o generador)", v=b_["externo_kWh"])],
                     [("n", "Balance de energía de toda la simulación", "txt", 0), ("v", "kWh", "num", 3)])
     with st.expander("Supuestos y fuentes del modelo dinámico"):
-        AT.tabla("din_supuestos", "Supuestos del equipo")   # PAT 134: «?» de la tabla
+        AT.tabla("din_supuestos", "Supuestos del equipo")
         C.mostrar_tabla([dict(n=k, v=v, j=just.get(k, "")) for k, v in a_["supuestos"].items()],
                         [("n", "Supuesto", "txt", 0), ("v", "Valor", "num", 3), ("j", "Justificación o fuente", "txt", 0)])
         st.caption(f"Masa térmica C = {C.fmt(a_['C_kJ_K'], 0)} kJ/K; CP del sumidero {C.fmt(a_['K_kW_K'], 2)} kW/K.")
     if tomate:
         return
-    C.ayuda("Periodo de velocidad constante y periodo de velocidad decreciente lineal entre la humedad crítica y la de equilibrio "   # PAT 134
+    C.ayuda("Periodo de velocidad constante y periodo de velocidad decreciente lineal entre la humedad crítica y la de equilibrio "
             "(Mujumdar, 2014). Una carga es la materia seca de una hora de alimentación y recibe la potencia útil del secador continuo.",
             "Secado por cargas")
     g, h, i = st.columns(3)
-    Xc = g.number_input("Humedad crítica (base seca)", 0.10, 1.0, D.SUPUESTOS_CARGAS["Xc"], 0.01, key="din_Xc",
-                        help=D.SUPUESTOS_CARGAS["justificacion"]["Xc"])
-    Xe = h.number_input("Humedad de equilibrio (base seca)", 0.0, 0.2, D.SUPUESTOS_CARGAS["Xe"], 0.005, key="din_Xe",
-                        help=D.SUPUESTOS_CARGAS["justificacion"]["Xe"])
-    hc = i.number_input("Horas de alimentación por carga", 0.25, 24.0, D.SUPUESTOS_CARGAS["horas_carga"], 0.25, key="din_hc",
-                        help=D.SUPUESTOS_CARGAS["justificacion"]["horas_carga"])
+    cargas = D.supuestos_cargas()
+    Xc = g.number_input("Humedad crítica (base seca)", 0.10, 1.0, cargas["Xc"], 0.01, key="din_Xc",
+                        help=cargas["justificacion"]["Xc"])
+    Xe = h.number_input("Humedad de equilibrio (base seca)", 0.0, 0.2, cargas["Xe"], 0.005, key="din_Xe",
+                        help=cargas["justificacion"]["Xe"])
+    hc = i.number_input("Horas de alimentación por carga", 0.25, 24.0, cargas["horas_carga"], 0.25, key="din_hc",
+                        help=cargas["justificacion"]["horas_carga"])
     try:
         s = D.secado_cargas_planta(pl, Xc=Xc, Xe=Xe, horas_carga=hc)
     except Exception as ex:
@@ -104,4 +108,4 @@ def mostrar():
                   x_label="Tiempo (min)", y_label="kg/kg·h")
     st.caption(f"Velocidad del periodo constante {C.fmt(s['Nc'], 3)} kg de agua por kg seco y hora (derivada del secador {s['equipo']}); "
                f"paso de tiempo {C.fmt(s['dt_h'] * 3600, 1)} s.")
-    C.ayuda("Si el secado por cargas tarda más que la hora del secador continuo, el periodo decreciente es la restricción del lote.")   # PAT 134
+    C.ayuda("Si el secado por cargas tarda más que la hora del secador continuo, el periodo decreciente es la restricción del lote.")

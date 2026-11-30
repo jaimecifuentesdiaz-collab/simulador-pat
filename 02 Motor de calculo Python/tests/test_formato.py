@@ -1,4 +1,5 @@
-"""PAT 133, mejora 21: lectura y escritura de números en formato chileno."""
+# Título: Mejora 21
+"""Mejora 21: lectura y escritura de números en formato chileno."""
 import pytest
 from pat_sim.motor import formato as F
 

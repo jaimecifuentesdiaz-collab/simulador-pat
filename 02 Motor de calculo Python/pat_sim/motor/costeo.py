@@ -1,6 +1,6 @@
-"""Costeo completo de la planta (PAT 135, tarea T7.1, 04-11-2026): lista de equipos desde la planta resuelta, precio de cada
+# Título: Costeo completo de la planta
+"""Costeo completo de la planta: lista de equipos desde la planta resuelta, precio de cada
 uno (internet con Tavily, último precio guardado o correlación de bibliografía), escalamiento de Williams y actualización con
-el CEPCI. Indicación 1 del profesor Torres en la reunión del 04-11-2026 (01 Requisitos y diseno/Reunion_profesor_Torres_04nov2026.md).
 
 Método
 - Williams (1947), regla de los seis décimos: C2 = C1·(S2/S1)^n, con n por tipo de equipo (EXPONENTES, diccionario editable).
@@ -9,8 +9,8 @@ Método
   subió 1,6 % sobre el de 2024 (Chemical Engineering, 02-04-2026), pero su valor solo se publica con suscripción.
 - Instalación: factor 2,5 de motor/costos.py (1/0,40, fracción de equipo de la Danish Energy Agency, 2026, hoja 2.a; Supuesto).
 
-Pendiente: el PDF «estimación de costo de planta» del profesor (curso PAT) aún no está en PAT/Fuentes. Cuando llegue se
-ajustan EXPONENTES y REFERENCIAS con sus tablas; exponentes_profesor() ya mira esa carpeta pero por ahora no lee nada.
+Pendiente: un PDF de estimación de costo de planta con exponentes propios, que se guardaría en 03 Base de datos/fuentes. Cuando llegue se
+ajustan EXPONENTES y REFERENCIAS con sus tablas; exponentes_profesor ya mira esa carpeta pero por ahora no lee nada.
 Las cifras marcadas Supuesto son órdenes de magnitud para que la planta tenga un costo de partida: se reemplazan al buscar
 el precio en internet o con el PDF del profesor.
 """
@@ -18,21 +18,15 @@ from __future__ import annotations
 import math
 from pathlib import Path
 from . import costos, hidraulica as HID
+from ..datos import catalogos as _CAT, catalogos_adaptadores_etapa2 as _AD
 
-# ---------------------------------------------------------------- índices de costos
-# Promedios anuales del CEPCI (1957-59 = 100): Chemical Engineering (2024), Economic Indicators, septiembre de 2024, p. 45,
-# https://www.chemengonline.com/wp-content/uploads/2024/08/19_CHE_0924_EconInd_p45.pdf
 CEPCI_ANUAL = {2016: 541.7, 2017: 567.5, 2018: 603.1, 2019: 607.5, 2020: 596.2, 2021: 708.8, 2022: 816.0, 2023: 797.9}
 FUENTE_CEPCI_ANUAL = "Chemical Engineering (2024), Economic Indicators, septiembre de 2024, p. 45"
 URL_CEPCI = "https://www.chemengonline.com/wp-content/uploads/2024/08/19_CHE_0924_EconInd_p45.pdf"
-CEPCI_HOY = 797.9            # promedio anual 2023 (Chemical Engineering, 25-03-2024); editable en la interfaz
+CEPCI_HOY = 797.9
 ANIO_CEPCI_HOY = 2023
-CEPCI_ENE_2010 = 532.9       # base de Towler y Sinnott (2013), costos de enero de 2010 en la costa del Golfo (cotejar con el libro)
+CEPCI_ENE_2010 = 532.9
 
-# ---------------------------------------------------------------- exponentes de Williams (editable)
-# clave → (n, fuente, categoría). Turton et al. (2018) Tabla 7.3, vía Engineering LibreTexts, «6.2 Purchased Equipment (PE)
-# Cost»: intercambiador de tubo y carcasa de acero inoxidable 1,9 a 1.860 m², n = 0,60; bomba centrífuga de acero inoxidable
-# 1 a 70 hp, n = 0,67. El resto: regla de los seis décimos (Williams, 1947), Supuesto hasta recibir el PDF del profesor.
 N_SEIS_DECIMOS = 0.6
 FUENTE_TURTON = "Turton et al. (2018), Analysis, Synthesis and Design of Chemical Processes, 5.a ed., Tabla 7.3 (vía Engineering LibreTexts, 6.2)"
 EXPONENTES = {
@@ -53,9 +47,9 @@ def exponente(clave: str, exponentes: dict | None = None) -> tuple[float, str, s
 
 
 def exponentes_profesor(carpeta: str | Path | None = None) -> dict:
-    """PAT 135: lugar para leer los exponentes del PDF «estimación de costo de planta» del profesor en PAT/Fuentes.
+    """Lugar para leer los exponentes de un PDF de estimación de costo de planta guardado en 03 Base de datos/fuentes.
     Por ahora no lee nada (el PDF no ha llegado) y devuelve {}; informa si el archivo ya está en la carpeta."""
-    carpeta = Path(carpeta) if carpeta else Path(__file__).resolve().parents[4] / "Fuentes"
+    carpeta = Path(carpeta) if carpeta else Path(__file__).resolve().parents[3] / "03 Base de datos" / "fuentes"
     try:
         hay = any("costo" in p.name.lower() and p.suffix.lower() == ".pdf" for p in carpeta.glob("*"))
     except Exception:
@@ -63,7 +57,6 @@ def exponentes_profesor(carpeta: str | Path | None = None) -> dict:
     return dict(_pdf_encontrado=hay) if hay else {}
 
 
-# ---------------------------------------------------------------- funciones básicas
 def williams(C1: float, S1: float, S2: float, n: float) -> float:
     """C2 = C1·(S2/S1)^n (Williams, 1947)."""
     if S1 is None or S2 is None or S1 <= 0 or S2 <= 0:
@@ -87,8 +80,7 @@ def actualizar(C: float, cepci_anio: float | None, cepci_hoy: float = CEPCI_HOY)
     return C * f, f
 
 
-# ---------------------------------------------------------------- correlaciones de bibliografía
-DH_VAPOR = 2360.0       # kJ/kg; Supuesto: vapor saturado a 10 bar (2.778 kJ/kg) desde agua de alimentación a 100 °C (419 kJ/kg)
+DH_VAPOR = 2360.0
 
 
 def _caldera_towler(Q_kW: float) -> float:
@@ -98,13 +90,14 @@ def _caldera_towler(Q_kW: float) -> float:
 
 
 def _hx_shamoushaki(area_m2: float) -> float:
+    """Costo de un intercambiador de calor de área area_m2 con la correlación de Shamoushaki et al. (costos.costo_equipo_partido_usd2020), en USD de 2020."""
     return costos.costo_equipo_partido_usd2020(area_m2)
 
 
+CORRELACIONES = {f.__name__: f for f in (_caldera_towler, _hx_shamoushaki)}
+
 SUP = "Supuesto"
 J_SUP = "orden de magnitud de partida; se reemplaza con el precio de internet (Tavily) o de una cotización"
-# clave → nombre, consulta en inglés para Tavily, magnitud, unidad, tamaño y precio de referencia (US$ de equipo comprado),
-# año, fuente, categoría y, si existe, correlación f(S) → US$ del año con su rango de validez en S.
 REFERENCIAS = {
     "intercambiador": dict(nombre="Recuperador de calor (tubo y carcasa)", consulta="stainless steel shell and tube heat exchanger price {s} m2",
                            magnitud="Área", unidad="m2", S=100.0, C=None, anio=2020, correlacion=_hx_shamoushaki, rango=(1.0, 1e9),
@@ -130,7 +123,6 @@ REFERENCIAS = {
                         fuente="Danish Energy Agency (2026), hoja 2.a, 1,20 MEUR/MW instalado por 0,40 de fracción de equipo (motor/costos.py)",
                         categoria="Literatura"),
 }
-# equipos de la línea: tipo del catálogo → (clave de costeo, nombre, consulta, magnitud, unidad, detalle, S_ref, C_ref)
 _LINEA = {
     "alimentacion_tomate": ("recepcion_tomate", "Recepción de tomate", "tomato receiving hopper flume system price {s} t/h", "Capacidad", "t/h", "carga_t_h", 50.0, 150000.0),
     "recepcion_seleccion": ("lavado_seleccion", "Lavado y selección", "tomato washing and sorting line price {s} t/h", "Capacidad", "t/h", "carga_t_h", 50.0, 250000.0),
@@ -153,8 +145,6 @@ _LINEA = {
     "criba_biomasa": ("criba", "Criba", "vibrating screen biomass price {s} t/h", "Capacidad", "t/h", "carga_t_h", 10.0, 40000.0),
     "sierra_lena": ("sierra_lena", "Procesadora de leña", "firewood processor price {s} t/h", "Capacidad", "t/h", "carga_t_h", 4.0, 90000.0),
     "despacho_biomasa": ("ensacado_acopio", "Ensacado o acopio", "pellet bagging machine price {s} t/h", "Capacidad", "t/h", "producto_t_h", 5.0, 150000.0),
-    # PAT 143 b: agar agar. El secador, el molino y el envasado usan la referencia del equipo parecido de biomasa; los demás parten del
-    # equipo genérico (10 t/h, US$ 30.000), con su consulta propia para el precio de internet
     "alimentacion_alga": ("recepcion_alga", "Recepción de alga seca", "seaweed bale receiving hopper conveyor price {s} t/h", "Capacidad", "t/h", "carga_t_h", 10.0, 30000.0),
     "lavado_alga": ("estanque_lavado_alga", "Estanque de lavado de alga", "stainless steel seaweed washing tank with agitator price {s} t/h", "Capacidad", "t/h", "carga_t_h", 10.0, 30000.0),
     "tratamiento_alcalino_agar": ("reactor_alcalino_agar", "Reactor de tratamiento alcalino", "stainless steel jacketed alkali treatment tank agar seaweed price {s} t/h", "Capacidad", "t/h", "carga_t_h", 10.0, 30000.0),
@@ -171,10 +161,9 @@ for _t, (_k, _n, _q, _m, _u, _d, _s, _c) in _LINEA.items():
     REFERENCIAS.setdefault(_k, dict(nombre=_n, consulta=_q, magnitud=_m, unidad=_u, S=_s, C=_c, anio=2023, fuente=f"Supuesto: {J_SUP}",
                                     categoria=SUP))
 for _k in ("recepcion_alga", "estanque_lavado_alga", "reactor_alcalino_agar", "estanque_neutralizacion_agar", "extractor_agar", "filtro_prensa_agar",
-           "enfriador_extracto_agar", "prensa_gel_agar"):     # PAT 143 b: sin precio de referencia propio
+           "enfriador_extracto_agar", "prensa_gel_agar"):
     REFERENCIAS[_k]["fuente"] = ("Supuesto: sin precio de referencia para este equipo; se parte del equipo genérico del simulador (10 t/h, "
                                  "US$ 30.000 de 2023) y se reemplaza con el precio de internet (Tavily) o de una cotización")
-# PAT 135, T14: cable eléctrico de los alimentadores del layout (st.session_state["layout"]["cables_m"], equipo S)
 REFERENCIAS["cable_electrico"] = dict(nombre="Cable eléctrico de potencia", consulta="copper power cable 3x35 mm2 low voltage price per meter",
                                       magnitud="Sección", unidad="mm2", S=35.0, C=25.0, anio=2023, por_metro=True,
                                       fuente=("Supuesto: US$ por metro de cable de cobre de baja tensión de 3 × 35 mm², sección media de "
@@ -182,31 +171,64 @@ REFERENCIAS["cable_electrico"] = dict(nombre="Cable eléctrico de potencia", con
 REFERENCIAS.setdefault("generico", dict(nombre="Equipo genérico", consulta="industrial process equipment price {s} t/h", magnitud="Capacidad",
                                         unidad="t/h", S=10.0, C=30000.0, anio=2023, fuente=f"Supuesto: {J_SUP}", categoria=SUP))
 
-# diámetros nominales (mm) y su equivalente en pulgadas (ASME B36.19M para acero inoxidable)
 DN_PULG = {15: "1/2", 20: "3/4", 25: "1", 32: "1 1/4", 40: "1 1/2", 50: "2", 65: "2 1/2", 80: "3", 100: "4", 125: "5", 150: "6",
            200: "8", 250: "10", 300: "12", 350: "14", 400: "16", 450: "18", 500: "20", 600: "24"}
 
 
+_UNIDA: list = [None, None, None]
+
+
+def referencias() -> dict[str, dict]:
+    """Referencias de precio por clave de costeo desde cat_costo_referencia; sin catálogo, REFERENCIAS del código."""
+    return _CAT.catalogo("cat_costo_referencia", _AD.referencias_costeo, lambda: REFERENCIAS)
+
+
+def referencia(clave: str) -> dict:
+    """Referencia de precio de una clave de costeo; una clave que el catálogo no trae usa la genérica del código."""
+    refs = referencias()
+    return refs.get(clave) or refs.get("generico") or REFERENCIAS["generico"]
+
+
+def linea() -> dict[str, tuple]:
+    """Línea de costeo de cada tipo de equipo (clave, nombre, consulta, magnitud, unidad, variable, tamaño y costo de referencia)
+    desde cat_equipo y cat_costo_referencia; sin catálogo, _LINEA del código."""
+    equipos = _CAT.catalogo("cat_equipo", _AD.lineas_de_equipo, lambda: None)
+    refs = referencias()
+    if equipos is None and refs is REFERENCIAS:
+        return _LINEA
+    equipos = equipos if equipos is not None else {t: (v[0], v[5]) for t, v in _LINEA.items()}
+    if _UNIDA[0] is not equipos or _UNIDA[1] is not refs:
+        _UNIDA[:] = [equipos, refs, _AD.unir_linea(equipos, refs)]
+    return _UNIDA[2]
+
+
+def diametros() -> dict[int, str]:
+    """Diámetros nominales en mm con su medida en pulgadas desde cat_diametro_nominal; sin catálogo, DN_PULG del código."""
+    return _CAT.catalogo("cat_diametro_nominal", _AD.diametros_nominales, lambda: DN_PULG)
+
+
 def diametro_nominal(D_mm: float) -> int:
     """Menor diámetro nominal que no baja del diámetro interno calculado (Supuesto: DN ≈ diámetro interno); sobre DN 600, múltiplo de 50."""
-    for dn in DN_PULG:
+    for dn in diametros():
         if dn >= D_mm - 1e-9:
             return dn
     return int(math.ceil(D_mm / 50.0) * 50)
 
 
 def pulgadas(dn: int) -> str:
-    return DN_PULG.get(dn, f"{dn / 25.4:.0f}".replace(".", ","))
+    """Diámetro nominal dn (mm) como texto en pulgadas: el de la tabla DN_PULG o, si falta, dn dividido por 25,4."""
+    return diametros().get(dn, f"{dn / 25.4:.0f}".replace(".", ","))
 
 
-# ---------------------------------------------------------------- lista de equipos
 def _det(eq, clave):
+    """Valor float de la clave en el detalle del resultado del equipo; None si el equipo no tiene resultado o la clave no existe."""
     r = eq.resultado
     v = r.detalle.get(clave) if r is not None else None
     return float(v) if v is not None else None
 
 
 def _alternativas(pl):
+    """Alternativas de recuperación de calor de la planta calculadas con su resumen; None si la planta no tiene sumidero."""
     from .resumen import resumen_planta
     from . import alternativas as AL
     r = resumen_planta(pl)
@@ -216,13 +238,14 @@ def _alternativas(pl):
 
 
 def _item(equipo, nombre, clave, tamano, unidad, cantidad=1.0, nota="", tipo=None, magnitud=None):
-    ref = REFERENCIAS.get(clave, REFERENCIAS["generico"])
+    """Arma el diccionario de una partida de costeo; el tipo, la magnitud y la unidad que no se dan se toman de la referencia de la clave."""
+    ref = referencia(clave)
     return dict(equipo=equipo, nombre=nombre, clave=clave, tipo=tipo or ref["nombre"], magnitud=magnitud or ref["magnitud"],
                 tamano=tamano, unidad=unidad or ref["unidad"], cantidad=cantidad, nota=nota)
 
 
 def _seleccion(eq, v, it):
-    """PAT 135, T14: con la selección de equipos comerciales aplicada (motor/seleccion.py), el ítem se costea por unidad del
+    """Con la selección de equipos comerciales aplicada (motor/seleccion.py), el ítem se costea por unidad del
     modelo elegido (tamaño instalado total / n, en la magnitud del ítem) y se multiplica por las n unidades, con la redundancia."""
     p = eq.params.get("unidades")
     n = p.valor if p is not None else None
@@ -250,10 +273,11 @@ def lista_equipos(pl, longitudes: dict | None = None, alternativa: str | None = 
     caldera o generador a biomasa, bombas (una por línea de líquido sin bomba dibujada, potencia de motor/hidraulica.py),
     válvulas de control (una por lazo con válvula como elemento final, Cv por ISA-75.01) y cañerías por diámetro nominal.
     longitudes: {id de corriente: m} del layout; sin dato, L_LINEA de motor/hidraulica.py marcado «Supuesto: sin layout».
-    cables_m (PAT 135, T14): {alimentador: m} de la red eléctrica del layout; se agrega un ítem de cable por metro (Supuesto)."""
+    cables_m: {alimentador: m} de la red eléctrica del layout; se agrega un ítem de cable por metro (Supuesto)."""
     if not pl.resuelta:
         raise ValueError("Resuelva la planta antes del costeo")
     items = []
+    lin = linea()
     for k, eq in pl.equipos.items():
         t = eq.tipo
         if t.startswith("caldera"):
@@ -265,8 +289,8 @@ def lista_equipos(pl, longitudes: dict | None = None, alternativa: str | None = 
         elif t.startswith("iso_valvula"):
             items.append(_item(k, eq.nombre, "valvula_control", _det(eq, "Cv"), "Cv",
                                nota="" if _det(eq, "Cv") else "Sin líquido: Cv de referencia (Supuesto)"))
-        elif t in _LINEA:
-            clave, _n, _q, _m, unidad, det, _s, _c = _LINEA[t]
+        elif t in lin:
+            clave, _n, _q, _m, unidad, det, _s, _c = lin[t]
             v = _det(eq, det)
             if v is None and det != "carga_t_h":
                 v = _det(eq, "carga_t_h"); unidad = "t/h"
@@ -274,7 +298,6 @@ def lista_equipos(pl, longitudes: dict | None = None, alternativa: str | None = 
         else:
             items.append(_seleccion(eq, _det(eq, "carga_t_h"), _item(k, eq.nombre, "generico", _det(eq, "carga_t_h") or 0.0, "t/h",
                                                                      nota="Equipo sin referencia propia (Supuesto)")))
-    # recuperadores de calor
     try:
         X = X if X is not None else _alternativas(pl)
     except Exception:
@@ -288,7 +311,6 @@ def lista_equipos(pl, longitudes: dict | None = None, alternativa: str | None = 
                                    "intercambiador", e["A_medio"], "m2", nota=f"{e['Q']:.0f} kW recuperados, U medio".replace(".", ",")))
             if k_alt == "A4" and a["Q"] > 0:
                 items.append(_item("HP-1", f"Bomba de calor ({k_alt})", "bomba_calor", a["Q"], "kW"))
-    # red hidráulica: bombas y cañerías
     lineas = []
     try:
         lineas = HID.red_hidraulica(pl)["lineas"]
@@ -311,7 +333,6 @@ def lista_equipos(pl, longitudes: dict | None = None, alternativa: str | None = 
         nota = f"Líneas {', '.join(tr['lineas'])}" + (f". Supuesto: sin layout, {HID.L_LINEA:.0f} m por línea (motor/hidraulica.py)"
                                                         if tr["sin_layout"] else ". Largo del layout")
         items.append(_item(f"DN {dn}", f"Cañería DN {dn} ({pulgadas(dn)}\")", "caneria", float(dn), "mm", tr["L"], nota))
-    # válvulas de control: una por lazo cuyo elemento final es una válvula (letra V en el rótulo, ISA-5.1)
     import re
     for ins in pl.instrumentos:
         ef = (ins.elemento_final or "").strip()
@@ -323,7 +344,6 @@ def lista_equipos(pl, longitudes: dict | None = None, alternativa: str | None = 
             Cv = HID.cv_requerido(ln["Q_m3h"], 50.0, ln["rho"] / 1000.0)
             nota = f"Cv con {ln['Q_m3h']:.1f} m³/h de la línea {ln['linea']} y 50 kPa de caída (Supuesto de catalogos/iso_generico.py)".replace(".", ",")
         items.append(_item(ef, f"Válvula {ef} del lazo {ins.letras}-{ins.numero} ({ins.equipo})", "valvula_control", Cv, "Cv", nota=nota))
-    # PAT 135, T14: cable eléctrico de los alimentadores del layout
     largos = {}
     for a, L in (cables_m or {}).items():
         try:
@@ -333,19 +353,18 @@ def lista_equipos(pl, longitudes: dict | None = None, alternativa: str | None = 
         if math.isfinite(L) and L > 0:
             largos[str(a)] = L
     if largos:
-        ref = REFERENCIAS["cable_electrico"]
+        ref = referencia("cable_electrico")
         items.append(_item("CAB", f"Cable eléctrico de {len(largos)} alimentadores", "cable_electrico", ref["S"], "mm2", sum(largos.values()),
                            f"Alimentadores {', '.join(sorted(largos))}; largo del layout eléctrico, sección supuesta de "
                            f"{ref['S']:.0f} mm²".replace(".", ",")))
     return items
 
 
-# ---------------------------------------------------------------- precio de bibliografía de un ítem
 def precio_bibliografia(clave: str, tamano: float | None, exponentes: dict | None = None, dolar: float = costos.DOLAR,
                         euro: float = costos.EURO) -> dict:
     """Precio de referencia de bibliografía (o Supuesto): {precio_usd, tamano, unidad, anio, cepci_ref, fuente, url, categoria, n}.
     Con correlación, se evalúa en el tamaño requerido dentro de su rango (sin Williams); fuera del rango, en el borde y luego Williams."""
-    ref = REFERENCIAS.get(clave, REFERENCIAS["generico"])
+    ref = referencia(clave)
     n = exponente(clave, exponentes)[0]
     base = dict(unidad=ref["unidad"], anio=ref["anio"], cepci_ref=ref.get("cepci") or cepci_de(ref["anio"]), fuente=ref["fuente"],
                 url=ref.get("url", ""), categoria=ref["categoria"], fecha=str(ref["anio"]))
@@ -362,7 +381,6 @@ def precio_bibliografia(clave: str, tamano: float | None, exponentes: dict | Non
     return dict(base, precio_usd=ref["C"], tamano=ref["S"], exacto=False)
 
 
-# ---------------------------------------------------------------- costeo
 def costear(pl, cepci_hoy: float = CEPCI_HOY, anio_cepci: int = ANIO_CEPCI_HOY, dolar: float = costos.DOLAR, euro: float = costos.EURO,
             bd=None, buscar: bool = False, clave: str | None = None, longitudes: dict | None = None, alternativa: str | None = None,
             X: dict | None = None, exponentes: dict | None = None, f_inst: float = costos.F_INSTALACION, items: list | None = None,
@@ -371,7 +389,7 @@ def costear(pl, cepci_hoy: float = CEPCI_HOY, anio_cepci: int = ANIO_CEPCI_HOY, 
     """Costo de cada equipo y de la planta. Cada fila: equipo, tipo, tamaño requerido, tamaño y precio de referencia, año,
     exponente de Williams aplicado, factor CEPCI, costo actualizado en US$ y $, fuente, fecha, URL y origen (internet,
     guardado o bibliografía). Totales: equipos, instalación (factor f_inst de motor/costos.py) y total de la planta.
-    PAT 136, T24: metodo elige el sistema de costeo de motor/factores_costo.py («factor_unico» por defecto deja todas las
+    metodo elige el sistema de costeo de motor/factores_costo.py («factor_unico» por defecto deja todas las
     cifras como antes; «lang», «hand», «modulo_desnudo», «desglose»), con opciones_metodo (tipo, lang_fuente, material, P_barg,
     precio_en_material, ampliacion, incluir_terreno, entrega_pct). El resultado trae «metodo_costeo» (desglose y fuente) y
     «operacion» (mantención anual con mantencion_pct, en %, y otros costos fijos sobre la inversión total)."""
@@ -381,7 +399,7 @@ def costear(pl, cepci_hoy: float = CEPCI_HOY, anio_cepci: int = ANIO_CEPCI_HOY, 
     filas, avisos = [], []
     exps = dict(exponentes_profesor()); exps.pop("_pdf_encontrado", None); exps.update(exponentes or {})
     for it in items:
-        ref = REFERENCIAS.get(it["clave"], REFERENCIAS["generico"])
+        ref = referencia(it["clave"])
         n, fuente_n, cat_n = exponente(it["clave"], exps)
         S2 = it["tamano"]
         tam_txt = (f"{pulgadas(int(S2))}" if it["clave"] == "caneria" and S2 else (f"{S2:g}" if S2 else ""))
@@ -392,7 +410,7 @@ def costear(pl, cepci_hoy: float = CEPCI_HOY, anio_cepci: int = ANIO_CEPCI_HOY, 
                               respaldo=lambda: precio_bibliografia(it["clave"], S2, exps, dolar, euro), _abrir=_abrir)
         if p is None:
             avisos.append(f"{it['equipo']}: sin precio"); continue
-        if buscar and "Sin conexión" in p.get("nota", ""):    # PAT 135: sin red no se insiste equipo por equipo (15 s cada uno)
+        if buscar and "Sin conexión" in p.get("nota", ""):
             buscar = False
             avisos.append("Sin conexión con Tavily: el resto de los equipos usa los precios guardados o la bibliografía")
         origen = p["origen"]
@@ -402,7 +420,7 @@ def costear(pl, cepci_hoy: float = CEPCI_HOY, anio_cepci: int = ANIO_CEPCI_HOY, 
         else:
             S1 = p.get("tamano"); C1 = p["precio_usd"]
             if S1 and it["unidad"] == "mm":
-                S1 = S1 * 25.4                    # pulgadas de la página → mm
+                S1 = S1 * 25.4
             anio = int(str(p.get("fecha", ""))[:4] or 0) or None; cepci_ref = cepci_de(anio); exacto = False
         if S2 and S2 > 0 and S1 and S1 > 0 and not exacto:
             C2 = williams(C1, S1, S2, n); n_apl = n
@@ -413,7 +431,6 @@ def costear(pl, cepci_hoy: float = CEPCI_HOY, anio_cepci: int = ANIO_CEPCI_HOY, 
         C_hoy, fc = actualizar(C2, cepci_ref, cepci_hoy)
         if not cepci_ref:
             avisos.append(f"{it['equipo']}: precio de {anio}, año sin CEPCI público; se usa sin actualizar")
-        # PAT 135, T14: también el cable (por metro) y las unidades en paralelo de la selección de equipos comerciales
         cant = it["cantidad"] if it["clave"] in ("caneria", "cable_electrico") or it.get("unidades") else 1.0
         usd = float(C_hoy * cant)
         S2 = None if S2 is None else float(S2)
@@ -423,10 +440,9 @@ def costear(pl, cepci_hoy: float = CEPCI_HOY, anio_cepci: int = ANIO_CEPCI_HOY, 
                           fecha=p.get("fecha", ""), url=p.get("url", ""), origen=origen, categoria=p.get("categoria", "Internet"),
                           nota=" ".join(x for x in (it.get("nota", ""), p.get("nota", "")) if x), unidades=it.get("unidades")))
     eq_usd = float(sum(f["costo_usd"] for f in filas))
-    rec_usd = float(sum(f["costo_usd"] for f in filas if f["tipo"] in (REFERENCIAS["intercambiador"]["nombre"], REFERENCIAS["bomba_calor"]["nombre"])))
+    rec_usd = float(sum(f["costo_usd"] for f in filas if f["tipo"] in (referencia("intercambiador")["nombre"], referencia("bomba_calor")["nombre"])))
     tot = dict(equipos_usd=eq_usd, instalacion_usd=eq_usd * (f_inst - 1), total_usd=eq_usd * f_inst, f_inst=f_inst,
                recuperacion_usd=rec_usd * f_inst)
-    # PAT 136, T24: sistema de costeo con factores de literatura (el factor único deja los totales de arriba sin cambio)
     mc = FC.aplicar(metodo, filas, f_inst=f_inst, **(opciones_metodo or {}))
     if metodo != "factor_unico":
         tot = dict(equipos_usd=eq_usd, instalacion_usd=mc["total_usd"] - eq_usd, total_usd=mc["total_usd"],
@@ -438,15 +454,14 @@ def costear(pl, cepci_hoy: float = CEPCI_HOY, anio_cepci: int = ANIO_CEPCI_HOY, 
                 n_bibliografia=sum(1 for f in filas if f["origen"] == "bibliografía"), metodo=metodo, metodo_costeo=mc, operacion=op)
 
 
-# ---------------------------------------------------------------- PAT 136, T24: comparación de métodos
 def comparar_metodos(pl, opciones_metodo: dict | None = None, mantencion_pct: float | None = None, res: dict | None = None,
                      metodos: list | None = None, **kw) -> dict:
     """Inversión total de la misma planta con cada sistema de costeo (motor/factores_costo.py). Costea una vez (o usa res, el
-    resultado de costear) y aplica cada método a las mismas filas. kw pasa a costear (cepci_hoy, dolar, longitudes, X, ...).
+    resultado de costear) y aplica cada método a las mismas filas. kw pasa a costear (cepci_hoy, dolar, longitudes, X,...).
     Devuelve {filas: [{metodo, nombre, base_usd, total_usd, total_clp, factor_efectivo, diferencia_pct, mantencion_usd,
     om_usd, fuente, categoria}], tipo_planta, avisos}. Con planta vacía o sin resolver, filas en cero y un aviso."""
     from . import factores_costo as FC
-    metodos = list(metodos or FC.METODOS)
+    metodos = list(metodos or FC.metodos())
     dolar = float(kw.get("dolar", costos.DOLAR)) if res is None else float(res.get("dolar", costos.DOLAR))
     avisos = []
     if res is None:

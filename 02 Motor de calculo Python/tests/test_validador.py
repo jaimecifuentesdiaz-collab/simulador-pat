@@ -1,4 +1,5 @@
-"""PAT 143 (tarea 6): conexión libre en los cuatro lienzos y validador del diseño con pistas progresivas (motor/validador.py)."""
+# Título: Conexión libre en los cuatro lienzos y validador del diseño con pistas progresivas (motor/validador.py)
+"""Conexión libre en los cuatro lienzos y validador del diseño con pistas progresivas (motor/validador.py)."""
 import copy
 import pytest
 from pat_sim.escenarios import agrozzi, pellet, chip, lena
@@ -36,7 +37,6 @@ def _incompatible(pl):
     raise AssertionError("sin par incompatible")
 
 
-# ---------------------------------------------------------------- plantas de ejemplo y planta vacía
 @pytest.mark.parametrize("r", list(MODS))
 @pytest.mark.parametrize("vista", V.VISTAS)
 def test_ejemplos_sin_errores_en_las_cuatro_pantallas(r, vista):
@@ -54,7 +54,6 @@ def test_planta_vacia_no_bloquea(vista):
         assert res["avisos"][0]["regla"] == "P15"
 
 
-# ---------------------------------------------------------------- conexión libre en la Planta ficticia
 def test_conexion_estricta_rechaza_y_libre_acepta_con_aviso():
     pl = _planta()
     r0 = _conectar(pl, "F1", "descarte", "W5", "vapor", libre=False)
@@ -73,8 +72,8 @@ def test_atributo_conexion_libre_de_la_planta():
 def test_siguen_rechazados_el_ciclo_el_mismo_equipo_y_la_repetida():
     pl = _planta()
     assert not _conectar(pl, "F1", "producto", "F1", "entrada")["ok"]
-    assert not _conectar(pl, "B1", "producto", "F1", "entrada")["ok"]                 # ya existe
-    r = _conectar(pl, "A1", "producto", "F1", "entrada")                               # cierra un ciclo de proceso
+    assert not _conectar(pl, "B1", "producto", "F1", "entrada")["ok"]
+    r = _conectar(pl, "A1", "producto", "F1", "entrada")
     assert not r["ok"] and "ciclo" in r["mensaje"]
 
 
@@ -85,7 +84,7 @@ def test_corrientes_cruzadas_detienen_el_calculo_y_bloquean():
     assert not pl.resuelta and "distinto tipo" in motivo
     res = V.revisar(pl, "ficticia", motivo, PREC)
     assert res["bloquea"] and res["errores"][0]["regla"] == "P01"
-    assert all(e["regla"] != "P00" for e in res["errores"])            # el motivo no se repite como otro error
+    assert all(e["regla"] != "P00" for e in res["errores"])
     assert len(res["errores"][0]["pistas"]) == 3
 
 
@@ -120,7 +119,7 @@ def test_precedencia_libre_queda_como_error_con_tres_pistas():
     LZ.resolver_parcial(pl)
     res = V.revisar(pl, "ficticia", None, PREC)
     reglas = [e["regla"] for e in res["errores"]]
-    assert "P02" in reglas and "P05" in reglas                          # fuera de orden y reparto de 200 %
+    assert "P02" in reglas and "P05" in reglas
     p2 = next(e for e in res["errores"] if e["regla"] == "P02")
     assert "necesita" in p2["pistas"][1] and "Faltan" in p2["pistas"][2] and "Faltan" not in p2["mensaje"]
 
@@ -149,7 +148,7 @@ def test_equipo_suelto_servicio_sin_conectar_y_caldera_sin_destino():
     reglas = {e["regla"]: e for e in res["errores"]}
     assert "P04" in reglas and reglas["P04"]["objeto"] == "D2"
     assert "P06" in reglas and reglas["P06"]["objeto"] == "W1.vapor"
-    assert not any(e["regla"] == "P07" and e["objeto"] == "D2" for e in res["errores"])   # el suelto no se repite
+    assert not any(e["regla"] == "P07" and e["objeto"] == "D2" for e in res["errores"])
 
 
 def test_caldera_conectada_sin_consumidores_es_servicio_sin_destino():
@@ -208,7 +207,6 @@ def test_instantanea_conserva_la_conexion_cruzada():
     assert len(otra.incompatibles()) == 1
 
 
-# ---------------------------------------------------------------- pistas progresivas
 def test_pista_progresiva_y_acotada():
     pl = _planta()
     _conectar(pl, "F1", "descarte", "W5", "vapor")
@@ -217,7 +215,7 @@ def test_pista_progresiva_y_acotada():
     p1, p2, p3 = (V.pista(res, n) for n in (1, 2, 3))
     assert len(p1["pistas"]) == 1 and len(p2["pistas"]) == 2 and len(p3["pistas"]) == 3
     assert V.pista(res, 9)["nivel"] == 3 == p3["total"]
-    assert p1["pistas"][0] != p3["pistas"][2]                         # la primera es general, la última concreta
+    assert p1["pistas"][0] != p3["pistas"][2]
     assert "W5" not in p1["pistas"][0] and "W5" in p3["pistas"][2]
     assert V.pista(V.revisar(_planta(), "ficticia", None, PREC), 1) is None
 
@@ -229,7 +227,6 @@ def test_mensaje_no_da_la_solucion():
     assert "Quite" not in e["mensaje"] and "Quite" in e["pistas"][2]
 
 
-# ---------------------------------------------------------------- Planta real
 def _cands(pl):
     return {r["equipo"]: CT.candidatos_etapa(pl, r["equipo"], None, False) for r in S.requerimientos(pl)}
 
@@ -270,7 +267,6 @@ def test_planta_real_hereda_los_errores_de_la_ficticia():
     assert res["errores"][0]["regla"] == "R00" and "Planta ficticia" in res["errores"][0]["mensaje"]
 
 
-# ---------------------------------------------------------------- Equipos auxiliares
 def test_auxiliar_forzado_que_no_alcanza_bloquea():
     pl = _planta(); h = LZ.Historial(30)
     aux = AX.auxiliares(pl)
@@ -315,7 +311,6 @@ def test_auxiliares_heredan_errores_de_las_pantallas_anteriores():
     assert res["bloquea"] and res["errores"][0]["regla"] == "A00"
 
 
-# ---------------------------------------------------------------- Lazos de control
 def test_lazo_tipico_sin_errores_y_reglas_isa_numeradas():
     pl = _planta()
     IN.agregar_lazo(pl, "temperatura", "W1")
@@ -341,10 +336,10 @@ def test_etiqueta_no_valida_repetida_ubicacion_senal_y_equipo():
     pl = _planta()
     IN.agregar_lazo(pl, "presion", "W4")
     ins = pl.instrumentos
-    ins.append(Instrumento("QQQ", "900", "W1"))                      # letras no válidas
-    ins.append(copy.deepcopy(ins[0]))                                 # etiqueta repetida
-    ins.append(Instrumento("TI", "901", "W1", ubicacion="luna"))      # ubicación que no existe
-    ins.append(Instrumento("TI", "902", "ZZ9"))                       # equipo que no existe
+    ins.append(Instrumento("QQQ", "900", "W1"))
+    ins.append(copy.deepcopy(ins[0]))
+    ins.append(Instrumento("TI", "901", "W1", ubicacion="luna"))
+    ins.append(Instrumento("TI", "902", "ZZ9"))
     ins.append(Instrumento("TI", "903", "W1", conexiones=[dict(senal="telepatia", tipo="equipo", destino="W1", parametro=None)]))
     reglas = {e["regla"] for e in V.revisar(pl, "lazos", precedencia=PREC)["errores"]}
     assert {"I01", "I04", "I09", "I16", "I07"} <= reglas
@@ -355,10 +350,10 @@ def test_avisos_isa_de_titulo_letra_x_y_elemento_primario():
     r = IN.agregar_lazo(pl, "temperatura", "W1")
     ms = [i for i in pl.instrumentos if i.numero == r["numero"]]
     for i in ms:
-        i.descripcion = ""                                               # sin título (regla 11)
+        i.descripcion = ""
     te = next(i for i in ms if i.letras == "TE")
-    te.conexiones = [s for s in te.conexiones if s.get("tipo") != "instrumento"]   # TE sin capilar al TT (regla 8)
-    pl.instrumentos.append(Instrumento("TX", "950", "W1"))               # X sin significado (regla 13)
+    te.conexiones = [s for s in te.conexiones if s.get("tipo") != "instrumento"]
+    pl.instrumentos.append(Instrumento("TX", "950", "W1"))
     res = V.revisar(pl, "lazos", precedencia=PREC)
     assert {"I11", "I13", "I08"} <= {a["regla"] for a in res["avisos"]}
 
@@ -379,7 +374,6 @@ def test_lazos_heredan_los_auxiliares_guardados():
     assert res["bloquea"] and res["errores"][0]["regla"] == "L00" and "2 errores" in res["errores"][0]["mensaje"]
 
 
-# ---------------------------------------------------------------- datos del lienzo
 def test_datos_del_lienzo_con_validacion_y_conexion_libre():
     pl = _planta()
     _conectar(pl, "F1", "descarte", "W5", "vapor")

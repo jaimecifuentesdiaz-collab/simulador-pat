@@ -1,4 +1,5 @@
-"""Pruebas de la planta automática y de la carta en blanco (PAT 136, tarea T22): pat_sim.motor.sintesis, la alimentación genérica
+# Título: Pruebas de la planta automática y de la carta en blanco
+"""Pruebas de la planta automática y de la carta en blanco: pat_sim.motor.sintesis, la alimentación genérica
 y los equipos de balance simplificado de catalogos/iso_generico.py, y la taxonomía del catálogo (catalogos/taxonomia.py)."""
 import json, os, sys
 import pytest
@@ -27,7 +28,6 @@ def cierre_relativo(pl):
     return cm, ce
 
 
-# ------------------------------------------------------------------ armar_planta en las 10 plantas
 @pytest.mark.parametrize("pid", list(PG.IDS_PLANTAS))
 def test_armar_planta_resuelve_y_cierra_el_balance(pid):
     pl = auto(pid)
@@ -36,10 +36,10 @@ def test_armar_planta_resuelve_y_cierra_el_balance(pid):
     assert cm < 1e-9 and ce < 1e-9
     assert SI.misma_cadena(pl, pid)
     assert SI.producto_final(pl) > 0
-    assert PR.violaciones(pl, PR.tabla_plantas()) == []              # la línea respeta la precedencia de estados
+    assert PR.violaciones(pl, PR.tabla_plantas()) == []
     inf = SI.informe(pl)
     assert inf["tipo_planta"] == pid and len(inf["decisiones"]) == len(PG.PLANTAS[pid]["operaciones"])
-    json.dumps(pl._p)                                                # el informe se guarda con la versión (JSON)
+    json.dumps(pl._p)
 
 
 @pytest.mark.parametrize("pid", list(PG.IDS_PLANTAS))
@@ -49,10 +49,9 @@ def test_capacidad_instalada_cubre_el_punto_de_operacion(pid):
         cap = eq.params["capacidad"].valor if "capacidad" in eq.params else None
         carga = eq.resultado.detalle.get("carga_t_h") if eq.resultado else None
         if cap and carga:
-            assert carga <= cap * (1 + 1e-9), k                     # diseño ≥ operación: utilización ≤ 100 %
+            assert carga <= cap * (1 + 1e-9), k
 
 
-# ------------------------------------------------------------------ equivalencia con los escenarios
 @pytest.mark.parametrize("pid", list(ESCENARIOS))
 def test_equivalente_a_su_escenario(pid):
     ref = ESCENARIOS[pid].crear()
@@ -61,7 +60,7 @@ def test_equivalente_a_su_escenario(pid):
     f, fr = SI._alimentacion(pl), SI._alimentacion(ref)
     rend = SI.producto_final(pl) / f.resultado.detalle["carga_t_h"]
     rend_ref = SI.producto_final(ref) / fr.resultado.detalle["carga_t_h"]
-    assert rend == pytest.approx(rend_ref, rel=1e-6)                # mismo modelo físico: mismo rendimiento másico
+    assert rend == pytest.approx(rend_ref, rel=1e-6)
 
 
 def test_tomate_con_la_demanda_de_agrozzi_da_la_misma_planta():
@@ -98,7 +97,6 @@ def test_demanda_de_mercado_se_lleva_a_materia_prima_con_el_rendimiento():
     assert SI.producto_final(pl) == pytest.approx(d["operacion_t_h"], rel=1e-6)
 
 
-# ------------------------------------------------------------------ demanda y dimensionamiento
 def test_leer_demanda_y_dimensionar():
     d = SI.leer_demanda(10.0)
     assert d["serie_t_h"] == [10.0]
@@ -121,7 +119,6 @@ def test_armar_con_el_desafio_de_la_sesion():
     assert SI.informe(pl)["demanda"]["nombre"] == "Prueba"
 
 
-# ------------------------------------------------------------------ carta en blanco
 @pytest.mark.parametrize("pid", ["tomate", "agar", "vino_granel"])
 def test_carta_en_blanco_vacia_y_sin_fallas(pid):
     pl = SI.planta_en_blanco(pid)
@@ -140,7 +137,6 @@ def test_carta_en_blanco_sin_tipo():
     assert pl.rubro == "general" and SI.tipo_de(pl) is None and SI.es_carta_en_blanco(pl)
 
 
-# ------------------------------------------------------------------ registro: alimentación genérica y equipos simplificados
 def test_planta_automatica_se_guarda_y_se_carga():
     from pat_sim.datos.bd import planta_a_dict
     pl = auto("harina_pescado")
@@ -156,18 +152,17 @@ def test_equipo_simplificado_retira_agua_y_cierra():
     r = eq.calcular({"entrada": e})
     assert r.salidas["producto"].m == pytest.approx(250.0) and r.salidas["vahos"].m == pytest.approx(750.0)
     assert abs(r.cierre_energia()) < 1e-9 and r.servicios["vapor_kW"] > 0
-    eq.set("x_salida", 0.10)                                        # menor que la de entrada: no retira agua y avisa
+    eq.set("x_salida", 0.10)
     r = eq.calcular({"entrada": e})
     assert r.salidas["vahos"].m == 0 and r.avisos
     assert TIPOS["simple_molino_martillos"].simbolo == TIPOS["molino_martillos"].simbolo
-    assert all(not c.tipo.startswith("simple_") for r_ in ("tomate", "pellet") for c in catalogo(r_))   # no ensucia los rubros
+    assert all(not c.tipo.startswith("simple_") for r_ in ("tomate", "pellet") for c in catalogo(r_))
 
 
 def test_nombre_rubro_de_los_tipos_nuevos():
     assert nombre_rubro("tomate") == "Pasta de tomate" and nombre_rubro("agar") == "Agar agar" and nombre_rubro("xyz") == "xyz"
 
 
-# ------------------------------------------------------------------ taxonomía del catálogo
 def test_taxonomia_cubre_todos_los_equipos():
     fs = TX.fichas()
     assert len(fs) == len(TIPOS)
@@ -188,14 +183,14 @@ def test_buscador_sin_tildes_y_filtros():
     assert all(f["familia"] == 14 for f in TX.buscar(familia=14)) and TX.buscar(familia=14)
     assert TX.buscar("no existe este equipo") == []
     pla = TX.ficha(TIPOS["iso_intercambiador_placas"])
-    assert {"tratamiento_termico", "enfriamiento"} <= set(pla["funciones"])   # pasteuriza en una planta y enfría en otra
+    assert {"tratamiento_termico", "enfriamiento"} <= set(pla["funciones"])
 
 
 def test_catalogo_del_lienzo_con_taxonomia():
     cat = LZ.catalogo_taxonomia(catalogo)
     claves = list(cat)
     assert claves[0] == "todos" and claves[-1] == "isa" and len(cat["todos"]["equipos"]) == len(TIPOS)
-    assert all(r in cat for r in ("tomate", "agar", "vino_granel"))           # una lista por tipo de planta (clave del rubro)
+    assert all(r in cat for r in ("tomate", "agar", "vino_granel"))
     assert sum(1 for k in claves if k.startswith("fun_")) >= 12
     tipos = {e["tipo"] for e in cat["todos"]["equipos"]}
     assert all(e["tipo"] in tipos and e["grupo"] for k in claves if k not in ("todos", "isa") for e in cat[k]["equipos"])

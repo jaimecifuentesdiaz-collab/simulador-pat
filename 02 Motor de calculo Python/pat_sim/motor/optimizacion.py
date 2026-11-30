@@ -1,4 +1,5 @@
-"""Optimización de variables de diseño de la planta (mejora 10, PAT 133, 02-11-2026).
+# Título: Optimización de variables de diseño de la planta (mejora 10, 02-11-2026)
+"""Optimización de variables de diseño de la planta (mejora 10, 02-11-2026).
 
 Busca, sobre copias de la planta (datos.bd.copiar_planta), los valores de una o dos variables numéricas que maximizan
 un objetivo: el VAN de la cascada con los precios de la sesión (por defecto), el calor recuperado por la cascada, el
@@ -15,23 +16,23 @@ from .resumen import resumen_planta
 from . import riesgo
 
 GLOBALES = {"dT_min": ("Aproximación mínima de temperatura", "°C", 1.0, 20.0),
-            "T_final_residual": ("Temperatura final de los residuales", "°C", 15.0, 45.0)}   # rangos de los deslizadores de p_calor.py
+            "T_final_residual": ("Temperatura final de los residuales", "°C", 15.0, 45.0)}
 EXCLUIR = ("capacidad", "estado", "costo", "consumo_especifico")
 OBJETIVOS = {"van": "VAN de la cascada (M$)", "van_area": "VAN de la cascada con inversión según el área (M$)",
              "calor": "Calor recuperado por la cascada (kW)", "pinch": "Objetivo pinch (kW)"}
-# Coeficientes globales U (W/m²·K) para el objetivo van_area, valores centrales del Capítulo 4 (calc_cap234.py):
-U_CONDENSACION = 840.0   # vapor que condensa contra pulpa de tomate (Sangrame et al., 2000, p. 205)
-U_LIQUIDO = 850.0        # líquido contra tomate (Amon et al., 2015, Tabla 1, p. 528)
-U_GAS = 50.0             # Supuesto: escape húmedo o aire contra aire de secado; orden de magnitud de los equipos gas a gas,
-                         # sin fuente en el informe; se debe reemplazar por el dato del fabricante
+U_CONDENSACION = 840.0
+U_LIQUIDO = 850.0
+U_GAS = 50.0
 PHI = (math.sqrt(5) - 1) / 2
 
 
 def _ref(v):
+    """Normaliza la referencia a una variable: texto si es una variable global y tupla (equipo, parámetro) si no."""
     return v if isinstance(v, str) else tuple(v)
 
 
 def leer(pl, ref):
+    """Valor actual de la variable ref en la planta: la global (o su valor por defecto) o el parámetro del equipo."""
     ref = _ref(ref)
     if isinstance(ref, str):
         return pl.globales.get(ref, GLOBALES.get(ref, (None, None, None))[2])
@@ -53,6 +54,7 @@ def fijar(pl, ref, valor):
 
 
 def nombre(pl, ref) -> str:
+    """Nombre legible de la variable ref: el de la variable global o «equipo nombre: parámetro»."""
     ref = _ref(ref)
     if isinstance(ref, str):
         return GLOBALES.get(ref, (ref,))[0]
@@ -117,7 +119,7 @@ def valor_objetivo(r: dict, objetivo, pl=None, E: dict | None = None):
         else:
             return None
         inv = E["inversion"]
-        if objetivo == "van_area":     # inversión de los intercambiadores de la cascada (costos.py, Capítulo 4)
+        if objetivo == "van_area":
             from .costos import inversion_hx_mmclp
             inv = inversion_hx_mmclp(areas_cascada(r), dolar=E["dolar"])
         p = dict(precio=precio, dolar=E["dolar"], inversion=inv, costo_anual=E["costo_anual"], tasa=E["tasa"],
@@ -126,7 +128,6 @@ def valor_objetivo(r: dict, objetivo, pl=None, E: dict | None = None):
     raise ValueError(f"Objetivo desconocido: {objetivo}")
 
 
-# ---------------------------------------------------------------- búsqueda pura (sirve para cualquier función)
 def seccion_dorada(f, a: float, b: float, tol: float = 1e-4, max_iter: int = 60):
     """Máximo de f en [a, b] por sección dorada. f puede devolver None (punto que no resuelve: se trata como −∞)."""
     g = lambda x: (lambda y: -math.inf if y is None else y)(f(x))
@@ -141,6 +142,7 @@ def seccion_dorada(f, a: float, b: float, tol: float = 1e-4, max_iter: int = 60)
 
 
 def _malla(lo, hi, n, entero):
+    """Valores de prueba entre lo y hi: n puntos equiespaciados o, si entero es verdadero, enteros con un salto que no supere n puntos e incluyendo hi."""
     if entero:
         lo_i, hi_i = int(math.ceil(lo)), int(math.floor(hi)); paso = max(1, int(math.ceil((hi_i - lo_i + 1) / n)))
         xs = list(range(lo_i, hi_i + 1, paso))
@@ -149,16 +151,17 @@ def _malla(lo, hi, n, entero):
 
 
 def buscar(f, rangos: list, n_grilla: int | None = None, refinar: bool = True, enteros: list | None = None, tol_rel: float = 1e-3) -> dict:
-    """Maximiza f(x) (una variable) o f(x, y) (dos) en rangos [(lo, hi), ...]: grilla y, en una variable, sección dorada en el
+    """Maximiza f(x) (una variable) o f(x, y) (dos) en rangos [(lo, hi),...]: grilla y, en una variable, sección dorada en el
     tramo de la grilla alrededor del mejor punto. Devuelve optimo (lista de valores), valor, curva y fallidos."""
     enteros = enteros or [False] * len(rangos); cache = {}; fallidos = []
 
     def ev(*x):
+        """Evalúa f en x con caché (valores redondeados a 10 decimales); si falla o da NaN guarda None y registra el error en fallidos."""
         k = tuple(round(v, 10) for v in x)
         if k not in cache:
             try:
                 cache[k] = f(*x)
-            except Exception as e:                       # punto que no resuelve
+            except Exception as e:
                 cache[k] = None; fallidos.append((x, str(e)))
             if cache[k] is not None and (isinstance(cache[k], float) and math.isnan(cache[k])):
                 cache[k] = None
@@ -190,10 +193,9 @@ def buscar(f, rangos: list, n_grilla: int | None = None, refinar: bool = True, e
     raise ValueError("Se optimizan una o dos variables")
 
 
-# ---------------------------------------------------------------- sobre la planta
 def optimizar(pl, variables: list, objetivo="van", E: dict | None = None, cop: float = 2.0, n_grilla: int | None = None,
               refinar: bool = True) -> dict:
-    """variables: lista de una o dos (ref, mínimo, máximo), con ref = "dT_min", "T_final_residual" o (id_equipo, parámetro).
+    """Variables: lista de una o dos (ref, mínimo, máximo), con ref = "dT_min", "T_final_residual" o (id_equipo, parámetro).
     objetivo: "van" (con E, la economía de la sesión y su inversión fija), "van_area" (la inversión sale del área de la
     cascada con U medio y la correlación de costos.py), "calor", "pinch" o una función f(planta, resumen) -> número.
     Devuelve el óptimo, el valor base, la curva evaluada y los avisos. No modifica pl."""
@@ -209,6 +211,7 @@ def optimizar(pl, variables: list, objetivo="van", E: dict | None = None, cop: f
     avisos = []
 
     def f(*x):
+        """Función objetivo: copia la planta, fija las variables en x, la resuelve y calcula su resumen, y devuelve el valor del objetivo."""
         p2 = copiar_planta(pl, resolver=False)
         for ref, v in zip(refs, x):
             fijar(p2, ref, v)

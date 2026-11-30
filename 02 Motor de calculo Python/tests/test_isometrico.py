@@ -1,4 +1,5 @@
-"""Pruebas de la vista isométrica del layout (PAT 135, T15): cámara y proyección, tonos, algoritmo del pintor, recorridos,
+# Título: Pruebas de la vista isométrica del layout
+"""Pruebas de la vista isométrica del layout: cámara y proyección, tonos, algoritmo del pintor, recorridos,
 sólidos, gancho a las figuras de Anatomy del mantenedor, escena, SVG en las cuatro orientaciones y datos de interacción."""
 import json, math, os, sys
 import pytest
@@ -14,8 +15,8 @@ def lay():
 
 
 def test_camara_cuatro_orientaciones():
-    assert ISO.camara(1, 0, 0) == (0, 1) and ISO.camara(0, 1, 0) == (-1, 0)      # desde el sureste: el este y el sur se acercan
-    assert ISO.camara(1, 0, 90) == (1, 0) and ISO.camara(0, 1, 90) == (0, 1)     # desde el noreste: el este y el norte se acercan
+    assert ISO.camara(1, 0, 0) == (0, 1) and ISO.camara(0, 1, 0) == (-1, 0)
+    assert ISO.camara(1, 0, 90) == (1, 0) and ISO.camara(0, 1, 90) == (0, 1)
     assert ISO.camara(1, 0, 180) == (0, -1) and ISO.camara(1, 0, 270) == (-1, 0)
     assert ISO.camara(3, 5, 360) == ISO.camara(3, 5, 0) and ISO.camara(12, 10, 0, 10, 10) == (0, 2)
 
@@ -27,9 +28,9 @@ def test_proyectar_a_mano():
 
 
 def test_caja_camara():
-    c = ISO.caja_camara((0, 0, 4, 2), 0, 3, 0, 0, 0)          # a = −y, b = x
+    c = ISO.caja_camara((0, 0, 4, 2), 0, 3, 0, 0, 0)
     assert c == (-2, 0, 0, 4, 0, 3)
-    c2 = ISO.caja_camara((0, 0, 4, 2), 0, 3, 90, 0, 0)        # a = x, b = y
+    c2 = ISO.caja_camara((0, 0, 4, 2), 0, 3, 90, 0, 0)
     assert c2 == (0, 4, 0, 2, 0, 3)
 
 
@@ -37,14 +38,14 @@ def test_mezcla_tonos_y_forma():
     assert ISO.mezcla("#000000", "#ffffff", 0.5) == "#808080" and ISO.mezcla("#123456", "#ffffff", 0) == "#123456"
     t = ISO.tonos("#808080")
     assert set(t) == {"superior", "izquierda", "derecha", "contorno"} and t["izquierda"] == "#808080"
-    assert t["superior"] > t["izquierda"] > t["derecha"] > t["contorno"]         # de claro a oscuro
+    assert t["superior"] > t["izquierda"] > t["derecha"] > t["contorno"]
     assert ISO.forma("evaporador") == "cilindro_v" and ISO.forma("intercambiador") == "cilindro_h" and ISO.forma("tolva") == "prisma"
 
 
 def test_orden_pintor_lejano_primero_y_abajo_primero():
-    lejos = dict(id="l", caja=(0, 1, 0, 1, 0, 3)); cerca = dict(id="c", caja=(2, 3, 0, 1, 0, 3))   # cerca: mayor a
+    lejos = dict(id="l", caja=(0, 1, 0, 1, 0, 3)); cerca = dict(id="c", caja=(2, 3, 0, 1, 0, 3))
     assert [i["id"] for i in ISO.orden_pintor([cerca, lejos])] == ["l", "c"]
-    bajo = dict(id="b", caja=(0, 4, 0, 4, 0, 2)); tubo = dict(id="t", caja=(1, 3, 2, 2, 5, 5))      # tubo sobre el equipo
+    bajo = dict(id="b", caja=(0, 4, 0, 4, 0, 2)); tubo = dict(id="t", caja=(1, 3, 2, 2, 5, 5))
     assert [i["id"] for i in ISO.orden_pintor([tubo, bajo])] == ["b", "t"]
     assert len(ISO.orden_pintor([dict(caja=(0, 1, 0, 1, 0, 1)) for _ in range(5)])) == 5
 
@@ -71,7 +72,7 @@ def test_solidos_con_cuatro_tonos():
     cv = ISO.cilindro_v(P, (0, 2, 0, 3, 0, 4), t)
     assert all(t[k] in cv for k in t) and cv.count("<polygon") == 4
     ch = ISO.cilindro_h(P, (0, 6, 0, 1.5, 0, 2.5), t)
-    assert all(t[k] in ch for k in t) and ch.count("<polygon") >= 4 + 6    # manto, franja, tapa, contorno y dos silletas
+    assert all(t[k] in ch for k in t) and ch.count("<polygon") >= 4 + 6
     tb = ISO.tubo(P, [(0, 0, 5), (3, 0, 5)], "#c0392b", 4)
     assert tb.count("<polyline") == 3 and "#c0392b" in tb
 
@@ -132,12 +133,12 @@ def test_gancho_figura_del_mantenedor_reemplaza_al_solido(lay):
     fig = {"evaporador_mvr": '<svg viewBox="0 0 10 10"><g id="figura_anatomy"/></svg>'}
     cod = {k: [x.simbolo, x.tipo, L["dims"][k]["familia"]] for k, x in p.equipos.items()}
     s = ISO.isometrico_svg(L["posiciones"], L["dims"], L["filas"], L["red"], codigos=cod, figuras=fig)
-    assert s.count('id="figura_anatomy"') == 2                          # W2 y W3 son evaporador_mvr
+    assert s.count('id="figura_anatomy"') == 2
 
 
 def test_norte_en_pantalla():
     nx, ny = ISO._norte(0)
-    assert nx > 0 and ny < 0                                            # desde el sureste el norte va arriba a la derecha
+    assert nx > 0 and ny < 0
     nx2, ny2 = ISO._norte(180)
     assert nx2 < 0 and ny2 > 0
 

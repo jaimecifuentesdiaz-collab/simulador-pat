@@ -1,4 +1,5 @@
-"""Agua recuperable de los condensados (PAT 133, mejora 12).
+# Título: Agua recuperable de los condensados
+"""Agua recuperable de los condensados.
 
 Estima los m³ por temporada de agua que la planta puede reutilizar en vez de captar: el condensado de la evaporación y del
 vapor que ya está en el mapa de residuales (corrientes sensibles «Condensado…» y latentes de vapor que se condensa) y, en la
@@ -14,23 +15,15 @@ Referencia de la reutilización de condensados en la pasta de tomate: Amon et al
 """
 from __future__ import annotations
 from .propiedades import CPW, latente, psat_kPa
+from .planta import horas_temporada as _horas
 
-P_ATM = 101.325             # kPa (el mismo valor de catalogos/biomasa.py)
-RHO_AGUA_CAPTADA = 1000.0   # kg/m³; Supuesto: el agua captada se mide a temperatura ambiente, donde su densidad es cercana a 1.000 kg/m³
+P_ATM = 101.325
+RHO_AGUA_CAPTADA = 1000.0
 FUENTE = "Amon, Maulhardt, Wong, Kazama y Simmons (2015), Appl. Therm. Eng., 78, 525-532"
 
 
-def _horas(pl, r=None) -> float | None:
-    if isinstance(r, dict) and r.get("horas"):
-        return float(r["horas"])
-    for e in pl.equipos.values():
-        if hasattr(e, "horas"):
-            return float(e.horas())
-    h = pl.globales.get("horas_temporada")
-    return float(h) if h else None
-
-
 def _es_secador(eq) -> bool:
+    """Indica si el equipo es un secador, es decir, si el detalle de su resultado trae temperatura de rocío, caudal de aire y agua evaporada."""
     d = eq.resultado.detalle if eq.resultado else {}
     return "T_rocio" in d and "aire_kgh" in d and "agua_evaporada_kgh" in d
 

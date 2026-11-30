@@ -1,13 +1,18 @@
-"""Pantalla Mantenedor (PAT 135, tarea T7.4): función reservada al profesor (reunión del 04-11-2026, indicación 5).
+# Título: Pantalla Mantenedor
+"""Pantalla Mantenedor: función reservada al profesor (reunión del 04-11-2026, indicación 5).
 
 Con la clave del profesor se crean, editan y activan los desafíos y se editan los parámetros (CEPCI, dólar, precios de
 energía), el catálogo de equipos y la simbología, todo guardado en la base de datos (datos/mantenedor.py). Sin la clave,
-todo se ve en solo lectura. La clave se compara por su SHA-256 con st.secrets["PROFESOR_CLAVE_SHA256"] o con la variable de
-entorno del mismo nombre; si ninguna existe (o está vacía), con el hash de respaldo del código (clave «torres2026»).
-PAT 135: pestaña Precedencia, con la cadena de estados del material por rubro, qué acepta y qué entrega cada tipo de equipo y
+todo se ve en solo lectura. La clave se comprueba con PBKDF2 contra st.secrets["PROFESOR_CLAVE_HASH"] o la variable de
+entorno del mismo nombre; si ninguna existe, no hay clave por defecto y el Mantenedor queda en solo lectura. Con sesión de la
+nube manda el rol de la cuenta: solo una cuenta docente edita y no se pide la clave local (datos/clave_docente.py).
+pestaña Precedencia, con la cadena de estados del material por rubro, qué acepta y qué entrega cada tipo de equipo y
 la opción «Permitir conexiones libres» (tablas estados_material y precedencia, y la clave conexiones_libres de parametros).
-PAT 135, T14: pestaña Catálogo comercial (tabla catalogo_comercial): tamaños comerciales por tipo de equipo con MTBF, MTTR,
+pestaña Catálogo comercial (tabla catalogo_comercial): tamaños comerciales por tipo de equipo con MTBF, MTTR,
 precio y dimensiones, cada cifra con su fuente o Supuesto; la usa la pantalla Selección de equipos (motor/seleccion.py).
+pestañas Catálogo de equipos y Catálogos (datos/mantenedor_catalogos.py): editan las tablas cat_ que lee el cálculo
+(datos/catalogos.py), con validación de tipo, rango y claves. Con sesión de la nube y cuenta docente se escribe en Supabase; sin
+nube, en la copia local SQLite (la nube la reemplaza al conectarse). La sesión que guarda calcula de inmediato con lo editado.
 """
 from __future__ import annotations
 import html, os, re
@@ -15,26 +20,31 @@ import streamlit as st
 from pat_sim.catalogos.registro import RUBROS, TIPOS
 from pat_sim.motor import precedencia as PR
 from pat_sim.datos import mantenedor as M
+from pat_sim.datos import clave_docente as CD
+from pat_sim.datos import mantenedor_catalogos as MC
 from pat_sim.motor import desafio as D
 from . import comun as C
 
 NUEVO = "(nuevo desafío)"
 AYUDA = """
 **Para qué sirve.** Es la función reservada al docente: cargar las instrucciones del ejercicio o cambiar lo que quiera que
-sea distinto. Lo que se guarda aquí queda en la base de datos y lo leen las demás pantallas (por ejemplo, Desafío).
+sea distinto. Lo que se guarda aquí queda en la base de datos y lo leen las demás pantallas (por ejemplo, los catálogos de equipos y de plantas).
 
-**Clave.** Se compara su SHA-256 con PROFESOR_CLAVE_SHA256 de los secretos de Streamlit o de las variables de entorno. Si no
-hay ninguno, vale la clave de respaldo del código; cámbiela en `.streamlit/secrets.toml` antes de publicar la aplicación.
+**Clave.** Se comprueba con PROFESOR_CLAVE_HASH (hash PBKDF2 con sal) de los secretos de Streamlit o de las variables de entorno.
+Si no está configurado, el mantenedor queda en solo lectura. Con la sesión de la nube, edita solo la cuenta con rol docente.
 
 **Cómo editar.** Cada pestaña tiene una tabla editable: cambie las celdas, agregue filas con «+» y presione Guardar. Cada
 cifra debe llevar su fuente (autor, año, página o tabla) o la palabra «Supuesto» con su justificación.
 
+**Catálogos.** La pestaña Catálogo de equipos y la pestaña Catálogos editan los mismos datos que usa el cálculo (parámetros de los
+equipos, escenarios, costos, plantas, normas y símbolos). Cada guardado se revisa antes de escribir: tipo de cada celda, rangos,
+claves repetidas y claves que otras tablas usan. Con la cuenta docente de la nube se guarda en Supabase; sin nube, en la base local.
+
 **Desafíos.** El enunciado se lee después del saludo: «(nombre del estudiante), su desafío es …», así que conviene empezar con
-un verbo (por ejemplo «diseñar una planta de secado de agar agar …»). Solo los desafíos activos aparecen en la pantalla Desafío.
+un verbo (por ejemplo «diseñar una planta de secado de agar agar …»). La pantalla Desafío ya no los lista: allí el estudiante elige el modelo de planta y la distribución de la demanda, y el docente reparte las combinaciones del curso en la pestaña Docente. El estado «Activo» solo se refleja en esta tabla.
 """
 
 
-# ---------------------------------------------------------------- utilidades
 def _col(tipo: str, titulo: str, alineacion: str | None = None, **kw):
     """Columna del editor con alineación (texto a la izquierda, números al centro, plata a la derecha). Si la versión de
     Streamlit no acepta «alignment», se crea sin ella."""
@@ -49,7 +59,7 @@ def _col(tipo: str, titulo: str, alineacion: str | None = None, **kw):
 
 def _editor(filas: list[dict], columnas: list[str], key: str, config: dict | None = None, dinamico: bool = True,
             deshabilitar: list[str] | None = None) -> list[dict]:
-    """st.data_editor sobre un DataFrame; devuelve la lista de filas editadas (las originales si el editor no devuelve nada)."""
+    """St.data_editor sobre un DataFrame; devuelve la lista de filas editadas (las originales si el editor no devuelve nada)."""
     import pandas as pd
     df0 = pd.DataFrame(filas, columns=columnas)
     df = st.data_editor(df0, key=key, column_config=config or {}, hide_index=True, width="stretch",
@@ -59,6 +69,7 @@ def _editor(filas: list[dict], columnas: list[str], key: str, config: dict | Non
 
 
 def _vacio(v) -> bool:
+    """Indica si el valor es None o un número no válido (NaN)."""
     try:
         return v is None or (isinstance(v, float) and v != v)
     except Exception:
@@ -66,10 +77,12 @@ def _vacio(v) -> bool:
 
 
 def _es_plata(unidad: str) -> bool:
+    """Indica si la unidad corresponde a plata, es decir, si contiene el signo $."""
     return "$" in (unidad or "")
 
 
 def _valor_txt(v) -> str:
+    """Texto de un valor para mostrar: vacío si es None, «verdadero» o «falso» para los booleanos y los números sin ceros sobrantes."""
     if v is None:
         return ""
     if isinstance(v, bool):
@@ -89,7 +102,7 @@ def _leer_valor(texto, original):
     if isinstance(original, str):
         return t
     try:
-        if "," in t or re.fullmatch(r"-?\d{1,3}(\.\d{3})+", t):     # formato chileno: 1.234,5 o 450.000
+        if "," in t or re.fullmatch(r"-?\d{1,3}(\.\d{3})+", t):
             x = float(t.replace(".", "").replace(",", "."))
         else:
             x = float(t)
@@ -104,28 +117,46 @@ def _valida(key: str, opciones: list):
         st.session_state.pop(key, None)
 
 
+def _acceso_nube(s) -> bool:
+    """Con sesión de la nube manda el rol de la cuenta: solo una cuenta docente edita, sin clave local."""
+    if s.es_docente():
+        st.success("Cuenta docente: puede editar y guardar.")
+        return True
+    st.info("Solo las cuentas con rol docente editan el mantenedor. Mientras tanto, todo se ve en solo lectura.")
+    return False
+
+
 def _acceso() -> bool:
+    """Con la nube, el rol de la cuenta decide; sin nube pide la clave del docente y la comprueba con PBKDF2 contra el secreto.
+    Devuelve True si puede editar; si no, el mantenedor queda en solo lectura."""
+    from . import nube_ui as NU
+    s = NU.sesion()
+    if s is not None:
+        return _acceso_nube(s)
     try:
         secretos = st.secrets
     except Exception:
         secretos = None
-    esperado, origen = M.hash_esperado(secretos, os.environ)
+    esperado, origen = CD.hash_esperado(secretos, os.environ)
+    if not CD.acceso_abierto(origen):
+        st.warning(C.esc(CD.AVISO_SIN_CLAVE + " Mientras tanto, todo se ve en solo lectura."))
+        return False
     clave = st.text_input("Clave del docente", type="password", key="man_clave",
                           help="Sin la clave, el mantenedor queda en solo lectura.")
-    ok = M.verificar_profesor(clave, esperado)
+    ok = CD.verificar_clave_docente(clave, esperado)
     if clave and not ok:
         st.error("Clave incorrecta: el mantenedor queda en solo lectura.")
     elif ok:
         st.success("Acceso de docente: puede editar y guardar.")
-        if origen == "defecto":
-            st.warning("Se usa la clave de respaldo del código. Fije PROFESOR_CLAVE_SHA256 en .streamlit/secrets.toml antes de publicar.")
+        if origen.endswith("_antiguo"):
+            st.warning(CD.AVISO_ANTIGUO)
     else:
         st.info("Ingrese la clave del docente para editar. Mientras tanto, todo se ve en solo lectura.")
     return ok
 
 
-# ---------------------------------------------------------------- desafíos
 def _tab_desafios(m, ok: bool):
+    """Subpestaña Desafíos del mantenedor: lista los desafíos con su demanda total y, con la clave docente, permite activarlos, editarlos, guardarlos y eliminarlos."""
     ds = m.listar_desafios()
     filas = []
     for d in ds:
@@ -208,8 +239,8 @@ def _tab_desafios(m, ok: bool):
             st.success(f"Desafío «{d0['titulo']}» eliminado.")
 
 
-# ---------------------------------------------------------------- parámetros
 def _tab_parametros(m, ok: bool):
+    """Subpestaña Parámetros del mantenedor: muestra precios, índices y factores con su fuente y, con la clave docente, permite editarlos y guardarlos."""
     ps = m.listar_parametros()
     cols = lambda tipo: [("clave", "Clave", "txt", 0), ("nombre", "Parámetro", "txt", 0), ("valor", "Valor", tipo, 4 if tipo == "num" else 2),
                          ("unidad", "Unidad", "txt", 0), ("fuente", "Fuente", "txt", 0), ("fecha", "Fecha", "txt", 0)]
@@ -240,68 +271,163 @@ def _tab_parametros(m, ok: bool):
             except ValueError as e:
                 err.append(str(e))
         quitadas = [p["clave"] for p in ps if p["clave"] not in vistas]
-        for c in quitadas:                     # filas borradas en el editor
+        for c in quitadas:
             m.eliminar_parametro(c)
         (st.error if err else st.success)("; ".join(err) if err else
                                           f"Parámetros guardados{' y eliminados: ' + ', '.join(quitadas) if quitadas else ''}.")
 
 
-# ---------------------------------------------------------------- catálogo de equipos
+def _escritura() -> dict:
+    """Dónde escribe el docente: con sesión de la nube, el cliente de su cuenta (Supabase y la RLS deciden) y su función de ejecución
+    (renueva el token y traduce los errores); sin nube, la copia local SQLite de la base de la aplicación."""
+    from . import nube_ui as NU
+    s = NU.sesion()
+    return dict(bd=C.obtener_bd(), cliente=getattr(s, "cliente", None) if s is not None else None,
+                ejecutar=getattr(s, "_ejecutar", None) if s is not None else None, estado=st.session_state)
+
+
+def _origen_txt(origen: str, version) -> str:
+    """Texto del origen de una tabla de catálogo: Supabase, copia local (con edición local si la versión es negativa) o programa."""
+    if origen == "local" and version is not None and int(version) < 0:
+        return f"copia local SQLite con cambios del docente (edición local {-int(version)}; al conectarse a la nube, la nube la reemplaza)"
+    nombre = {"nube": "Supabase", "local": "copia local SQLite", "codigo": "valores del programa"}.get(origen, origen)
+    return f"{nombre}, versión {version}" if version else nombre
+
+
+def _mostrar_resultado(r) -> None:
+    """Mensaje del guardado de un catálogo: errores, sin cambios o guardado con su destino."""
+    if not r.ok:
+        st.error("No se guardó: " + "; ".join(r.errores))
+    elif r.cambios.vacios():
+        st.info(r.aviso or "No hay cambios que guardar.")
+    else:
+        donde = "Supabase" if r.destino == "nube" else "la copia local SQLite"
+        st.success(f"{MC.nombre_tabla(r.tabla)}: {r.cambios.texto()}, guardado en {donde}. Esta sesión ya calcula con lo editado; "
+                   "las demás sesiones lo toman al actualizar los catálogos.")
+        if r.aviso:
+            st.warning(r.aviso)
+
+
+def _config_catalogo(tabla: str) -> dict:
+    """Columnas del editor de una tabla de catálogo: texto a la izquierda, números al centro y plata a la derecha."""
+    tipos = {c.nombre: c.tipo for c in MC.E.columnas(tabla, con_registro=False)}
+    cfg = {}
+    for c in MC.columnas_editor(tabla):
+        t = tipos.get(c, "texto")
+        if c == MC.COLUMNA_VALOR:
+            cfg[c] = _col("TextColumn", "valor", "center")
+        elif t in ("real", "entero"):
+            cfg[c] = _col("NumberColumn", c, "right" if "usd" in c or "precio" in c else "center")
+        elif t == "logico":
+            cfg[c] = _col("CheckboxColumn", c, "center")
+        else:
+            cfg[c] = _col("TextColumn", c, "left")
+    return cfg
+
+
 def _tab_catalogo(m, ok: bool):
+    """Subpestaña Catálogo de equipos: parámetros por defecto de cada tipo de equipo desde cat_equipo_parametro (el mismo catálogo que
+    usa el cálculo) y, con acceso docente, su edición en la nube o en la copia local; también pasa las ediciones de la versión anterior."""
+    tabla = MC.TABLA_EQUIPO_PARAMETRO
     rubros = list(RUBROS) + ["todos"]
     a, b = st.columns(2)
     rubro = a.selectbox("Rubro", rubros, format_func=lambda r: RUBROS.get(r, "Todos los equipos (ISO 10628)"), key="man_cat_rubro")
-    eqs = m.listar_catalogo(None if rubro == "todos" else rubro)
-    if not eqs:
-        st.info("El catálogo está vacío en la base. Se llena con sembrar() al iniciar la aplicación.")
+    w = _escritura()
+    filas, origen, version = MC.filas_actuales(tabla, w["bd"])
+    tipos = [t for t in MC.valores_filtro(tabla, filas) if rubro == "todos" or t not in TIPOS or TIPOS[t].rubro in (rubro, "general")
+             or rubro in (getattr(TIPOS[t], "rubros", ()) or ())]
+    if not tipos:
+        st.info("No hay tipos de equipo con parámetros para este rubro.")
         return
-    tipos = [e["tipo"] for e in eqs]
     _valida("man_cat_tipo", tipos)
-    tipo = b.selectbox("Tipo de equipo", tipos, format_func=lambda t: next(e["nombre"] for e in eqs if e["tipo"] == t) + f" ({t})",
-                       key="man_cat_tipo")
-    e = next((x for x in eqs if x["tipo"] == tipo), eqs[0]); tipo = e["tipo"]
-    st.caption(C.esc(f"Símbolo ISO 10628: {e['simbolo']}; categoría {e.get('iso_categoria')} de la Tabla C.1, letra {e.get('iso_letra')}. "
-                     f"Origen: {e.get('fuente', '')}"))
-    filas = [dict(p, vt=_valor_txt(p.get("valor"))) for p in e["parametros"]]
-    C.mostrar_tabla(filas, [("clave", "Clave", "txt", 0), ("nombre", "Parámetro", "txt", 0), ("vt", "Valor por defecto", "cen", 0),
-                            ("unidad", "Unidad", "txt", 0), ("categoria", "Categoría", "txt", 0), ("fuente", "Fuente", "txt", 0)])
+    tipo = b.selectbox("Tipo de equipo", tipos, format_func=lambda t: f"{TIPOS[t].nombre_tipo} ({t})" if t in TIPOS else t, key="man_cat_tipo")
+    st.caption(C.esc(f"Origen de los parámetros: {_origen_txt(origen, version)}. Los equipos nuevos de este tipo y las plantas que se "
+                     "creen en esta sesión toman estos valores."))
+    propias = MC.filtrar(tabla, filas, tipo)
+    ver = [dict(r, vt=r[MC.COLUMNA_VALOR]) for r in MC.a_editor(tabla, propias)]
+    C.mostrar_tabla(ver, [("clave", "Clave", "txt", 0), ("nombre", "Parámetro", "txt", 0), ("vt", "Valor por defecto", "cen", 0),
+                          ("unidad", "Unidad", "txt", 0), ("categoria", "Categoría", "txt", 0), ("fuente", "Fuente", "txt", 0)])
     if not ok:
         return
     st.markdown("##### Editar")
-    a, b = st.columns(2)
-    nombre = a.text_input("Nombre del tipo", e["nombre"], key=f"man_cat_nombre_{tipo}")
-    simbolos = [s["codigo"] for s in m.listar_simbolos("ISO 10628")] or [e["simbolo"]]
-    simbolo = b.selectbox("Símbolo ISO 10628", simbolos, index=simbolos.index(e["simbolo"]) if e["simbolo"] in simbolos else 0,
-                          key=f"man_cat_simbolo_{tipo}")
-    nombres = ["clave", "nombre", "valor", "unidad", "categoria", "fuente", "justificacion", "minimo", "maximo"]
-    ed = _editor([dict({c: p.get(c) for c in nombres}, valor=_valor_txt(p.get("valor"))) for p in e["parametros"]], nombres, f"man_cat_{tipo}",
-                 {"clave": _col("TextColumn", "Clave", "left"), "nombre": _col("TextColumn", "Parámetro", "left"),
-                  "valor": _col("TextColumn", "Valor por defecto", "center"), "unidad": _col("TextColumn", "Unidad", "left"),
-                  "categoria": _col("TextColumn", "Categoría", "left"), "fuente": _col("TextColumn", "Fuente", "left"),
-                  "justificacion": _col("TextColumn", "Justificación", "left"), "minimo": _col("NumberColumn", "Mínimo", "center"),
-                  "maximo": _col("NumberColumn", "Máximo", "center")}, dinamico=False, deshabilitar=["clave"])
+    cols = ["clave", "nombre", MC.COLUMNA_VALOR, "unidad", "categoria", "fuente", "justificacion", "minimo", "maximo"]
+    ed = _editor([{c: r.get(c) for c in cols} for r in MC.a_editor(tabla, propias)], cols, f"man_cat_{tipo}",
+                 {**{c: v for c, v in _config_catalogo(tabla).items() if c in cols},
+                  "categoria": _col("SelectboxColumn", "categoria", "left", options=list(MC.CATEGORIAS_PARAMETRO))},
+                 dinamico=False, deshabilitar=["clave"])
     if st.button("Guardar tipo de equipo", type="primary", key=f"man_cat_guardar_{tipo}"):
-        orig = {p["clave"]: p for p in e["parametros"]}
-        ps = []
-        for r in ed:
-            o = orig.get(r.get("clave"), {})
-            ps.append(dict(o, **{c: r.get(c) for c in nombres if c != "valor"}, valor=_leer_valor(r.get("valor"), o.get("valor"))))
-        sin_fuente = [p["clave"] for p in ps if p.get("valor") is not None and not str(p.get("fuente") or "").strip()
-                      and str(p.get("categoria") or "") not in ("Usuario",)]
-        if sin_fuente:
-            st.error("Falta la fuente (o «Supuesto» con su justificación) en: " + ", ".join(sin_fuente))
+        previas = {r["clave"]: r for r in MC.a_editor(tabla, propias)}
+        completas = [dict(previas.get(r.get("clave"), {}), **r) for r in ed]
+        nuevas, err = MC.desde_editor(tabla, completas, filas)
+        if err:
+            st.error("No se guardó: " + "; ".join(err))
         else:
-            m.guardar_equipo(tipo, e["rubro"], nombre, simbolo, ps, e.get("fuente", ""), e.get("rubros"), e.get("iso_categoria"), e.get("iso_letra", ""))
-            st.success(f"Tipo «{nombre}» guardado. Los equipos nuevos de este tipo toman estos valores con mantenedor.aplicar_defectos().")
+            _mostrar_resultado(MC.guardar(tabla, MC.unir_filtro(tabla, filas, nuevas, tipo), antes=filas, **w))
+    _ediciones_antiguas(w)
 
 
-# ---------------------------------------------------------------- símbolos
+def _ediciones_antiguas(w: dict) -> None:
+    """Parámetros que se cambiaron con la versión anterior del mantenedor (catalogo_equipos): se listan y se pasan al catálogo."""
+    antiguas = MC.ediciones_antiguas(w["bd"])
+    if not antiguas:
+        return
+    st.markdown("##### Cambios guardados con la versión anterior del mantenedor")
+    st.caption("Estos valores solo se aplicaban a los equipos que se agregan en el lienzo. Al pasarlos al catálogo valen para todos los "
+               "equipos nuevos de su tipo y quedan a la vista en esta tabla.")
+    C.mostrar_tabla([dict(e, v=_valor_txt(e["valor"]), vp=_valor_txt(e["valor_programa"])) for e in antiguas],
+                    [("tipo", "Tipo", "txt", 0), ("clave", "Clave", "txt", 0), ("nombre", "Parámetro", "txt", 0),
+                     ("v", "Valor guardado", "cen", 0), ("vp", "Valor del programa", "cen", 0), ("fuente", "Fuente", "txt", 0)])
+    if st.button("Pasar estos cambios al catálogo", key="man_cat_pasar_antiguas"):
+        _mostrar_resultado(MC.pasar_ediciones_antiguas(**w))
+
+
+def _tab_catalogos(ok: bool):
+    """Subpestaña Catálogos: cualquiera de las 34 tablas cat_ que lee el cálculo, con filtro por su columna principal, descarga en CSV
+    y, con acceso docente, edición validada (tipo, rango y claves) en la nube o en la copia local SQLite."""
+    tablas = list(MC.tablas_editables())
+    _valida("man_catx_tabla", tablas)
+    tabla = st.selectbox("Catálogo", tablas, format_func=MC.nombre_tabla, key="man_catx_tabla")
+    w = _escritura()
+    filas, origen, version = MC.filas_actuales(tabla, w["bd"])
+    st.caption(C.esc(f"Origen: {_origen_txt(origen, version)}; {len(filas)} filas."))
+    opciones = MC.valores_filtro(tabla, filas)
+    valor = None
+    if opciones:
+        col = MC.FILTROS[tabla]
+        _valida(f"man_catx_filtro_{tabla}", opciones)
+        valor = st.selectbox(f"Filtrar por {col}", opciones, key=f"man_catx_filtro_{tabla}")
+    vista = MC.filtrar(tabla, filas, valor)
+    st.download_button("Descargar el catálogo completo (CSV)", MC.csv_de(tabla, filas), file_name=f"{tabla}.csv", mime="text/csv",
+                       key=f"man_catx_csv_{tabla}")
+    cols = MC.columnas_editor(tabla)
+    pk = list(MC.E.clave_primaria(tabla))
+    ed = _editor(MC.a_editor(tabla, vista), cols, f"man_catx_ed_{tabla}_{valor}", _config_catalogo(tabla), dinamico=ok,
+                 deshabilitar=None if ok else cols)
+    if not ok:
+        st.caption("Solo lectura: las celdas se pueden ver, pero no se guardan.")
+        return
+    st.caption(C.esc(f"Clave de cada fila: {', '.join(pk)}. Cambiar una clave crea una fila nueva y quita la anterior; una fila que "
+                     "otra tabla usa no se puede quitar. Las listas y los objetos se escriben en JSON."))
+    if st.button("Guardar catálogo", type="primary", key=f"man_catx_guardar_{tabla}"):
+        nuevas, err = MC.desde_editor(tabla, ed, filas)
+        if err:
+            st.error("No se guardó: " + "; ".join(err[:MC.MAX_ERRORES]))
+        else:
+            _mostrar_resultado(MC.guardar(tabla, MC.unir_filtro(tabla, filas, nuevas, valor), antes=filas, **w))
+    locales = MC.ediciones_locales(w["bd"])
+    if locales:
+        st.caption(C.esc("Tablas con cambios locales que todavía no están en la nube: " + ", ".join(locales) +
+                         ". Al conectarse, la nube las reemplaza y antes se guardan en CSV junto a la base."))
+
+
 def _vista_svg(s: dict) -> str:
+    """Etiqueta HTML con el dibujo SVG de un símbolo, en un recuadro de 96 px."""
     return (f'<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 60 60" '
             f'style="background:#fff;border:1px solid #ddd;border-radius:6px">{s.get("svg", "")}</svg>')
 
 
 def _tab_simbolos(m, ok: bool):
+    """Subpestaña Símbolos del mantenedor: lista los símbolos de la norma elegida con su dibujo y, con la clave docente, permite editarlos y guardarlos."""
     normas = m.normas()
     if not normas:
         st.info("No hay símbolos en la base. Se llenan con sembrar() al iniciar la aplicación.")
@@ -340,7 +466,6 @@ def _tab_simbolos(m, ok: bool):
         (st.error if err else st.success)("; ".join(err) if err else "Símbolos guardados.")
 
 
-# ---------------------------------------------------------------- PAT 135: precedencia de los estados del material
 AYUDA_PRECEDENCIA = """
 **Para qué sirve.** En el lienzo de Diseño, una conexión de producto solo se acepta si el estado del material que sale del
 equipo de origen está entre los que acepta el equipo de destino. Así no se puede conectar, por ejemplo, la recepción de
@@ -355,6 +480,7 @@ sin fila dejan pasar el estado. El rubro «*» vale para todos los rubros que no
 
 
 def _tab_precedencia(m, ok: bool):
+    """Subpestaña Precedencia del mantenedor: explica la precedencia, permite activar las conexiones libres y editar por rubro los estados de material y las reglas."""
     with st.expander("?  Cómo funciona la precedencia"):
         st.markdown(AYUDA_PRECEDENCIA)
     libre = m.conexiones_libres()
@@ -423,7 +549,6 @@ def _tab_precedencia(m, ok: bool):
         st.success(f"Estados y precedencia de {RUBROS.get(rubro, rubro)} guardados. El lienzo de Diseño los usa desde la próxima acción.")
 
 
-# ---------------------------------------------------------------- PAT 135, T14: catálogo comercial
 _COLS_COM = [("modelo", "Modelo", "txt", 0), ("capacidad", "Capacidad nominal", "num", 1), ("unidad", "Unidad", "txt", 0),
              ("fuente_capacidad", "Fuente de la capacidad", "txt", 0), ("mtbf_h", "MTBF (h)", "num", 0), ("mttr_h", "MTTR (h)", "num", 1),
              ("fuente_confiabilidad", "Fuente del MTBF y el MTTR", "txt", 0), ("precio_usd", "Precio (US$)", "clp", 0),
@@ -433,6 +558,7 @@ _COLS_COM = [("modelo", "Modelo", "txt", 0), ("capacidad", "Capacidad nominal", 
 
 
 def _tab_comercial(m, ok: bool):
+    """Subpestaña Catálogo comercial del mantenedor: tamaños comerciales discretos por tipo de equipo, con edición con la clave docente y búsqueda de más tamaños en internet con Tavily."""
     from pat_sim.motor import costeo as CO, seleccion as SEL
     from pat_sim.datos import precios_web as PW
     st.caption("Tamaños comerciales discretos por tipo de equipo para la pantalla Selección de equipos. Cada cifra lleva su fuente "
@@ -484,8 +610,8 @@ def _tab_comercial(m, ok: bool):
             st.success(f"{len(cand)} modelos de internet guardados con su URL y fecha.")
 
 
-# ---------------------------------------------------------------- pantalla
 def mostrar():
+    """Dibuja la pestaña Mantenedor: valida el acceso docente, siembra las tablas vacías de la base y muestra sus siete subpestañas."""
     st.subheader("Mantenedor")
     with st.expander("?  Qué es el mantenedor y cómo se usa"):
         st.markdown(AYUDA)
@@ -494,14 +620,20 @@ def mostrar():
         m = M.mantenedor(C.obtener_bd())
         if not m.contar()["catalogo_equipos"]:
             m.sembrar()
-        elif not m.contar()["estados_material"]:          # PAT 135: base sembrada antes de las tablas de precedencia
+        elif not m.contar()["estados_material"]:
             m.sembrar_precedencia()
-        if not m.contar()["catalogo_comercial"]:          # PAT 135, T14: base sembrada antes del catálogo comercial
+        if not m.contar()["catalogo_comercial"]:
             m.sembrar_comercial()
     except Exception as e:
         st.error(f"No se pudo abrir la base de datos del mantenedor: {e}")
         return
-    t1, t2, t3, t4, t5, t6 = st.tabs(["Desafíos", "Parámetros", "Catálogo de equipos", "Símbolos", "Precedencia", "Catálogo comercial"])
+    if st.button("Actualizar catálogos de esta sesión", key="man_actualizar_catalogos",
+                 help="Vuelve a leer los catálogos (Supabase o copia local) para que esta sesión tome lo que otro docente guardó."):
+        from . import nube_ui as NU
+        nivel, mensaje, _detalle = NU.actualizar_catalogos()
+        (st.warning if nivel == "aviso" else st.info)(mensaje)
+    t1, t2, t3, t4, t5, t6, t7 = st.tabs(["Desafíos", "Parámetros", "Catálogo de equipos", "Símbolos", "Precedencia", "Catálogo comercial",
+                                          "Catálogos"])
     with t1:
         _tab_desafios(m, ok)
     with t2:
@@ -510,7 +642,9 @@ def mostrar():
         _tab_catalogo(m, ok)
     with t4:
         _tab_simbolos(m, ok)
-    with t5:                                   # PAT 135
+    with t5:
         _tab_precedencia(m, ok)
-    with t6:                                   # PAT 135, T14
+    with t6:
         _tab_comercial(m, ok)
+    with t7:
+        _tab_catalogos(ok)

@@ -1,4 +1,5 @@
-"""Catálogo de 10 tipos de planta y 10 tipos de demanda para la herramienta docente (PAT 136, tarea T20).
+# Título: Catálogo de 10 tipos de planta y 10 tipos de demanda para la herramienta docente
+"""Catálogo de 10 tipos de planta y 10 tipos de demanda para la herramienta docente.
 
 Responde a los puntos 2 y 3 de los comentarios del profesor Torres del 13-11-2026: «10 tipos de plantas y 10 tipos de
 demandas», combinables, para que el docente reparta una combinación distinta a cada estudiante.
@@ -12,25 +13,25 @@ Cada tipo de planta trae:
 - Los servicios (vapor, gas, electricidad y agua), la demanda por defecto, una producción de referencia y sus referencias.
 
 Los cuatro rubros que ya existen (tomate, pellet, chip y leña) se enlazan a su escenario (escenarios/<modulo>.crear) sin
-cambiarlo y usan los mismos códigos de estado y los mismos tipos de equipo que la semilla de datos/mantenedor.py. PAT 143 b: el
+cambiarlo y usan los mismos códigos de estado y los mismos tipos de equipo que la semilla de datos/mantenedor.py. el
 agar agar tiene su escenario (escenarios/agar.py) con los equipos de catalogos/agar.py, que se declaran «equivalentes» de cada
 operación (tienen la misma fila de precedencia, pero la planta automática sigue usando el tipo de la operación). Los otros cinco
-no tienen escenario calculado todavía: crear_escenario() devuelve None y la interfaz muestra un aviso.
+no tienen escenario calculado todavía: crear_escenario devuelve None y la interfaz muestra un aviso.
 
-Los 10 tipos de demanda son los que define el equipo T21 en motor/demanda.py; aquí se guardan solo como texto (id, nombre y
+Los 10 tipos de demanda son los que define el motor/demanda.py; aquí se guardan solo como texto (id, nombre y
 lógica agrícola, de mercado o mixta), sin importar ese módulo. La compatibilidad planta × demanda tiene tres niveles:
 2 = natural (la demanda propia del rubro), 1 = adaptable (tiene sentido con la justificación que se indica) y 0 = sin sentido.
 
 Fuentes: lo que no tiene fuente segura va como «Supuesto» con su justificación. Las cadenas nuevas siguen los documentos
-citados en REFERENCIAS cuando se pudieron revisar (13-11-2026); el resto es Supuesto del equipo T20 para revisar.
+citados en REFERENCIAS cuando se pudieron revisar (13-11-2026); el resto es Supuesto de ingeniería para revisar.
 """
 from __future__ import annotations
 import importlib
+from functools import lru_cache
 
+from ..datos import catalogos as _CAT, catalogos_adaptadores_etapa1 as _AD, catalogos_adaptadores_etapa3 as _AD3
 from ..simbolos import iso10628 as ISO
 
-# ---------------------------------------------------------------------------------------------------------------- funciones
-# PAT 136: funciones de proceso (taxonomía para el catálogo y la síntesis automática de la tarea T22)
 FUNCIONES = {
     "recepcion": "Recepción y pesaje",
     "lavado": "Lavado y selección",
@@ -49,8 +50,6 @@ FUNCIONES = {
     "generacion_calor": "Generación de calor o vapor (servicio)",
 }
 
-# Símbolo ISO 10628 de cada tipo de equipo con modelo propio (el mismo atributo «simbolo» de su clase en catalogos/).
-# Los tipos genéricos «iso_<símbolo>» se resuelven solos. La prueba test_genericos revisa que coincidan con registro.TIPOS.
 SIMBOLO_PROPIO = {
     "alimentacion_tomate": "tolva", "recepcion_seleccion": "criba", "trituradora": "trituradora", "hot_break": "intercambiador_tubular",
     "refinadora": "tamiz", "evaporador_mvr": "evaporador_mvr", "evaporador_multiefecto": "evaporador_multiefecto",
@@ -59,7 +58,6 @@ SIMBOLO_PROPIO = {
     "astilladora": "astilladora", "molino_martillos": "molino_martillos", "pelletizadora": "pelletizadora",
     "enfriador_pellet": "enfriador_contracorriente", "criba_biomasa": "criba", "sierra_lena": "sierra",
     "despacho_biomasa": "maquina_acabado", "caldera_gas": "caldera", "caldera_biomasa": "horno",
-    # PAT 143 b: equipos del agar agar (catalogos/agar.py)
     "alimentacion_alga": "tolva", "lavado_alga": "recipiente_agitado", "tratamiento_alcalino_agar": "reactor",
     "lavado_neutralizacion_agar": "recipiente_agitado", "extractor_agar": "camisa", "filtro_prensa_agar": "filtro_prensa",
     "gelificador_agar": "intercambiador_placas", "prensa_gel_agar": "filtro", "secador_agar": "secador_banda",
@@ -73,27 +71,41 @@ NIVELES = {2: "Natural", 1: "Adaptable", 0: "Sin sentido"}
 SERVICIOS = ("vapor", "gas", "electricidad", "agua")
 
 
-def simbolo_de(tipo_equipo: str) -> str:
-    """Símbolo ISO 10628 del tipo de equipo («iso_bomba» → «bomba»; los propios, según SIMBOLO_PROPIO)."""
+def simbolos_propios() -> dict[str, str]:
+    """Símbolo ISO 10628 de cada tipo de equipo con clase propia desde cat_equipo; sin catálogo, SIMBOLO_PROPIO del código."""
+    return _CAT.catalogo("cat_equipo", _AD3.simbolos_propios, lambda: SIMBOLO_PROPIO)
+
+
+def _simbolo(tipo_equipo: str, propios: dict[str, str]) -> str:
+    """Símbolo ISO 10628 del tipo de equipo según el diccionario de símbolos propios («iso_bomba» da «bomba»)."""
     if tipo_equipo.startswith("iso_"):
         return tipo_equipo[4:]
-    return SIMBOLO_PROPIO.get(tipo_equipo, "equipo_general")
+    return propios.get(tipo_equipo, "equipo_general")
+
+
+def simbolo_de(tipo_equipo: str) -> str:
+    """Símbolo ISO 10628 del tipo de equipo («iso_bomba» → «bomba»; los propios, según cat_equipo o SIMBOLO_PROPIO)."""
+    return _simbolo(tipo_equipo, simbolos_propios())
+
+
+def _familia(tipo_equipo: str, propios: dict, simbolos: dict, categorias: dict) -> tuple[int, str, str]:
+    """(categoría, nombre de la familia, letra) del tipo de equipo con los símbolos y las categorías dados."""
+    _nom, cat, letra, _dib = simbolos.get(_simbolo(tipo_equipo, propios), simbolos["equipo_general"])
+    return cat, categorias.get(cat, ""), letra
 
 
 def familia_de(tipo_equipo: str) -> tuple[int, str, str]:
     """(categoría de la Tabla C.1, nombre de la familia, letra código del Anexo D) del tipo de equipo."""
-    _nom, cat, letra, _dib = ISO.SIMBOLOS.get(simbolo_de(tipo_equipo), ISO.SIMBOLOS["equipo_general"])
-    return cat, ISO.CATEGORIAS.get(cat, ""), letra
+    return _familia(tipo_equipo, simbolos_propios(), ISO.simbolos(), ISO.categorias())
 
 
-# ---------------------------------------------------------------------------------------------------------------- referencias
 REFERENCIAS = {
-    "agrozzi": "Planta basada en Agrozzi (escenarios/agrozzi.py): DIA 2025 y su Adenda (expediente SEIA), fabricante de los evaporadores (CFT) y Modelo_PAT_Agrozzi_v2.xlsx",
+    "agrozzi": "Planta basada en Agrozzi (escenarios/agrozzi.py): DIA 2025 y su Adenda (expediente SEIA), fabricante de los evaporadores (CFT) y Modelo Agrozzi v2",
     "pellet": "escenarios/pellet.py: Thek y Obernberger (2009, Tabla I), planta tipo de 5 t/h de pellet; parámetros de catalogos/biomasa.py",
     "chip": "escenarios/chip.py: humedad de rollizos de Visser et al. (2014); parámetros de catalogos/biomasa.py",
     "lena": "escenarios/lena.py: leña seca según la NCh2907; parámetros de catalogos/biomasa.py",
-    "mantenedor": "datos/mantenedor.py (PAT 135): estados del material y precedencia de los cuatro rubros, Supuesto del orden de la línea de cada escenario",
-    "agar": ("escenarios/agar.py (PAT 143 b): 602 t de agar al año en 330 días de 24 h; parámetros con fuente en catalogos/agar.py "
+    "mantenedor": "datos/mantenedor.py: estados del material y precedencia de los cuatro rubros, Supuesto del orden de la línea de cada escenario",
+    "agar": ("escenarios/agar.py: 602 t de agar al año en 330 días de 24 h; parámetros con fuente en catalogos/agar.py "
              "(McHugh, 2003; Armisen y Galatas, 1987; Belattmania et al., 2021; Correa Rivas, 2020; Escalante y Noriega, 2019)"),
     "mchugh": ("McHugh, D. J. (2003). A guide to the seaweed industry. FAO Fisheries Technical Paper 441, sección 3.1.1 «Food grade agar». "
                "https://www.fao.org/4/y4765e/y4765e06.htm (consulta 13-11-2026): lavado, tratamiento alcalino de Gracilaria con NaOH al "
@@ -108,26 +120,25 @@ REFERENCIAS = {
                  "leche entera, secado por pulverización y lecho fluido, tamizado"),
     "alfalaval": ("Supuesto por revisar: cadena típica de jugo concentrado de manzana (molienda, prensado, despectinizado enzimático, "
                   "ultrafiltración, evaporación con recuperación de aromas). Documento sugerido para contrastarla, no revisado por el "
-                  "equipo T20: Alfa Laval, folleto «Juicy apples», https://www.alfalaval.ca/globalassets/documents/industries/"
+                  "equipo de diseño: Alfa Laval, folleto «Juicy apples», https://www.alfalaval.ca/globalassets/documents/industries/"
                   "food-dairy-and-beverage/beverage/fruits-and-vegetable-processing/juicy-apples.pdf"),
-    "sup_ciruela": ("Supuesto del equipo T20: cadena típica de ciruela deshidratada (recepción, lavado, secado en túnel de aire caliente, "
+    "sup_ciruela": ("Supuesto de ingeniería: cadena típica de ciruela deshidratada (recepción, lavado, secado en túnel de aire caliente, "
                     "calibrado, hidratación y pasteurización con vapor, envasado). No hay documento revisado en la carpeta del proyecto"),
-    "sup_vino": ("Supuesto del equipo T20: cadena típica de vino a granel (despalillado y molienda, fermentación alcohólica, descube y "
+    "sup_vino": ("Supuesto de ingeniería: cadena típica de vino a granel (despalillado y molienda, fermentación alcohólica, descube y "
                  "prensado, maloláctica en tintos, clarificación, estabilización tartárica en frío, despacho en estanques o *flexitank*). "
                  "No hay documento revisado en la carpeta del proyecto"),
-    "sup_produccion": ("Supuesto didáctico (PAT 136): orden de magnitud de una planta mediana del rubro, para que el estudiante tenga un "
+    "sup_produccion": ("Supuesto didáctico: orden de magnitud de una planta mediana del rubro, para que el estudiante tenga un "
                        "tamaño de partida; no es el dato de una planta real y se reemplaza con la demanda que asigne el docente"),
-    "demanda_t21": "Tipos de demanda definidos por el equipo T21 en motor/demanda.py (PAT 136)",
-    "sup_compat": ("Supuesto del equipo T20 (PAT 136): criterio de ingeniería sobre si la lógica de la demanda corresponde a la materia "
+    "demanda_t21": "Tipos de demanda definidos por el motor/demanda.py",
+    "sup_compat": ("Supuesto de ingeniería: criterio de ingeniería sobre si la lógica de la demanda corresponde a la materia "
                    "prima, a la perecibilidad y al mercado del producto; el docente la cambia en la base"),
 }
 
 
-# ---------------------------------------------------------------------------------------------------------------- plantas
 def _op(codigo, nombre, funcion, tipo, entrada, salida, opcional=False, servicios=(), nota="", alternativas=(), rama="",
         equivalentes=()):
     """Operación unitaria. entrada: código de estado, tupla de códigos o "" (la primera). servicios: claves de SERVICIOS.
-    equivalentes (PAT 143 b): tipos con modelo propio que hacen la misma operación en el escenario del rubro; llevan la misma fila
+    equivalentes: tipos con modelo propio que hacen la misma operación en el escenario del rubro; llevan la misma fila
     de precedencia, pero la planta automática no los compara como alternativas."""
     return dict(codigo=codigo, nombre=nombre, funcion=funcion, tipo_equipo=tipo,
                 entrada=tuple(entrada) if isinstance(entrada, (tuple, list)) else ((entrada,) if entrada else ()),
@@ -217,7 +228,6 @@ _PLANTAS = [
              _op("acopio", "Acopio y despacho", "envasado", "despacho_biomasa", "lena_seca", "lena_acopiada"),
          ],
          equipos_servicio=("caldera_biomasa",)),
-    # ------------------------------------------------------------------------------------------------ rubros nuevos (PAT 136)
     dict(id="agar", nombre="Agar agar", producto="Agar agar en polvo, grado alimentario",
          materia_prima="Alga roja Gracilaria seca", unidad="t de agar al año", region="Los Lagos y Biobío",
          rubro="agar", escenario="agar", demanda_defecto="mercado_agar",
@@ -403,7 +413,6 @@ _PLANTAS = [
          equipos_servicio=()),
 ]
 
-# ---------------------------------------------------------------------------------------------------------------- demandas
 _DEMANDAS = [
     dict(id="agricola_tomate", nombre="Oferta agrícola del tomate industrial", logica="agricola",
          descripcion="La planta procesa lo que llega del campo: superficie contratada, rendimiento, curva de cosecha de la temporada y perecibilidad del tomate."),
@@ -427,9 +436,8 @@ _DEMANDAS = [
          descripcion="La materia prima llega con estacionalidad propia y el mercado pide otra; se calza con inventario de producto o de materia prima."),
 ]
 for _d in _DEMANDAS:
-    _d.update(modulo="motor/demanda.py (equipo T21)", fuente=REFERENCIAS["demanda_t21"])
+    _d.update(modulo="motor/demanda.py", fuente=REFERENCIAS["demanda_t21"])
 
-# Compatibilidad: por demanda, {planta: (nivel, justificación)}. Lo que no aparece es nivel 0 con la razón de SIN_SENTIDO.
 _N, _A = 2, 1
 _GUARDA = "el producto es estable y se guarda, así que una demanda de mercado se cubre con inventario"
 _COMPAT = {
@@ -515,18 +523,32 @@ SIN_SENTIDO = {
 }
 
 
-# ---------------------------------------------------------------------------------------------------------------- consultas
-def _completar(p: dict) -> dict:
+def _citas() -> dict[str, str]:
+    """Citas de ámbito plantas_genericas desde cat_cita; sin catálogo, REFERENCIAS del código (el mismo objeto)."""
+    return _CAT.catalogo("cat_cita", _AD.citas_genericas, lambda: REFERENCIAS)
+
+
+def referencias() -> dict[str, str]:
+    """Referencias cortas de los tipos de planta desde cat_cita (ámbito plantas_genericas); sin catálogo, REFERENCIAS del código. Una
+    referencia que el catálogo no trae conserva la del código."""
+    return {**REFERENCIAS, **_citas()}
+
+
+def _completar(p: dict, simbolos_: tuple | None = None) -> dict:
+    """Completa una planta del catálogo: numera las operaciones, agrega símbolo, familia y función de cada equipo, el
+    texto de las referencias y la función de escenario. simbolos_ es (símbolos propios, símbolos ISO, categorías ISO, referencias);
+    sin él, usa las constantes del código. Devuelve una copia del diccionario."""
+    propios, simbolos, categorias, refs = simbolos_ or (SIMBOLO_PROPIO, ISO.SIMBOLOS, ISO.CATEGORIAS, REFERENCIAS)
     p = dict(p)
     ops = []
     for i, o in enumerate(p["operaciones"], start=1):
         o = dict(o); o["orden"] = i
-        cat, fam, letra = familia_de(o["tipo_equipo"])
-        o.update(simbolo=simbolo_de(o["tipo_equipo"]), familia=cat, familia_nombre=fam, letra=letra,
-                 funcion_nombre=FUNCIONES[o["funcion"]])
+        cat, fam, letra = _familia(o["tipo_equipo"], propios, simbolos, categorias)
+        o.update(simbolo=_simbolo(o["tipo_equipo"], propios), familia=cat, familia_nombre=fam, letra=letra,
+                 funcion_nombre=FUNCIONES.get(o["funcion"], o["funcion"]))
         ops.append(o)
     p["operaciones"] = ops
-    p["referencias_texto"] = [REFERENCIAS[r] for r in p["referencias"]]
+    p["referencias_texto"] = [refs.get(r, r) for r in p["referencias"]]
     if p["escenario"]:
         p["escenario_funcion"] = f"pat_sim.escenarios.{p['escenario']}.crear"
     return p
@@ -536,37 +558,108 @@ PLANTAS = {p["id"]: _completar(p) for p in _PLANTAS}
 DEMANDAS = {d["id"]: dict(d) for d in _DEMANDAS}
 IDS_PLANTAS = tuple(PLANTAS)
 IDS_DEMANDAS = tuple(DEMANDAS)
-EXISTENTES = tuple(i for i, p in PLANTAS.items() if p["escenario"])     # tomate, pellet, chip, leña y agar (PAT 143 b)
+EXISTENTES = tuple(i for i, p in PLANTAS.items() if p["escenario"])
+
+
+@lru_cache(maxsize=None)
+def _cadena_del_codigo() -> tuple[dict, dict, dict]:
+    """Los tres datos que arman las plantas (tipos, operaciones y estados) tal como los entregan los adaptadores, desde _PLANTAS."""
+    base = {p["id"]: {k: v for k, v in p.items() if k not in ("operaciones", "estados")} for p in _PLANTAS}
+    ops = {p["id"]: [dict(o) for o in p["operaciones"]] for p in _PLANTAS}
+    estados = {p["rubro"]: list(p["estados"]) for p in _PLANTAS if "estados" in p}
+    return base, ops, estados
+
+
+def _armar_plantas(base: dict, ops: dict, estados: dict, simbolos_: tuple) -> dict[str, dict]:
+    """Plantas completas desde sus tres datos: los tipos de planta, sus cadenas de operaciones y los estados de los rubros que no están
+    en la semilla del mantenedor, con los símbolos y las referencias dados."""
+    propios = _AD3.rubros_mantenedor()
+    salida = {}
+    for k, b in base.items():
+        p = {c: v for c, v in b.items() if c != "equipos_servicio"}
+        if b["rubro"] not in propios and b["rubro"] in estados:
+            p["estados"] = list(estados[b["rubro"]])
+        p["operaciones"] = [dict(o) for o in ops.get(k, [])]
+        p["equipos_servicio"] = b["equipos_servicio"]
+        salida[k] = _completar(p, simbolos_)
+    return salida
+
+
+def plantas() -> dict[str, dict]:
+    """Los tipos de planta con su cadena de operaciones desde cat_tipo_planta, cat_operacion_tipo y cat_estado_material; sin catálogo,
+    PLANTAS del código (el mismo objeto). Los símbolos y las referencias salen de cat_equipo, cat_simbolo, cat_iso_categoria y cat_cita."""
+    base = _CAT.catalogo("cat_tipo_planta", _AD3.tipos_de_planta, lambda: None)
+    ops = _CAT.catalogo("cat_operacion_tipo", _AD3.operaciones_de_planta, lambda: None)
+    estados = _CAT.catalogo("cat_estado_material", _AD3.estados_de_rubro, lambda: None)
+    simbolos_ = (simbolos_propios(), ISO.simbolos(), ISO.categorias(), _citas())
+    codigo = (SIMBOLO_PROPIO, ISO.SIMBOLOS, ISO.CATEGORIAS, REFERENCIAS)
+    if base is None and ops is None and estados is None and all(a is b for a, b in zip(simbolos_, codigo)):
+        return PLANTAS
+    por_defecto = _cadena_del_codigo()
+    entradas = [x if x is not None else d for x, d in zip((base, ops, estados), por_defecto)]
+    return _AD3.unida("plantas_genericas.plantas", entradas + list(simbolos_),
+                      lambda b, o, e, *s: _armar_plantas(b, o, e, (s[0], s[1], s[2], {**REFERENCIAS, **s[3]})))
+
+
+def demandas() -> dict[str, dict]:
+    """Los tipos de demanda desde cat_tipo_demanda; sin catálogo, DEMANDAS del código (el mismo objeto)."""
+    return _CAT.catalogo("cat_tipo_demanda", _AD3.demandas_genericas, lambda: DEMANDAS)
+
+
+def ids_plantas() -> tuple[str, ...]:
+    """Ids de los tipos de planta en el orden del catálogo."""
+    return tuple(plantas())
+
+
+def ids_demandas() -> tuple[str, ...]:
+    """Ids de los tipos de demanda en el orden del catálogo."""
+    return tuple(demandas())
+
+
+def existentes() -> tuple[str, ...]:
+    """Ids de los tipos de planta que tienen escenario calculado."""
+    return tuple(i for i, p in plantas().items() if p["escenario"])
 
 
 def planta(planta_id: str) -> dict:
-    if planta_id not in PLANTAS:
-        raise KeyError(f"No existe el tipo de planta «{planta_id}». Use uno de: {', '.join(IDS_PLANTAS)}")
-    return PLANTAS[planta_id]
+    """Diccionario del tipo de planta; lanza KeyError si la id no existe."""
+    P = plantas()
+    if planta_id not in P:
+        raise KeyError(f"No existe el tipo de planta «{planta_id}». Use uno de: {', '.join(P)}")
+    return P[planta_id]
 
 
 def demanda(demanda_id: str) -> dict:
-    if demanda_id not in DEMANDAS:
-        raise KeyError(f"No existe el tipo de demanda «{demanda_id}». Use uno de: {', '.join(IDS_DEMANDAS)}")
-    return DEMANDAS[demanda_id]
+    """Diccionario del tipo de demanda; lanza KeyError si la id no existe."""
+    D = demandas()
+    if demanda_id not in D:
+        raise KeyError(f"No existe el tipo de demanda «{demanda_id}». Use uno de: {', '.join(D)}")
+    return D[demanda_id]
+
+
+def _compatibilidades() -> dict | None:
+    """Nivel y justificación de cada combinación desde cat_compatibilidad; None si no hay lectura del catálogo."""
+    return _CAT.catalogo("cat_compatibilidad", _AD3.compatibilidades, lambda: None)
 
 
 def compatibilidad(planta_id: str, demanda_id: str) -> tuple[int, str]:
-    """(nivel, justificación): 2 natural, 1 adaptable, 0 sin sentido."""
+    """(nivel, justificación): 2 natural, 1 adaptable, 0 sin sentido. Sale de cat_compatibilidad; la combinación que la tabla no trae
+    usa la regla del código."""
     planta(planta_id); demanda(demanda_id)
-    r = _COMPAT.get(demanda_id, {}).get(planta_id)
+    r = (_compatibilidades() or {}).get((planta_id, demanda_id)) or _COMPAT.get(demanda_id, {}).get(planta_id)
     if r:
         return r
-    return 0, SIN_SENTIDO.get(demanda_id, "Combinación sin sentido para este rubro") + " (" + REFERENCIAS["sup_compat"].split(":")[0] + ")"
+    return 0, SIN_SENTIDO.get(demanda_id, "Combinación sin sentido para este rubro") + " (" + referencias()["sup_compat"].split(":")[0] + ")"
 
 
 def matriz_compatibilidad() -> list[dict]:
     """Las 100 combinaciones planta × demanda con su nivel y su justificación."""
     out = []
-    for p in IDS_PLANTAS:
-        for d in IDS_DEMANDAS:
+    fuente = referencias()["sup_compat"]
+    for p in ids_plantas():
+        for d in ids_demandas():
             n, j = compatibilidad(p, d)
-            out.append(dict(planta_id=p, demanda_id=d, nivel=n, nivel_nombre=NIVELES[n], justificacion=j, fuente=REFERENCIAS["sup_compat"]))
+            out.append(dict(planta_id=p, demanda_id=d, nivel=n, nivel_nombre=NIVELES[n], justificacion=j, fuente=fuente))
     return out
 
 
@@ -589,8 +682,8 @@ def estados_material(planta_id: str) -> list[dict]:
     Los cuatro rubros existentes las toman de la semilla del mantenedor; los nuevos, de su lista «estados»."""
     p = planta(planta_id)
     if "estados" not in p:
-        from ..datos.mantenedor import semilla_estados
-        return [e for e in semilla_estados() if e["rubro"] == p["rubro"]]
+        from ..datos.mantenedor import estados_semilla
+        return [e for e in estados_semilla() if e["rubro"] == p["rubro"]]
     fuente = "; ".join(p["referencias_texto"])
     return [dict(rubro=p["rubro"], orden=i, codigo=c, nombre=n, etapa=e, fuente=fuente) for i, (c, n, e) in enumerate(p["estados"], start=1)]
 
@@ -604,5 +697,5 @@ def precedencia(planta_id: str) -> list[dict]:
 
 
 def tabla_precedencia(planta_id: str) -> dict:
-    """{estados, precedencia, libre} listo para motor/precedencia.Precedencia.desde()."""
+    """{estados, precedencia, libre} listo para motor/precedencia.Precedencia.desde."""
     return dict(estados=estados_material(planta_id), precedencia=precedencia(planta_id), libre=False)

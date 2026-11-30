@@ -1,4 +1,5 @@
-"""Hidráulica de la planta (PAT 133, mejora 8): curva de bomba centrífuga, curva del sistema, punto de operación, válvula con
+# Título: Hidráulica de la planta
+"""Hidráulica de la planta: curva de bomba centrífuga, curva del sistema, punto de operación, válvula con
 Cv y pérdida de carga de cada línea de líquido de la planta.
 
 - Bomba centrífuga: H = H0 − k·Q² (Q en m³/h, H en m) y eficiencia parabólica η = η_máx·[2·Q/Q_mej − (Q/Q_mej)²], con
@@ -13,25 +14,24 @@ from __future__ import annotations
 import math
 from . import calculadoras as K
 from . import propiedades as PR
+from .planta import horas_temporada as _horas
 
 G = 9.81
-N1_M3H_BAR = 0.865          # ANSI/ISA-75.01.01, constante numérica para Q en m³/h y ΔP en bar
+N1_M3H_BAR = 0.865
 FUENTES = {
     "bomba": "Curva cuadrática H = H0 − k·Q² y eficiencia parabólica (Supuesto de forma, de uso común en el ajuste de curvas de bombas)",
     "sistema": "Swamee y Jain (1976); Steffe (1996), en calculadoras.tuberia",
     "valvula": "ANSI/ISA-75.01.01, ecuación de dimensionamiento de válvulas de control para líquidos",
 }
-# Supuestos de la red (cada uno con su justificación; se cambian en la interfaz)
-V_DISENO_AGUA = 1.5          # m/s; Supuesto: velocidad media de diseño para agua y condensado en líneas de proceso (1 a 3 m/s es la banda habitual)
-V_DISENO_PASTA = 1.0         # m/s; Supuesto: menor que en agua porque la pérdida de carga crece con la viscosidad aparente
-L_LINEA = 30.0               # m; Supuesto: largo equivalente (tramo recto más accesorios) entre dos equipos vecinos
-DZ_LINEA = 5.0               # m; Supuesto: altura a vencer entre equipos, del orden de la altura de un evaporador
-RUGOSIDAD_INOX = 0.0015      # mm; Supuesto: tubo estirado de acero inoxidable sanitario (valor de tablas de rugosidad absoluta)
-ETA_BOMBA = 0.65             # Supuesto: el mismo valor por defecto de la calculadora de bombas y tuberías
-BRIX_TOMATE_ENTERO = 5.0     # Supuesto: el tomate triturado antes de la refinadora se trata como jugo de 5 °Brix (el jugo del escenario base)
+V_DISENO_AGUA = 1.5
+V_DISENO_PASTA = 1.0
+L_LINEA = 30.0
+DZ_LINEA = 5.0
+RUGOSIDAD_INOX = 0.0015
+ETA_BOMBA = 0.65
+BRIX_TOMATE_ENTERO = 5.0
 
 
-# ---------------------------------------------------------------- bomba
 def curva_bomba(Q_m3h: float, H0: float, k: float) -> float:
     """Altura de la bomba (m) a Q (m³/h)."""
     return H0 - k * Q_m3h * Q_m3h
@@ -59,7 +59,6 @@ def k_por_punto(H0: float, Q_m3h: float, H_m: float) -> float:
     return (H0 - H_m) / (Q_m3h * Q_m3h)
 
 
-# ---------------------------------------------------------------- sistema y punto de operación
 def altura_sistema(Q_m3h: float, dz_m: float, D_mm: float, L_m: float, rho=1000.0, mu_Pas=0.001, rug_mm=RUGOSIDAD_INOX,
                    K_pl=None, n_pl=None) -> float:
     """Altura del sistema (m): estática más pérdidas por fricción (calculadoras.tuberia)."""
@@ -105,7 +104,6 @@ def bomba_en_linea(Q_m3h, rho, H0, k, eta_max, Q_mej, dz_m, D_mm, L_m, mu_Pas=0.
                 H_natural_m=po["H_m"], exceso_valvula_m=exceso, dp_valvula_kPa=rho * G * exceso / 1000, avisos=avisos)
 
 
-# ---------------------------------------------------------------- válvula (ISA-75.01)
 def caudal_valvula(Cv: float, dp_kPa: float, G_rel: float = 1.0) -> float:
     """Caudal (m³/h) por una válvula de coeficiente Cv (gpm/psi^0,5) con caída ΔP (kPa) y densidad relativa G."""
     return N1_M3H_BAR * Cv * math.sqrt(max(dp_kPa, 0.0) / 100.0 / G_rel)
@@ -125,7 +123,6 @@ def cv_requerido(Q_m3h: float, dp_kPa: float, G_rel: float = 1.0) -> float:
     return Q_m3h / (N1_M3H_BAR * math.sqrt(dp_kPa / 100.0 / G_rel))
 
 
-# ---------------------------------------------------------------- propiedades de una corriente y pérdida de una línea
 def propiedades_corriente(c) -> dict | None:
     """Densidad y modelo reológico de una corriente líquida (None si no es líquida o no tiene caudal)."""
     if c is None or c.m <= 0 or c.fase != "liquido":
@@ -154,15 +151,6 @@ def perdida_linea(m_kgh: float, props: dict, D_mm: float | None = None, L_m: flo
     t = K.tuberia(Q, D, L_m, rho, props["mu"] or 0.001, rug_mm, props["K"], props["n"], eta, dz_m)
     return dict(Q_m3h=Q, D_mm=D, v=t["v"], Re=t["Re"], f=t["f"], regimen=t["regimen"], dp_kPa=t["dp_kPa"], H_m=t["H_m"],
                 potencia_kW=t["potencia_kW"], rho=rho, modelo=props["modelo"])
-
-
-# ---------------------------------------------------------------- red de la planta
-def _horas(pl) -> float | None:
-    for e in pl.equipos.values():
-        if hasattr(e, "horas"):
-            return float(e.horas())
-    h = pl.globales.get("horas_temporada")
-    return float(h) if h else None
 
 
 def red_hidraulica(pl, v_agua: float = V_DISENO_AGUA, v_pasta: float = V_DISENO_PASTA, L_m: float = L_LINEA,

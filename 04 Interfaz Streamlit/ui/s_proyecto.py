@@ -1,18 +1,20 @@
-"""Proyecto y versión (PAT 134): lo que estaba en la barra lateral pasa al final de la pantalla Escenario, porque la barra
+# Título: Proyecto y versión
+"""Proyecto y versión: lo que estaba en la barra lateral pasa al final de la pantalla Escenario, porque la barra
 lateral queda solo para el índice de pantallas. Datos de la planta cargada, guardar versión, base de datos y formato de
-los campos numéricos. PAT 138: «Guardar» usa el sistema de proyectos del usuario (ui/proyectos.py)."""
+los campos numéricos. «Guardar» usa el sistema de proyectos del usuario (ui/proyectos.py)."""
 from __future__ import annotations
 import streamlit as st
 from . import comun as C
 
 
 def mostrar():
-    from . import proyectos as PRY                 # PAT 138: un solo sistema de guardado (pantalla Proyectos y barra lateral)
+    """Dibuja la sección Proyecto y versión: proyecto abierto, nota de la versión y opciones de guardado, con el conteo de proyectos de la base."""
+    from . import proyectos as PRY
     ss = st.session_state; bd = C.obtener_bd(); pl = C.planta()
     st.divider()
     st.markdown("#### Proyecto y versión")
     ab = PRY.abierto()
-    linea = f"**Proyecto abierto:** {ab['nombre'] if ab else 'ninguno (sin guardar)'}"   # PAT 140: el nombre de la planta ya está arriba, en «Planta actual»
+    linea = f"**Proyecto abierto:** {ab['nombre'] if ab else 'ninguno (sin guardar)'}"
     if ab:
         linea += f" · versión {ab['version']}"
     st.markdown(C.esc(linea))
@@ -23,7 +25,7 @@ def mostrar():
         r = PRY.guardar(nota=nota)
         (st.success if r["ok"] else st.error)(C.esc(r["mensaje"]))
     st.toggle("Coma decimal en los campos numéricos", value=ss.get("formato_cl", True), key="formato_cl",
-              help="Formato chileno: 1.234,5. Desactívelo para volver a los campos con flechas de Streamlit.")   # PAT 133, mejora 21
+              help="Formato chileno: 1.234,5. Desactívelo para volver a los campos con flechas de Streamlit.")
     n = bd.contar(); m = bd.contar_proyectos_usuario()
     st.caption(f"Base: {m['proyectos']} proyectos de usuarios ({m['versiones']} versiones) · {n['proyectos']} plantas de ejemplo y "
                f"proyectos antiguos · {n['versiones']} versiones antiguas · {n['fuentes']} fuentes · archivo: {bd.ruta}")

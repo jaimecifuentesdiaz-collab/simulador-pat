@@ -1,4 +1,5 @@
-"""Elección de equipos por costo total (PAT 139, comentarios del profesor Torres del 14-11-2026).
+# Título: Elección de equipos por costo total
+"""Elección de equipos por costo total.
 
 Criterio del profesor (hoja manuscrita, 14-11-2026): se elige la opción de menor costo anual total
 
@@ -10,14 +11,14 @@ Criterio del profesor (hoja manuscrita, 14-11-2026): se elige la opción de meno
   (eficiencia en función de la producción, con máximo en su punto de diseño): operar lejos del peak sube el costo de operar.
   El mantenimiento es la fracción del capital fijo que ya usa el proyecto (motor/factores_costo.py, MANTENCION_PCT).
 - C_inef = (1 − A_sist) · producción anual · valor unitario: producción perdida por indisponibilidad de la etapa. El valor unitario
-  es el margen de contribución que ya usa motor/seleccion.py (margen()).
+  es el margen de contribución que ya usa motor/seleccion.py (margen).
 
-Disponibilidad de un equipo (profesor): A = 1 − ((1 − R) + t_MP), con (1 − R) = MTTR/(MTBF + MTTR) la fracción del tiempo en falla
+Disponibilidad de un equipo: A = 1 − ((1 − R) + t_MP), con (1 − R) = MTTR/(MTBF + MTTR) la fracción del tiempo en falla
 y t_MP la fracción del tiempo en mantenimiento preventivo. Etapa con n iguales de los que se necesitan k: A_etapa = k de n
 (binomial, seleccion.k_de_n). Sistema en serie: producto (seleccion.serie).
 
 Todo se calcula en US$ por año (el precio de los candidatos viene en US$); las claves terminadas en _clp son los mismos valores en
-pesos con el dólar de Economía. Con economia["dolar"] = 1 las dos monedas coinciden (útil para validar con el ejemplo del profesor).
+pesos con el dólar de Economía. Con economia["dolar"] = 1 las dos monedas coinciden.
 
 Funciones del contrato E1: disponibilidad_equipo, curva_eficiencia, eta_relativa, costo_total_opcion, candidatos_etapa y
 mejor_opcion. Los candidatos se piden a datos/referencia_equipos.candidatos (equipo E2); si ese módulo no existe todavía, se usa el
@@ -28,6 +29,7 @@ Supuestos con justificación en SUPUESTOS. Cada cifra sin fuente segura va marca
 from __future__ import annotations
 import math
 from datetime import date
+from .formato import numero_finito as _num
 from . import seleccion as SEL, costeo as CO, costos, factores_costo as FC, linea_fluida as LF
 from .operacion import Supuesto
 
@@ -61,17 +63,8 @@ A_CURVA = SUPUESTOS["a_curva"].valor
 ETA_MIN_REL = SUPUESTOS["eta_min_rel"].valor
 
 
-def _num(x):
-    try:
-        x = float(x)
-    except (TypeError, ValueError):
-        return None
-    return x if math.isfinite(x) else None
-
-
-# ---------------------------------------------------------------- disponibilidad
 def disponibilidad_equipo(mtbf_h, mttr_h, t_mp_frac=None) -> float:
-    """A = 1 − ((1 − R) + t_MP) con (1 − R) = MTTR/(MTBF + MTTR) (hoja manuscrita del profesor Torres, 14-11-2026). Acotada a [0, 1].
+    """A = 1 − ((1 − R) + t_MP) con (1 − R) = MTTR/(MTBF + MTTR). Acotada a [0, 1].
     t_mp_frac = None toma el Supuesto «t_mp» (2 %). MTBF faltante o no positivo, MTTR negativo o t_MP negativo: ValueError."""
     mtbf, mttr = _num(mtbf_h), _num(mttr_h)
     if mtbf is None or mttr is None:
@@ -79,11 +72,10 @@ def disponibilidad_equipo(mtbf_h, mttr_h, t_mp_frac=None) -> float:
     t = T_MP if t_mp_frac is None else _num(t_mp_frac)
     if t is None or t < 0:
         raise ValueError("La fracción de mantenimiento preventivo debe ser un número no negativo.")
-    R = SEL.disponibilidad(mtbf, mttr)                 # R = MTBF/(MTBF + MTTR); valida MTBF > 0 y MTTR ≥ 0
+    R = SEL.disponibilidad(mtbf, mttr)
     return float(min(1.0, max(0.0, 1.0 - ((1.0 - R) + t))))
 
 
-# ---------------------------------------------------------------- curva de eficiencia
 def ajustar_curva(puntos, q_peak=None, eta_max=None) -> dict:
     """Ajusta η(q) = η_max·(1 − a·(q/q_peak − 1)²) a los puntos (q, η) de una ficha.
     - 3 o más puntos con q distintos y curvatura negativa: cuadrática por mínimos cuadrados; q_peak y η_max salen del vértice.
@@ -103,6 +95,7 @@ def ajustar_curva(puntos, q_peak=None, eta_max=None) -> dict:
     qs, es = [p[0] for p in pts], [p[1] for p in pts]
 
     def _r2(qp, em, a):
+        """Coeficiente de determinación R² de la curva de eficiencia parabólica (punto de diseño qp, máximo em, curvatura a) frente a los datos qs y es; vale 1 si las eficiencias no varían."""
         pred = [em * (1.0 - a * (q / qp - 1.0) ** 2) for q in qs]
         sst = sum((e - sum(es) / len(es)) ** 2 for e in es)
         sse = sum((e - p) ** 2 for e, p in zip(es, pred))
@@ -143,7 +136,7 @@ def _curva(q, q_peak, eta_max, a, eta_min, puntos):
         raise ValueError("q_peak y η_max deben ser positivos.")
     a = A_CURVA if a is None else max(0.0, float(a))
     piso = ETA_MIN_REL * eta_max if eta_min is None else min(max(float(eta_min), 0.0), eta_max)
-    piso = max(piso, 1e-9 * eta_max)                        # η nunca es cero ni negativa
+    piso = max(piso, 1e-9 * eta_max)
     qq = max(0.0, _num(q) or 0.0)
     eta = eta_max * (1.0 - a * (qq / qp - 1.0) ** 2)
     return float(min(eta_max, max(piso, eta))), eta_max, a, qp
@@ -163,7 +156,6 @@ def eta_relativa(q, q_peak, a=None, eta_min_rel=None, puntos=None) -> float:
     return float(eta / em)
 
 
-# ---------------------------------------------------------------- Williams con las referencias
 def exponente_williams(puntos) -> dict:
     """Exponente n de C = C1·(S/S1)^n por regresión log-log de puntos (tamaño, precio) de referencia. Con 2 puntos pasa por ambos.
     Devuelve {n, C1, S1, r2, n_puntos}; con menos de 2 tamaños distintos, n = 0,6 (regla de los seis décimos, Supuesto)."""
@@ -179,8 +171,8 @@ def exponente_williams(puntos) -> dict:
     return dict(n=float(n), C1=float(math.exp(b + n * math.log(S1))), S1=S1, r2=1.0 if sst <= 1e-18 else 1.0 - sse / sst, n_puntos=len(pts))
 
 
-# ---------------------------------------------------------------- una opción
 def _economia(economia: dict | None, rubro: str | None = None) -> dict:
+    """Normaliza el diccionario de economía: tasa, años, dólar, factor de instalación, precio de la energía, mantención y valor unitario (USD) con sus valores por defecto y la fuente del valor."""
     e = dict(economia or {})
     dolar = _num(e.get("dolar")) or costos.DOLAR
     if _num(e.get("valor_unitario_usd")) is not None:
@@ -196,26 +188,18 @@ def _economia(economia: dict | None, rubro: str | None = None) -> dict:
                 valor_unitario_usd=valor, fuente_valor=f_valor)
 
 
-def costo_total_opcion(opcion: dict, requerida: float, horas: float, economia: dict | None = None) -> dict:
-    """Costo anual total C = C_inv + C_op + C_inef de una opción: n equipos iguales de los que k son necesarios para la producción
-    requerida (misma unidad que la capacidad).
-
-    opcion: n, capacidad (de un equipo), precio_usd (de un equipo, sin instalación) obligatorios; k (por omisión ⌈requerida/capacidad⌉),
-    potencia_kw (de un equipo a plena carga; sin ella, la energía no entra), mtbf_h y mttr_h (sin ellos se usa el Supuesto por tipo de
-    motor/linea_fluida.py y se avisa), A_equipo (disponibilidad dada; manda sobre MTBF y MTTR), t_mp_frac, q_peak (por omisión la capacidad),
-    eta_max (por omisión 1: η relativa), a_curva, puntos_eta (puntos (q, η) de la ficha), produccion_anual (por omisión requerida·horas·
-    factor_producto), factor_producto, tipo, modelo.
-    economia: tasa, anios, dolar, f_inst, precio_kwh ($/kWh), mantencion_pct, valor_unitario_usd o margen ($ por unidad de producción).
-    Devuelve C_inv, C_op, C_inef, C (US$/año) y sus *_clp, A (de la etapa, k de n), A_equipo, k, n, q_unidad, eta, eta_relativa, detalle,
-    fuentes y avisos. Requerida 0: sin pérdida por indisponibilidad (A = 1) y sin energía; n = 0: sin equipos (C = 0, A = 0 si algo se
-    requiere)."""
-    avisos, fuentes = [], []
-    E = _economia(economia, opcion.get("rubro"))
+def _horas_de_operacion(horas, avisos: list) -> float:
+    """Horas de operación al año: las dadas si son positivas; si no, el Supuesto de motor/seleccion.py (con aviso)."""
     h = _num(horas)
     if h is None or h <= 0:
         h = SEL.SUPUESTOS["horas"].valor
         avisos.append("Sin horas de operación: se usa el Supuesto de 7.200 h al año.")
-    S = max(0.0, _num(requerida) or 0.0)
+    return h
+
+
+def _equipos_de_la_opcion(opcion: dict, S: float, avisos: list) -> tuple:
+    """(n, c, precio, k): equipos de la opción, capacidad y precio de uno, y los necesarios para la producción S; valida los datos
+    obligatorios (ValueError) y avisa si k no alcanza o si faltan equipos."""
     n = max(0, int(round(_num(opcion.get("n")) or 0)))
     c = _num(opcion.get("capacidad"))
     precio = _num(opcion.get("precio_usd"))
@@ -231,8 +215,11 @@ def costo_total_opcion(opcion: dict, requerida: float, horas: float, economia: d
         k = kmin
     if n < k:
         avisos.append(f"La opción tiene {n} equipos y necesita {k}: no alcanza la producción requerida (A = 0).")
+    return n, c, precio, k
 
-    # disponibilidad: equipo y etapa
+
+def _disponibilidad_de_la_opcion(opcion: dict, n: int, k: int, S: float, avisos: list, fuentes: list) -> dict:
+    """Disponibilidad del equipo y de la etapa (k de n) con t_MP, MTBF y MTTR de la opción o del Supuesto por tipo; agrega su fuente."""
     t_mp = T_MP if opcion.get("t_mp_frac") is None else float(opcion["t_mp_frac"])
     f_disp = f"{FUENTE_HOJA}: A = 1 − ((1 − R) + t_MP)"
     mtbf, mttr = _num(opcion.get("mtbf_h")), _num(opcion.get("mttr_h"))
@@ -243,15 +230,19 @@ def costo_total_opcion(opcion: dict, requerida: float, horas: float, economia: d
         if mtbf is None or mttr is None or mtbf <= 0 or mttr < 0:
             cat = LF.categoria(str(opcion.get("tipo") or ""))
             mtbf, mttr = LF.FALLAS_TIPO[cat]
-            avisos.append(f"El equipo no trae MTBF y MTTR: se usa el Supuesto PAT 134 de motor/linea_fluida.py ({cat}: MTBF {mtbf:g} h, MTTR {mttr:g} h).")
-            f_disp += f"; MTBF y MTTR: Supuesto PAT 134 (FALLAS_TIPO, {cat})"
+            avisos.append(f"El equipo no trae MTBF y MTTR: se usa el Supuestoe motor/linea_fluida.py ({cat}: MTBF {mtbf:g} h, MTTR {mttr:g} h).")
+            f_disp += f"; MTBF y MTTR: Supuesto (FALLAS_TIPO, {cat})"
         A_eq = disponibilidad_equipo(mtbf, mttr, t_mp)
         if opcion.get("t_mp_frac") is None:
             f_disp += f"; t_MP = {T_MP:.0%}: Supuesto («t_mp» de motor/costo_total.py)".replace(".", ",")
     A = SEL.k_de_n(A_eq, n, k) if n > 0 else (0.0 if S > 0 else 1.0)
     fuentes.append(dict(concepto="Disponibilidad", fuente=f_disp + "; etapa k de n (binomial)"))
+    return dict(A=A, A_eq=A_eq, t_mp=t_mp, mtbf=mtbf, mttr=mttr)
 
-    # carga por equipo y curva de eficiencia
+
+def _curva_de_la_opcion(opcion: dict, S: float, k: int, c: float, fuentes: list) -> dict:
+    """Carga por unidad y eficiencia de la opción (parábola con máximo en el punto de diseño, o ajustada a los puntos de la ficha);
+    agrega su fuente."""
     q_u = (S / k) if k > 0 else 0.0
     q_peak = _num(opcion.get("q_peak")) or c or 1.0
     eta, eta_max, a, qp = _curva(q_u, q_peak, _num(opcion.get("eta_max")) or 1.0, _num(opcion.get("a_curva")), None, opcion.get("puntos_eta"))
@@ -259,52 +250,97 @@ def costo_total_opcion(opcion: dict, requerida: float, horas: float, economia: d
     f_curva = ("Puntos (q, η) de la ficha, ajuste parabólico" if opcion.get("puntos_eta")
                else "Supuesto: " + SUPUESTOS["a_curva"].justificacion)
     fuentes.append(dict(concepto="Curva de eficiencia", fuente=f"Curva parabólica con η máxima en el punto de diseño; {f_curva}"))
+    return dict(q_u=q_u, eta=eta, eta_max=eta_max, a=a, qp=qp, factor_eta=factor_eta)
 
-    # C_inv
+
+def _costo_de_inversion(precio: float, n: int, E: dict, fuentes: list) -> tuple:
+    """(inversión instalada, CRF, C_inv anualizado) de n equipos al precio dado; agrega su fuente."""
     inversion = precio * n * E["f_inst"]
     crf = SEL.crf(E["tasa"], E["anios"])
     C_inv = inversion * crf
     fuentes.append(dict(concepto="C_inv", fuente=f"Precio de la opción × n × factor de instalación ({E['f_inst']:g}, motor/costos.py) × CRF "
                                                 f"(tasa {E['tasa']:.1%}, {E['anios']:g} años, Economía)".replace(".", ",")))
+    return inversion, crf, C_inv
 
-    # C_op
+
+def _costo_de_operacion(opcion: dict, n: int, k: int, c: float, h: float, cv: dict, inversion: float, E: dict, avisos: list,
+                        fuentes: list) -> dict:
+    """Costo de operar: energía con la curva de eficiencia (potencia, carga y horas) más mantenimiento como fracción del capital
+    fijo; agrega su fuente y avisa si falta la potencia."""
     P_u = _num(opcion.get("potencia_kw"))
-    carga = min(1.0, q_u / c) if c > 0 else 0.0
+    carga = min(1.0, cv["q_u"] / c) if c > 0 else 0.0
     if P_u is None or P_u <= 0:
         kw_op, kwh_ref = 0.0, 0.0
         if n > 0:
             avisos.append("Sin potencia del equipo: la energía no entra en C_op (solo el mantenimiento).")
     else:
-        kw_op = k * P_u * carga                      # potencia con la eficiencia máxima, proporcional a la carga (Supuesto «carga_parcial»)
+        kw_op = k * P_u * carga
         kwh_ref = kw_op * h
-    kwh = kwh_ref * factor_eta
+    kwh = kwh_ref * cv["factor_eta"]
     c_energia = kwh * E["precio_kwh"] / E["dolar"]
     c_mant = inversion * E["mantencion_pct"] / 100.0
     C_op = c_energia + c_mant
     fuentes.append(dict(concepto="C_op", fuente=f"Energía: potencia × η_max/η(q) × horas × precio (Economía, {E['precio_kwh']:g} $/kWh); mantenimiento: "
                                                 f"{E['mantencion_pct']:g} % del capital fijo ({FC.OM['mantencion'][3][:90]}…)".replace(".", ",")))
+    return dict(P_u=P_u, carga=carga, kw_op=kw_op, kwh_ref=kwh_ref, kwh=kwh, c_energia=c_energia, c_mant=c_mant, C_op=C_op)
 
-    # C_inef
+
+def _costo_de_ineficiencia(opcion: dict, S: float, h: float, A: float, E: dict, fuentes: list) -> tuple:
+    """(producción anual, C_inef): producción perdida por la indisponibilidad de la etapa al valor unitario; agrega su fuente."""
     prod = _num(opcion.get("produccion_anual"))
     if prod is None:
         prod = S * h * (_num(opcion.get("factor_producto")) or 1.0)
     C_inef = (1.0 - A) * prod * E["valor_unitario_usd"]
     fuentes.append(dict(concepto="C_inef", fuente=f"(1 − A_sist) × producción anual × valor unitario; {E['fuente_valor']}"))
+    return prod, C_inef
 
+
+def _detalle_costo(E: dict, inversion: float, precio: float, crf: float, h: float, S: float, c: float, disp: dict, cv: dict, op: dict,
+                   prod: float, A: float) -> dict:
+    """Diccionario «detalle» del costo total: inversión, curva, energía, mantenimiento, producción y disponibilidad con los valores
+    ya calculados."""
+    return dict(inversion_usd=inversion, precio_unitario_usd=precio, f_inst=E["f_inst"], crf=crf, tasa=E["tasa"], anios=E["anios"],
+                horas=h, requerida=S, capacidad_unidad=c, carga_fraccion=op["carga"], q_peak=cv["qp"], a_curva=cv["a"], eta_max=cv["eta_max"],
+                factor_eta=cv["factor_eta"], potencia_unidad_kw=op["P_u"], potencia_operando_kw=op["kw_op"], energia_kwh_anio=op["kwh"],
+                energia_kwh_anio_sin_curva=op["kwh_ref"], energia_usd=op["c_energia"], mantenimiento_usd=op["c_mant"],
+                mantencion_pct=E["mantencion_pct"], precio_kwh_clp=E["precio_kwh"], produccion_anual=prod,
+                valor_unitario_usd=E["valor_unitario_usd"], perdida_fraccion=1.0 - A, t_mp=disp["t_mp"], mtbf_h=disp["mtbf"],
+                mttr_h=disp["mttr"], dolar=E["dolar"], fuente_valor=E["fuente_valor"])
+
+
+def costo_total_opcion(opcion: dict, requerida: float, horas: float, economia: dict | None = None) -> dict:
+    """Costo anual total C = C_inv + C_op + C_inef de una opción: n equipos iguales de los que k son necesarios para la producción
+    requerida (misma unidad que la capacidad).
+
+    Opcion: n, capacidad (de un equipo), precio_usd (de un equipo, sin instalación) obligatorios; k (por omisión ⌈requerida/capacidad⌉),
+    potencia_kw (de un equipo a plena carga; sin ella, la energía no entra), mtbf_h y mttr_h (sin ellos se usa el Supuesto por tipo de
+    motor/linea_fluida.py y se avisa), A_equipo (disponibilidad dada; manda sobre MTBF y MTTR), t_mp_frac, q_peak (por omisión la capacidad),
+    eta_max (por omisión 1: η relativa), a_curva, puntos_eta (puntos (q, η) de la ficha), produccion_anual (por omisión requerida·horas·
+    factor_producto), factor_producto, tipo, modelo.
+    economia: tasa, anios, dolar, f_inst, precio_kwh ($/kWh), mantencion_pct, valor_unitario_usd o margen ($ por unidad de producción).
+    Devuelve C_inv, C_op, C_inef, C (US$/año) y sus *_clp, A (de la etapa, k de n), A_equipo, k, n, q_unidad, eta, eta_relativa, detalle,
+    fuentes y avisos. Requerida 0: sin pérdida por indisponibilidad (A = 1) y sin energía; n = 0: sin equipos (C = 0, A = 0 si algo se
+    requiere)."""
+    avisos, fuentes = [], []
+    E = _economia(economia, opcion.get("rubro"))
+    h = _horas_de_operacion(horas, avisos)
+    S = max(0.0, _num(requerida) or 0.0)
+    n, c, precio, k = _equipos_de_la_opcion(opcion, S, avisos)
+    disp = _disponibilidad_de_la_opcion(opcion, n, k, S, avisos, fuentes)
+    A = disp["A"]
+    cv = _curva_de_la_opcion(opcion, S, k, c, fuentes)
+    inversion, crf, C_inv = _costo_de_inversion(precio, n, E, fuentes)
+    op = _costo_de_operacion(opcion, n, k, c, h, cv, inversion, E, avisos, fuentes)
+    C_op = op["C_op"]
+    prod, C_inef = _costo_de_ineficiencia(opcion, S, h, A, E, fuentes)
     C = C_inv + C_op + C_inef
     d = E["dolar"]
-    detalle = dict(inversion_usd=inversion, precio_unitario_usd=precio, f_inst=E["f_inst"], crf=crf, tasa=E["tasa"], anios=E["anios"],
-                   horas=h, requerida=S, capacidad_unidad=c, carga_fraccion=carga, q_peak=qp, a_curva=a, eta_max=eta_max,
-                   factor_eta=factor_eta, potencia_unidad_kw=P_u, potencia_operando_kw=kw_op, energia_kwh_anio=kwh,
-                   energia_kwh_anio_sin_curva=kwh_ref, energia_usd=c_energia, mantenimiento_usd=c_mant, mantencion_pct=E["mantencion_pct"],
-                   precio_kwh_clp=E["precio_kwh"], produccion_anual=prod, valor_unitario_usd=E["valor_unitario_usd"],
-                   perdida_fraccion=1.0 - A, t_mp=t_mp, mtbf_h=mtbf, mttr_h=mttr, dolar=d, fuente_valor=E["fuente_valor"])
+    detalle = _detalle_costo(E, inversion, precio, crf, h, S, c, disp, cv, op, prod, A)
     return dict(C_inv=C_inv, C_op=C_op, C_inef=C_inef, C=C, C_inv_clp=C_inv * d, C_op_clp=C_op * d, C_inef_clp=C_inef * d, C_clp=C * d,
-                A=float(A), A_equipo=float(A_eq), k=k, n=n, q_unidad=q_u, eta=eta, eta_relativa=eta / eta_max, moneda="US$/año",
-                detalle=detalle, fuentes=fuentes, avisos=avisos)
+                A=float(A), A_equipo=float(disp["A_eq"]), k=k, n=n, q_unidad=cv["q_u"], eta=cv["eta"], eta_relativa=cv["eta"] / cv["eta_max"],
+                moneda="US$/año", detalle=detalle, fuentes=fuentes, avisos=avisos)
 
 
-# ---------------------------------------------------------------- candidatos de una etapa
 def _filas_respaldo(req: dict, catalogo: list[dict] | None = None, bd=None) -> list[dict]:
     """Catálogo comercial actual de motor/seleccion.py (modelos del tipo del equipo en su unidad; si no hay, los genéricos)."""
     if catalogo is None:
@@ -366,7 +402,7 @@ def candidatos_con_avisos(pl, equipo_id: str, economia: dict | None = None, busc
                 origen = "referencia_equipos"
             else:
                 avisos.append("referencia_equipos no entregó candidatos: se usa el catálogo comercial de respaldo.")
-        except Exception as e:                            # E2 falla: el catálogo comercial sigue funcionando
+        except Exception as e:
             avisos.append(f"referencia_equipos no respondió ({type(e).__name__}): se usa el catálogo comercial de respaldo.")
             filas = []
     if not filas:
@@ -389,7 +425,6 @@ def candidatos_con_avisos(pl, equipo_id: str, economia: dict | None = None, busc
     avisos += list(P.get("avisos") or [])
     if not out:
         avisos.append(f"Ningún modelo suma la capacidad requerida con {SEL.N_MAX} unidades o menos.")
-    # PAT 140 c: filas, parámetros y potencia de referencia, para armar las 3 opciones de distinto n (motor/tres_opciones.py)
     return dict(candidatos=out, avisos=avisos, requerimiento=req, origen_candidatos=origen, filas=filas, parametros=P, ref_potencia=ref)
 
 

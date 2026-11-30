@@ -1,19 +1,24 @@
+# Título: Catálogo de equipos de la línea de pasta de tomate
 """Catálogo de equipos de la línea de pasta de tomate.
 
 Cada equipo declara su categoría de la Tabla C.1 y su letra código del Anexo D de la ISO 10628
 (UNE-EN ISO 10628:2001), el símbolo con que se dibuja y su balance de materia y energía.
 Las ecuaciones reproducen el modelo de la planta basada en Agrozzi (model.py, 26-10-2026).
+
+Los parámetros por defecto de cada equipo salen de cat_equipo_parametro al crearlo (clase ParametrosDeCatalogo de biomasa.py, etapa 4b
+de la migración de catálogos); sin lectura de la nube ni de la copia local, de params_base, que queda como respaldo.
 """
 from __future__ import annotations
 import numpy as np
 from ..motor.equipos import Equipo, Puerto, Resultado, Sumidero, P, capacidad_param
 from ..motor.corrientes import Corriente, Residual
 from ..motor.propiedades import CPW, sat, trabajo_isentropico
+from .biomasa import ParametrosDeCatalogo
 
 RUBRO = "tomate"
 
 
-class AlimentacionTomate(Equipo):
+class AlimentacionTomate(ParametrosDeCatalogo, Equipo):
     tipo = "alimentacion_tomate"; nombre_tipo = "Recepción de tomate (tolva)"; rubro = RUBRO
     iso_categoria = 1; iso_letra = "B"; simbolo = "tolva"
     entradas = []
@@ -29,9 +34,12 @@ class AlimentacionTomate(Equipo):
     ]
 
     def horas(self):
+        """Horas de operación de la temporada: días por año multiplicados por horas por día."""
         return float(self.v("dias")) * float(self.v("horas_dia"))
 
     def calcular(self, ent):
+        """Genera la corriente de tomate fresco con el caudal que resulta de la temporada y las horas de operación; no
+        requiere entrada y devuelve el Resultado."""
         h = self.horas(); m = float(self.v("temporada_t")) / h * 1000
         c = Corriente("Tomate fresco", "producto", m=m, s=0.0, T=float(self.v("T")), cp=float(self.v("cp")))
         r = Resultado(salidas={"producto": c})
@@ -40,7 +48,7 @@ class AlimentacionTomate(Equipo):
         return r
 
 
-class RecepcionSeleccion(Equipo):
+class RecepcionSeleccion(ParametrosDeCatalogo, Equipo):
     tipo = "recepcion_seleccion"; nombre_tipo = "Lavado y selección"; rubro = RUBRO
     iso_categoria = 6; iso_letra = "F"; simbolo = "criba"
     entradas = [Puerto("entrada", "producto")]
@@ -52,6 +60,8 @@ class RecepcionSeleccion(Equipo):
     ]
 
     def calcular(self, ent):
+        """Separa el tomate seleccionado del descarte según la fracción de descarte. Recibe la entrada y devuelve el
+        Resultado."""
         e = ent["entrada"]; f = float(self.v("descarte"))
         p = e.fraccion(1 - f); p.nombre = "Tomate seleccionado"
         d = e.fraccion(f); d.nombre = "Descarte"; d.tipo = "subproducto"
@@ -61,7 +71,7 @@ class RecepcionSeleccion(Equipo):
         return r
 
 
-class Trituradora(Equipo):
+class Trituradora(ParametrosDeCatalogo, Equipo):
     tipo = "trituradora"; nombre_tipo = "Trituradora"; rubro = "general"
     iso_categoria = 10; iso_letra = "Z"; simbolo = "trituradora"
     entradas = [Puerto("entrada", "producto")]
@@ -69,6 +79,8 @@ class Trituradora(Equipo):
     params_base = [capacidad_param()]
 
     def calcular(self, ent):
+        """Deja pasar el tomate triturado sin cambio de masa ni de temperatura. Recibe la entrada y devuelve el
+        Resultado."""
         e = ent["entrada"]; p = e.fraccion(1.0); p.nombre = "Tomate triturado"
         r = Resultado(salidas={"producto": p})
         r.energia_in = [("Tomate", e.H())]; r.energia_out = [("Tomate triturado", p.H())]
@@ -76,7 +88,7 @@ class Trituradora(Equipo):
         return r
 
 
-class HotBreak(Equipo):
+class HotBreak(ParametrosDeCatalogo, Equipo):
     tipo = "hot_break"; nombre_tipo = "Calentamiento de inactivación enzimática (hot break)"; rubro = RUBRO
     iso_categoria = 4; iso_letra = "W"; simbolo = "intercambiador_tubular"
     entradas = [Puerto("entrada", "producto"), Puerto("vapor", "vapor", "Vapor de caldera")]
@@ -88,6 +100,8 @@ class HotBreak(Equipo):
     ]
 
     def calcular(self, ent):
+        """Calcula el calentamiento del hot break hasta la temperatura de salida con vapor y registra el sumidero de
+        calor. Recibe la entrada y devuelve el Resultado."""
         e = ent["entrada"]; Ts = float(self.v("T_salida"))
         p = e.fraccion(1.0); p.T = Ts; p.nombre = "Tomate a la salida del hot break"
         CP = e.CP(); Q = CP * (Ts - e.T)
@@ -99,7 +113,7 @@ class HotBreak(Equipo):
         return r
 
 
-class Refinadora(Equipo):
+class Refinadora(ParametrosDeCatalogo, Equipo):
     tipo = "refinadora"; nombre_tipo = "Extracción y refinado"; rubro = RUBRO
     iso_categoria = 6; iso_letra = "F"; simbolo = "tamiz"
     entradas = [Puerto("entrada", "producto")]
@@ -115,6 +129,8 @@ class Refinadora(Equipo):
     ]
 
     def calcular(self, ent):
+        """Separa el jugo refinado de la tomasa según la fracción de tomasa y asigna los sólidos del jugo por su
+        °Brix. Recibe la entrada y devuelve el Resultado."""
         e = ent["entrada"]; f = float(self.v("tomasa"))
         mj = e.m * (1 - f)
         j = Corriente("Jugo refinado", "producto", m=mj, s=mj * float(self.v("brix_jugo")), T=e.T, cps=float(self.v("cps")))
@@ -127,7 +143,7 @@ class Refinadora(Equipo):
         return r
 
 
-class EvaporadorMVR(Equipo):
+class EvaporadorMVR(ParametrosDeCatalogo, Equipo):
     tipo = "evaporador_mvr"; nombre_tipo = "Evaporador con recompresión mecánica de vapor (MVR)"; rubro = "general"
     iso_categoria = 4; iso_letra = "W"; simbolo = "evaporador_mvr"
     entradas = [Puerto("entrada", "producto"), Puerto("electricidad", "electricidad")]
@@ -145,6 +161,9 @@ class EvaporadorMVR(Equipo):
     ]
 
     def calcular(self, ent):
+        """Calcula el evaporador con recompresión mecánica de vapor: concentrado, condensado, trabajo del compresor y
+        calor excedente. Lanza ValueError si la concentración de salida no supera la de entrada. Devuelve el
+        Resultado."""
         e = ent["entrada"]; x = float(self.v("brix_salida")); Tb = float(self.v("T_ebullicion")); Tc = float(self.v("T_condensado"))
         if e.x >= x:
             raise ValueError(f"{self.id}: la concentración de salida ({x:.3f}) debe ser mayor que la de entrada ({e.x:.3f})")
@@ -172,7 +191,7 @@ class EvaporadorMVR(Equipo):
         return r
 
 
-class EvaporadorMultiefecto(Equipo):
+class EvaporadorMultiefecto(ParametrosDeCatalogo, Equipo):
     """Evaporador de múltiple efecto en contracorriente, con termocompresión (TVR) opcional en el efecto 1.
     El producto entra por el efecto más frío y sale por el más caliente (Venus T1500 de CFT)."""
     tipo = "evaporador_multiefecto"; nombre_tipo = "Evaporador de múltiple efecto con termocompresión (TVR)"; rubro = "general"
@@ -198,10 +217,13 @@ class EvaporadorMultiefecto(Equipo):
     ]
 
     def calcular(self, ent):
+        """Calcula el evaporador de múltiple efecto en contracorriente, con termocompresión opcional: vapor vivo, agua
+        evaporada, condensados y calor residual por efecto. Lanza ValueError si la concentración de salida es
+        inválida. Devuelve el Resultado."""
         e = ent["entrada"]; N = int(self.v("N")); T1 = float(self.v("T1")); TN = float(self.v("TN")); Ts = float(self.v("Ts"))
         tvr = bool(self.v("tvr")); Ra = float(self.v("Ra")); dTt = float(self.v("dT_tvr")); xV = float(self.v("brix_salida"))
         Ssol = e.s; A2 = e.m; cps = e.cps; k = CPW - cps
-        if not 0 < xV < 1 or e.x >= xV:              # PAT 134: 0 °Brix daba una división por cero sin explicación
+        if not 0 < xV < 1 or e.x >= xV:
             raise ValueError(f"{self.id}: la concentración de salida ({xV:.3f}) debe ser mayor que la de entrada ({e.x:.3f}) y menor que 1")
         PV = Ssol / xV; WV = A2 - PV
         if WV <= 0:
@@ -237,12 +259,10 @@ class EvaporadorMultiefecto(Equipo):
         if len(nombres) < N: nombres = [f"F1_{i + 1}" for i in range(N)]
         conc = Corriente("Concentrado", "producto", m=PV, s=Ssol, T=T[0], cps=cps)
         res = []; cond_m = 0.0; cond_H = 0.0
-        # el vapor del efecto i (menos lo aspirado por el eyector en el efecto 1) condensa en la calandria del efecto i+1
         for i in range(N - 1):
             Vi = V[i] - (Se if i == 0 else 0.0)
             res.append(Residual(nombres[i], self.id, T[i], Vi * CPW / 3600, 0.0, None, f"Condensado del efecto {i + 2} (vapor del efecto {i + 1})"))
             cond_m += Vi; cond_H += Vi * hf[i] / 3600
-        # el vapor del último efecto: condensa en superficie (condensado F1c) o va al condensador (F3)
         lamN = hg[-1] - hf[-1]
         res.append(Residual(nombres[N - 1], self.id, T[-1], V[-1] * CPW / 3600, 0.0, None, "Condensado del vapor del último efecto"))
         res.append(Residual(str(self.v("etiqueta_vapor")), self.id, T[-1], None, V[-1] * lamN / 3600, None, "Calor latente del vapor del último efecto"))
@@ -263,7 +283,7 @@ class EvaporadorMultiefecto(Equipo):
         return r
 
 
-class Esterilizador(Equipo):
+class Esterilizador(ParametrosDeCatalogo, Equipo):
     tipo = "esterilizador"; nombre_tipo = "Esterilizador"; rubro = RUBRO
     iso_categoria = 4; iso_letra = "W"; simbolo = "intercambiador_tubular"
     entradas = [Puerto("entrada", "producto"), Puerto("vapor", "vapor")]
@@ -272,6 +292,8 @@ class Esterilizador(Equipo):
                    capacidad_param()]
 
     def calcular(self, ent):
+        """Calcula la esterilización: calor de vapor para llevar la pasta a la temperatura de salida. Recibe la
+        entrada y devuelve el Resultado."""
         e = ent["entrada"]; Ts = float(self.v("T_salida"))
         p = e.fraccion(1.0); p.T = Ts; p.nombre = "Pasta esterilizada"
         Q = e.CP() * (Ts - e.T)
@@ -281,7 +303,7 @@ class Esterilizador(Equipo):
         return r
 
 
-class EnfriamientoFlash(Equipo):
+class EnfriamientoFlash(ParametrosDeCatalogo, Equipo):
     tipo = "enfriamiento_flash"; nombre_tipo = "Enfriamiento flash al vacío"; rubro = RUBRO
     iso_categoria = 1; iso_letra = "B"; simbolo = "recipiente"
     entradas = [Puerto("entrada", "producto")]
@@ -295,6 +317,8 @@ class EnfriamientoFlash(Equipo):
     ]
 
     def calcular(self, ent):
+        """Calcula el enfriamiento de la pasta hasta la temperatura final, por flash con vapor flash o sensible, y
+        registra el calor residual. Recibe la entrada y devuelve el Resultado."""
         e = ent["entrada"]; Tc = float(self.v("T_final")); k = CPW - e.cps
         nm = str(self.v("etiqueta"))
         r = Resultado()
@@ -317,7 +341,7 @@ class EnfriamientoFlash(Equipo):
         return r
 
 
-class LlenadoraAseptica(Equipo):
+class LlenadoraAseptica(ParametrosDeCatalogo, Equipo):
     tipo = "llenadora_aseptica"; nombre_tipo = "Llenado aséptico"; rubro = RUBRO
     iso_categoria = 13; iso_letra = "A"; simbolo = "maquina_acabado"
     entradas = [Puerto("entrada", "producto")]
@@ -325,6 +349,8 @@ class LlenadoraAseptica(Equipo):
     params_base = [capacidad_param()]
 
     def calcular(self, ent):
+        """Deja pasar la pasta como envasada, con su °Brix y el caudal de producto. Recibe la entrada y devuelve el
+        Resultado."""
         e = ent["entrada"]; p = e.fraccion(1.0); p.nombre = "Pasta envasada"
         r = Resultado(salidas={"producto": p})
         r.energia_in = [("Pasta", e.H())]; r.energia_out = [("Pasta envasada", p.H())]

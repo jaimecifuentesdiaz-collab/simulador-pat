@@ -1,4 +1,5 @@
-"""PAT 134 (04-11-2026, pedido de Jaime): un «?» en cada tabla de la aplicación, junto a su título, con tres partes cortas:
+# Título: Un «?» en cada tabla de la aplicación, junto a su título, con tres partes cortas
+"""Un «?» en cada tabla de la aplicación, junto a su título, con tres partes cortas:
 cómo se hace (de dónde salen los datos y cómo se calcula cada columna, con la fuente que ya cita el código), para qué sirve
 y por qué importa en el proyecto (recuperación de calor en la planta de pasta de tomate y en los rubros de biomasa).
 Las fuentes son solo las que ya están en el motor o en los supuestos; donde no hay, se explica el cálculo sin cita.
@@ -8,13 +9,13 @@ from . import comun as C
 
 
 def _t(como: str, para: str, por: str) -> str:
+    """Arma el texto de ayuda de una tabla con tres párrafos: cómo se hace, para qué sirve y por qué importa."""
     return f"**Cómo se hace.** {como}\n\n**Para qué sirve.** {para}\n\n**Por qué importa.** {por}"
 
 
 TEXTOS = {
-    # ------------------------------------------------------------------------------------------------ Escenario
     "esc_proyectos": _t(
-        "Lista de las plantas de ejemplo (planta basada en Agrozzi, pellet, chip y leña) y de los proyectos guardados antes de PAT 138 "
+        "Lista de las plantas de ejemplo (planta basada en Agrozzi, pellet, chip y leña) y de los proyectos guardados antes de la versión 2 de los proyectos "
         "en la base de datos SQLite local: nombre, rubro, número de versiones y fecha de la última modificación. Los proyectos de cada "
         "persona («Proyecto de <nombre> <n>») se guardan y se cargan en la pantalla Proyectos; aquí no se calcula nada.",
         "Elegir y recuperar una planta de ejemplo o una versión antigua con los selectores de abajo.",
@@ -39,7 +40,6 @@ TEXTOS = {
         "Ver de un vistazo qué datos de la planta ya no son supuestos.",
         "Separa lo medido de lo supuesto, como exige un informe técnico: las conclusiones sobre el calor recuperable pesan más cuando "
         "descansan en datos medidos."),
-    # ------------------------------------------------------------------------------------------------ Diseño
     "dis_corrientes": _t(
         "Una fila por conexión del diagrama, con el resultado del balance de la planta resuelta: caudal (kg/h) y temperatura de la "
         "corriente de salida del equipo de origen multiplicados por el reparto; °Brix en el jugo y la pasta, humedad en base húmeda en la "
@@ -47,7 +47,6 @@ TEXTOS = {
         "Leer el estado de cada corriente como en la tabla de corrientes de un diagrama de flujo ISO 10628; es la misma tabla del informe.",
         "Las corrientes calientes de esta tabla son la oferta de calor residual, y la corriente que se calienta, el sumidero; de ellas sale "
         "todo el cálculo de recuperación de calor en el tomate y en la biomasa."),
-    # ------------------------------------------------------------------------------------------------ Lazos de control (PAT 142)
     "ins_lazos": _t(
         "Una fila por instrumento de la planta: su lazo (número compartido por los instrumentos del lazo), identificación ISA-5.1 (letras y "
         "número), símbolo y ubicación (Carballo y Romero, 2011, Tablas 3, 4, 15 y 17), equipo, la lectura de las letras que arma el motor, la "
@@ -56,7 +55,7 @@ TEXTOS = {
         "Revisar la lista de lazos del diagrama de cañerías e instrumentación sin abrir el lienzo.",
         "Los lazos de temperatura de los intercambiadores de recuperación y del calentamiento definen qué se puede controlar cuando el calor "
         "residual varía; sin ellos la recuperación no es operable."),
-    "ins_revision": _t(   # PAT 142
+    "ins_revision": _t(
         "Reglas que revisa el motor (pat_sim/motor/instrumentacion.revisar_lazos) en cada lazo: misma primera letra en todos sus instrumentos "
         "(ISA p. 19); un lazo con controlador tiene medición y elemento final unidos en el orden medición, controlador, elemento final (ejemplos "
         "de ISA pp. 18 y 34); la medición unida a proceso y el elemento final sobre una corriente o un equipo; el convertidor I/P recibe señal "
@@ -84,7 +83,6 @@ TEXTOS = {
         "Romero, 2011).",
         "Completar la identificación después de la primera letra.",
         "Distingue un instrumento que solo indica de uno que controla, clave para saber qué lazos actúan sobre el calor recuperado."),
-    # ------------------------------------------------------------------------------------------------ Balances
     "bal_cierre": _t(
         "Para cada equipo, el motor suma la masa, los sólidos y la energía de todas sus entradas y salidas resueltas. Cierre = entra − sale; "
         "el estado es «Cierra» si los tres cierres quedan bajo la tolerancia elegida. Los sólidos del tomate entero no se modelan (el °Brix se "
@@ -101,7 +99,6 @@ TEXTOS = {
         "Términos de energía que salen del equipo elegido (kW): productos, condensados, vahos, escapes y pérdidas, según su cálculo en el motor.",
         "Ver a dónde se va la energía y cuál es el calor que sale sin uso.",
         "Las salidas calientes que no se aprovechan son la oferta de calor residual del proyecto."),
-    # ------------------------------------------------------------------------------------------------ Recuperación de calor
     "cal_mapa": _t(
         "Corrientes residuales calientes del balance de la propia planta. Calor sensible: Q = CP × (T de cesión − T final), con "
         "la T final de la pestaña; calor latente: Q es el calor de condensación a la T de cesión, sin CP.",
@@ -133,7 +130,6 @@ TEXTOS = {
         "Estimar el agua que se puede reutilizar en lavado, limpieza o caldera, previo tratamiento.",
         "El condensado de la evaporación es agua del propio tomate; recuperar su calor y además su agua suma un beneficio al proyecto "
         "(Amon et al., 2015, analizan esa reutilización en una planta de pasta de tomate)."),
-    # ------------------------------------------------------------------------------------------------ Alternativas
     "alt_comparacion": _t(
         "Las cuatro alternativas de recuperación de calor con el balance actual. Calor (kW) y cobertura = calor / sumidero; equipos; área con U medio; "
         "inversión de Shamoushaki et al. (2021) actualizada con el PPI de septiembre de 2026 y factor de instalación 2,5 (Danish Energy Agency, "
@@ -148,7 +144,6 @@ TEXTOS = {
         "caliente, LMTD = (ΔT1 − ΔT2) / ln(ΔT1 / ΔT2) y área media A = Q / (U × LMTD).",
         "Ver qué intercambiadores forman la alternativa y su tamaño.",
         "El área de cada etapa es la base de la inversión de la alternativa y, con ella, de su VAN."),
-    # ------------------------------------------------------------------------------------------------ Economía
     "eco_gas": _t(
         "Para cada caso, el calor (kW) × horas de la temporada / eficiencia de la caldera (base PCS) da el gas en MWh; kg = kWh × 3,6 / PCS; "
         "m³ = kg / densidad; CO2 = kg × factor de emisión por kg; MMBtu = kWh / 293,071. Valor = MMBtu × precio (US$/MMBtu) × dólar / 10⁶, al "
@@ -183,7 +178,6 @@ TEXTOS = {
         "cada punto resuelve una copia de la planta.",
         "Ver la forma de la curva y qué tan plano es el óptimo.",
         "Muestra cuánto se gana o se pierde de calor recuperado o de VAN al mover una variable de diseño de la recuperación."),
-    # ------------------------------------------------------------------------------------------------ Operación y Calidad
     "op_turnos": _t(
         "Un turno por fila, el más reciente arriba. La producción sale de la capacidad del turno (estado del equipo crítico, fallas y "
         "mantenimiento), la fracción conforme del laboratorio, las ventas = mínimo entre el producto conforme disponible y la demanda, y el "
@@ -211,7 +205,6 @@ TEXTOS = {
         "Ver qué variables tienen poco margen frente a su especificación.",
         "La calidad no se puede sacrificar por energía: una recuperación de calor que cambie temperaturas de proceso debe mantener el producto "
         "dentro de especificación."),
-    # ------------------------------------------------------------------------------------------------ Temporada y Dinámica
     "tem_dia": _t(
         "Un día por fila (uno de cada siete si la temporada pasa de 90 días) de la simulación de eventos discretos: camiones y toneladas que "
         "llegan, procesado, cola al cierre, materia prima degradada sobre el umbral de espera, camiones en espera promedio y máximo, espera "
@@ -237,11 +230,10 @@ TEXTOS = {
         "justificación guardada en motor/dinamico.py.",
         "Saber qué datos del equipo usa la simulación.",
         "Todos son supuestos declarados: conviene reemplazarlos por datos de la planta antes de sacar conclusiones del arranque."),
-    # ------------------------------------------------------------------------------------------------ Línea
     "ln_fallas": _t(
         "Una fila por equipo: si falla, distribución y media del tiempo entre fallas (MTBF) y de reparación (MTTR) en horas, y la base del reloj "
         "(tiempo ocupado o calendario, Law, 2015, cap. 14). El tiempo hasta la falla se cuenta desde que el equipo volvió a operar. Valores de "
-        "partida: Supuesto PAT 134 por tipo de equipo (ver supuestos).",
+        "partida: Supuestoor tipo de equipo (ver supuestos).",
         "Cargar las fallas de cada equipo para la simulación por *ticks*.",
         "Las fallas detienen la línea y con ella las corrientes calientes: el calor recuperable baja en la misma proporción."),
     "ln_tanques": _t(
@@ -262,14 +254,13 @@ TEXTOS = {
     "ln_fallas_usadas": _t(
         "Expresión de las distribuciones de falla y reparación que usó la corrida, el reloj de falla y su origen (formulario o Datos de "
         "entrada). Gamma y lognormal con coeficiente de variación 0,5 y uniforme de 0,5 a 1,5 veces la media cuando solo se da la media "
-        "(Supuesto PAT 134).",
+        "(Supuesto).",
         "Dejar registro exacto de las fallas simuladas.",
         "Permite repetir la corrida y justificar la disponibilidad que se usa para el calor recuperable."),
     "ln_tanques_usados": _t(
         "Capacidad y nivel inicial de cada tanque pulmón en la corrida y su origen, o «anulado» si su capacidad es 0.",
         "Dejar registro de los pulmones simulados.",
         "Permite repetir la corrida y comparar configuraciones de la línea."),
-    # ------------------------------------------------------------------------------------------------ Experimentos
     "ex_variables": _t(
         "Variables que el modelo elegido deja cambiar, con unidad, valor por defecto (el de la planta) y rango permitido, según motor/experimentador.py.",
         "Saber qué se puede mover en los escenarios y en el optimizador.",
@@ -303,7 +294,6 @@ TEXTOS = {
         "las variables, si es factible y qué restricciones no cumple. Se muestran los 50 primeros.",
         "Ver la mejor configuración y cuán cerca quedan las siguientes.",
         "Si varias configuraciones tienen intervalos que se traslapan, conviene elegir la más simple de operar."),
-    # ------------------------------------------------------------------------------------------------ Datos de entrada
     "aj_tabla": _t(
         "Siete distribuciones ajustadas por máxima verosimilitud a los datos, ordenadas por Anderson-Darling (A²), con chi-cuadrado en "
         "intervalos equiprobables y Kolmogorov-Smirnov (D) (Law, 2015, cap. 6); «pasa» compara cada estadístico con su valor crítico al 5 % y al "
@@ -319,7 +309,6 @@ TEXTOS = {
         "equipo o tabla, parámetro, valor antes y después, unidad y nota de la validación (motor/libro_planta.py).",
         "Revisar los cambios antes de aplicarlos, como el *Excel Import/Export* de FlexSim.",
         "Permite cargar datos de la planta en lote con trazabilidad de qué cambió en el balance y en la economía."),
-    # ------------------------------------------------------------------------------------------------ Calculadoras
     "k_pinch_editor": _t(
         "Corrientes de la planta resuelta (residuales calientes y sumidero) o un ejemplo si no hay planta. Caliente si la entrada es mayor que la "
         "salida; un calor latente se escribe como una corriente que baja 1 °C con CP igual a su calor. Se pueden agregar o editar filas.",
@@ -345,7 +334,6 @@ TEXTOS = {
         "reología de la pasta, en motor/propiedades.py.",
         "Estimar la potencia de bombeo de la planta y la línea con mayor pérdida.",
         "Un intercambiador de recuperación agrega pérdida de carga: la electricidad extra de bombeo se descuenta del ahorro de combustible."),
-    # ------------------------------------------------------------------------------------------------ Evaluación y Curso
     "ev_puntaje": _t(
         "Puntos de cada criterio de la evaluación automática al finalizar (motor/operacion.py), con su máximo y el total sobre 100. Usa "
         "indicadores de actividad y logros; no interpreta el contenido de las justificaciones.",
@@ -365,7 +353,6 @@ TEXTOS = {
         "local con la clave del docente.",
         "Seguir las entregas del curso y exportarlas a CSV.",
         "Permite usar el simulador y su módulo de recuperación de calor como actividad evaluada del curso."),
-    # ------------------------------------------------------------------------------------------------ Informe (vista previa y archivo)
     "inf_equipos": _t(
         "Equipos de la planta con su identificador, nombre, tipo y la categoría y letra de su símbolo según ISO 10628.",
         "Inventario de equipos del informe.",
@@ -407,6 +394,7 @@ TEXTOS = {
 
 
 def texto(clave: str, antes: str | None = None, **kw) -> str:
+    """Texto de ayuda de la tabla con esa clave, con los campos de formato reemplazados por los valores dados y, si se pasa, un párrafo previo."""
     t = TEXTOS[clave]
     if kw:
         t = t.format(**kw)
@@ -419,5 +407,5 @@ def tabla(clave: str, titulo: str, nivel: int = 5, dg=None, antes: str | None = 
 
 
 def html(clave: str, titulo: str, nivel: int = 2, **kw) -> str:
-    """Igual que tabla(), pero como HTML para el informe descargable."""
+    """Igual que tabla, pero como HTML para el informe descargable."""
     return C.ayuda_html(texto(clave, None, **kw), titulo, nivel)

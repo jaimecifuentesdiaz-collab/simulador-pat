@@ -1,8 +1,9 @@
-"""Validador del diseño en la interfaz (PAT 143, tarea 6): advertencia que no deja avanzar y botón «Pista» en los cuatro lienzos
+# Título: Validador del diseño en la interfaz
+"""Validador del diseño en la interfaz: advertencia que no deja avanzar y botón «Pista» en los cuatro lienzos
 (Planta ficticia, Planta real, Equipos auxiliares y Lazos de control).
 
 Las reglas están en pat_sim/motor/validador.py. Aquí:
-- revisar(vista, ...) revisa la pantalla con la planta de la sesión y guarda cuántos errores tiene (st.session_state["validador"]);
+- revisar(vista,...) revisa la pantalla con la planta de la sesión y guarda cuántos errores tiene (st.session_state["validador"]);
 - panel(vista, res) dibuja, sobre el lienzo, la advertencia con la lista de errores y el botón «Pista»: cada clic muestra una pista
   más del primer error (general, dónde mirar y qué cambiar en ese punto), sin resolver el diseño;
 - bloqueo_etapa(etapa) lo lee la franja del proceso (ui/flujo.py) para no dejar pasar a la etapa siguiente;
@@ -17,16 +18,17 @@ from pat_sim.motor import validador as V
 from . import comun as C
 
 CLAVE = "validador"
-# Pantalla de construcción de cada etapa de la franja (motor/flujo.ETAPAS)
 ETAPA_VISTA = {2: "ficticia", 3: "real", 4: "real", 5: "auxiliares", 6: "lazos"}
 MAX_LISTA = 8
 
 
 def _cache() -> dict:
+    """Caché de validaciones guardada en la sesión, creada vacía si no existe."""
     return st.session_state.setdefault(CLAVE, {})
 
 
 def _vigente(g, pl) -> bool:
+    """Indica si el resultado guardado corresponde a la planta vigente."""
     return isinstance(g, dict) and g.get("pl") == id(pl)
 
 
@@ -43,7 +45,7 @@ def revisar(vista: str, **kw) -> dict:
     pl = C.planta()
     try:
         res = V.revisar(pl, vista, previas=previas(vista), **kw)
-    except Exception as e:                       # el validador no debe impedir trabajar si falla él mismo
+    except Exception as e:
         res = dict(vista=vista, hallazgos=[], errores=[], avisos=[], bloquea=False, falla=str(e))
     c = _cache()
     antes = c.get(vista)
@@ -67,6 +69,7 @@ def bloqueo_etapa(etapa) -> tuple[str, int] | None:
 
 
 def _todas() -> bool:
+    """Indica si se deben mostrar todas las páginas: con el sustituto de Streamlit de las pruebas o si la variable de entorno lo pide."""
     return hasattr(st, "REG") or os.environ.get("PAT_TODAS_LAS_PAGINAS") == "1"
 
 
@@ -80,6 +83,7 @@ def redibujar_si_cambio(vista: str) -> None:
 
 
 def _subir(vista: str, objetivo: str, total: int) -> None:
+    """Sube un nivel la pista de ayuda de la vista para el objetivo dado, hasta el total; si el objetivo cambió, parte desde el primer nivel."""
     ss = st.session_state; k = f"val_pista_{vista}"
     est = ss.get(k) if isinstance(ss.get(k), dict) else {}
     nivel = int(est.get("nivel", 0)) if est.get("id") == objetivo else 0

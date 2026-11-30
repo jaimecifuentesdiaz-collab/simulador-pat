@@ -1,4 +1,5 @@
-"""Catálogo de equipos de la línea de agar agar a partir de alga roja Gracilaria (PAT 143 b, tarea 9 del plan PAT 141, 20-11-2026).
+# Título: Catálogo de equipos de la línea de agar agar a partir de alga roja Gracilaria
+"""Catálogo de equipos de la línea de agar agar a partir de alga roja Gracilaria.
 
 Proceso de referencia (McHugh, 2003, FAO 441, sección 3.1.1; Armisen y Galatas, 1987, FAO 288, cap. 1): recepción del alga seca,
 lavado e hidratación, tratamiento alcalino con NaOH en caliente, lavado y neutralización, extracción con agua caliente, filtración
@@ -20,10 +21,11 @@ Corrientes para la recuperación de calor:
   húmedo del secador (sensible y latente).
 Cada cifra lleva su fuente; lo que no tiene fuente va como Supuesto con su justificación."""
 from __future__ import annotations
-from ..motor.equipos import Equipo, Puerto, Resultado, Sumidero, P, capacidad_param
+from ..motor.equipos import EquipoTemporada, Equipo, params_temporada, Puerto, Resultado, Sumidero, P, capacidad_param
+from ..motor.formato import cifra as _f
 from ..motor.corrientes import Corriente, Residual
 from ..motor.propiedades import CPW, _CP_CO, _poli
-from .biomasa import SecadorBiomasa, _variante
+from .biomasa import ParametrosDeCatalogo, SecadorBiomasa, _variante
 
 RUBRO = "agar"
 CONSULTA = "consulta 20-11-2026"
@@ -33,24 +35,22 @@ BELAT = "Belattmania et al. (2021), Marine Drugs 19(12), 672, sección 3"
 CORREA = "Correa Rivas (2020), Universidad de Chile, ficha del repositorio"
 ESCALANTE = "Escalante y Noriega (2019), Universidad de Lima"
 JECFA = "JECFA (1997), especificación del agar (INS 406), 49.ª reunión"
-T_SOLIDOS = 50.0                                     # °C a la que se evalúa el cp de los sólidos (punto medio del proceso)
-CPS_AGAR = round(_poli(_CP_CO["carbohidrato"], T_SOLIDOS), 4)   # 1,6324 kJ/kg·K
+T_SOLIDOS = 50.0
+CPS_AGAR = round(_poli(_CP_CO["carbohidrato"], T_SOLIDOS), 4)
 FUENTE_CPS = (f"Choi y Okos (1986): cp de los carbohidratos a {T_SOLIDOS:.0f} °C; Supuesto: la materia seca del alga, el agar y la "
               "soda se tratan con ese cp (el alga es sobre todo polisacárido)")
 J_SUP = "sin dato de una planta de agar ni fuente abierta; declare el valor del fabricante o el medido"
 
 
 def humedad_bh(c: Corriente) -> float:
+    """Humedad en base húmeda de la corriente (fracción de agua sobre la masa total); 0 si no tiene masa."""
     return 1 - c.s / c.m if c.m else 0.0
 
 
 def _corriente(nombre, m, s, T, tipo="producto", fase="liquido", **extra):
+    """Crea una corriente de agar con las propiedades del alga; recibe nombre, flujo másico, sólidos, temperatura,
+    tipo y fase, y devuelve la Corriente."""
     return Corriente(nombre, tipo, m=m, s=s, T=T, fase=fase, cps=CPS_AGAR, extra=dict(extra))
-
-
-def _f(v, d=1):
-    """Número con punto de miles y coma decimal."""
-    return f"{v:,.{d}f}".replace(",", "X").replace(".", ",").replace("X", ".")
 
 
 def _CPmezcla(m, s):
@@ -59,33 +59,38 @@ def _CPmezcla(m, s):
 
 
 def _h_agua(m, T):
+    """Entalpía (kW) de un flujo de agua líquida m (kg/h) a la temperatura T (°C)."""
     return m * CPW * T / 3600
 
 
 def _agitador(valor=5.0):
+    """Parámetro de electricidad específica del agitador y la recirculación; recibe el valor por defecto y devuelve el
+    parámetro."""
     return P("energia_especifica", "Electricidad del agitador y la recirculación", valor, "kWh/t", "Supuesto", "",
              f"Por tonelada de alga recibida que pasa por el equipo; {J_SUP}. Se disipa al ambiente", 0, 100)
 
 
 def _perdidas():
+    """Parámetro de pérdidas de calor por las paredes como fracción del calor útil; devuelve el parámetro."""
     return P("perdidas", "Pérdidas de calor por las paredes (fracción del calor útil)", 0.05, "—", "Supuesto", "",
              "Igual a la del secador del catálogo de biomasa; estanques con aislación", 0, 0.3)
 
 
 def _T_agua():
+    """Parámetro de temperatura del agua de proceso que llega al equipo; devuelve el parámetro."""
     return P("T_agua", "Temperatura del agua de proceso que llega", 15.0, "°C", "Supuesto", "",
              "Agua de red o de pozo a la temperatura media anual de la zona sur de Chile", 2, 30)
 
 
-class EquipoAgar(Equipo):
+class EquipoAgar(ParametrosDeCatalogo, Equipo):
     rubro = RUBRO
 
     def _W(self, carga_kgh):
+        """Electricidad (kW) del equipo para una carga en kg/h; devuelve 0 si el equipo no define energía específica."""
         return float(self.v("energia_especifica")) * carga_kgh / 1000 if "energia_especifica" in self.params else 0.0
 
 
-# ----------------------------------------------------------------------------------------------- recepción
-class RecepcionAlga(EquipoAgar):
+class RecepcionAlga(EquipoTemporada, EquipoAgar):
     tipo = "alimentacion_alga"; nombre_tipo = "Recepción y pesaje del alga seca (bodega y tolva)"
     iso_categoria = 1; iso_letra = "B"; simbolo = "tolva"
     entradas = []
@@ -97,15 +102,12 @@ class RecepcionAlga(EquipoAgar):
           f"{ARMISEN}, «Post-harvest treatment»: el alga se seca hasta cerca de 20 % de humedad para guardarla ({CONSULTA})",
           "", 0.05, 0.5),
         P("T", "Temperatura del alga (ambiente)", 15.0, "°C", "Supuesto", "", "Temperatura media anual de la zona sur de Chile", -5, 35),
-        P("dias", "Días de operación al año", 330, "d", "Supuesto", "",
-          "El alga seca se guarda en fardos (Armisen y Galatas, 1987), así que la planta puede trabajar todo el año; se dejan 35 días de mantención", 1, 366),
-        P("horas_dia", "Horas de operación por día", 24, "h/d", "Supuesto", "", "Tres turnos", 1, 24),
+        *params_temporada(330, "El alga seca se guarda en fardos (Armisen y Galatas, 1987), así que la planta puede trabajar todo el año; se dejan 35 días de mantención"),
     ]
 
-    def horas(self):
-        return float(self.v("dias")) * float(self.v("horas_dia"))
-
     def calcular(self, ent):
+        """Genera la corriente de alga seca recibida según carga, humedad y temperatura; no requiere entrada y
+        devuelve el Resultado con su balance de energía."""
         m = float(self.v("carga_t_h")) * 1000; M = float(self.v("humedad"))
         c = _corriente("Alga seca", m, m * (1 - M), float(self.v("T")), fase="solido", fr_naoh=0.0)
         r = Resultado(salidas={"producto": c})
@@ -114,7 +116,6 @@ class RecepcionAlga(EquipoAgar):
         return r
 
 
-# ----------------------------------------------------------------------------------------------- lavados
 class _Lavado(EquipoAgar):
     """Mezcla adiabática del alga con agua a T_agua; el alga sale escurrida con la humedad pedida y el resto del agua como efluente.
     quitar_soda: la soda que trae el alga se va con el agua de lavado (lavado completo)."""
@@ -124,10 +125,12 @@ class _Lavado(EquipoAgar):
     nombre_salida = "Alga lavada"; nombre_efluente = "Agua de lavado"
 
     def calcular(self, ent):
+        """Mezcla el alga con agua de proceso y la deja escurrida con la humedad pedida; el resto sale como efluente.
+        Recibe la corriente de entrada y devuelve el Resultado con salidas, servicios y balance de energía."""
         e = ent["entrada"]; Wa = float(self.v("razon_agua")) * e.s; Tw = float(self.v("T_agua")); Mh = float(self.v("humedad_salida"))
         r = Resultado()
         fr = float(e.extra.get("fr_naoh", 0.0) or 0.0)
-        N = e.s * fr / (1 + fr) if fr > 0 else 0.0          # fr_naoh = soda / materia seca del alga
+        N = e.s * fr / (1 + fr) if fr > 0 else 0.0
         Sa = e.s - N
         m_tot = e.m + Wa
         H_in = e.H() + _h_agua(Wa, Tw)
@@ -182,7 +185,6 @@ class LavadoNeutralizacion(_Lavado):
     ]
 
 
-# ----------------------------------------------------------------------------------------------- tratamiento alcalino
 class TratamientoAlcalino(EquipoAgar):
     """Baño de NaOH en caliente con camisa o serpentín de vapor. El contenido (alga hidratada y solución fresca) se calienta de su
     temperatura de mezcla a la del baño; el alga sale escurrida con el líquido retenido y el resto es la lejía gastada, caliente."""
@@ -212,6 +214,8 @@ class TratamientoAlcalino(EquipoAgar):
     ]
 
     def calcular(self, ent):
+        """Calcula el baño de NaOH en caliente: mezcla el alga con la solución, calcula el calor de vapor para llegar
+        a la temperatura del baño y separa el alga escurrida del licor. Devuelve el Resultado."""
         e = ent["entrada"]; R = float(self.v("razon_solucion")); c = float(self.v("conc_naoh")); Tb = float(self.v("T_bano"))
         Ts = float(self.v("T_solucion")); perd = float(self.v("perdidas")); Mh = float(self.v("humedad_salida"))
         r = Resultado()
@@ -219,7 +223,7 @@ class TratamientoAlcalino(EquipoAgar):
         N0 = e.s * fr0 / (1 + fr0) if fr0 > 0 else 0.0
         Sa = e.s - N0
         Wsol = R * Sa; N = c * Wsol + N0; Wagua = Wsol * (1 - c)
-        L = (e.m - e.s) + Wsol + N0                        # líquido del baño: agua del alga y solución (con la soda que traía el alga)
+        L = (e.m - e.s) + Wsol + N0
         H_sol = ((Wsol - c * Wsol) * CPW + c * Wsol * CPS_AGAR) * Ts / 3600
         m_tot = e.m + Wsol; s_tot = e.s + c * Wsol
         CP = _CPmezcla(m_tot, s_tot)
@@ -250,7 +254,6 @@ class TratamientoAlcalino(EquipoAgar):
         return r
 
 
-# ----------------------------------------------------------------------------------------------- extracción
 class ExtractorAgar(EquipoAgar):
     """Extracción con agua caliente en estanque con camisa de vapor. El agua que se agrega deja el agar disuelto con la
     concentración pedida en la fase líquida; el residuo insoluble queda en suspensión hasta el filtro."""
@@ -273,6 +276,8 @@ class ExtractorAgar(EquipoAgar):
     ]
 
     def calcular(self, ent):
+        """Calcula la extracción con agua caliente: agua agregada para la concentración de extracto pedida y calor de
+        vapor hasta la temperatura de extracción. Recibe la entrada y devuelve el Resultado."""
         e = ent["entrada"]; y = float(self.v("rendimiento")); c = float(self.v("conc_extracto")); Tx = float(self.v("T_extraccion"))
         Tw = float(self.v("T_agua")); perd = float(self.v("perdidas"))
         r = Resultado()
@@ -281,7 +286,7 @@ class ExtractorAgar(EquipoAgar):
         if N > 1e-9:
             r.avisos.append(f"{self.id}: el alga llega con soda ({_f(N)} kg/h); falta el lavado y neutralización antes de la extracción")
         Sa = e.s - N; A = y * Sa
-        W_liq = A * (1 - c) / c                            # agua de la fase líquida
+        W_liq = A * (1 - c) / c
         Wx = max(W_liq - (e.m - e.s), 0.0)
         if Wx == 0.0:
             r.avisos.append(f"{self.id}: el agua que trae el alga ya diluye el agar bajo {_f(100 * c)} %; no se agrega agua")
@@ -304,7 +309,6 @@ class ExtractorAgar(EquipoAgar):
         return r
 
 
-# ----------------------------------------------------------------------------------------------- filtración
 class FiltroPrensaAgar(EquipoAgar):
     tipo = "filtro_prensa_agar"; nombre_tipo = "Filtro prensa para el extracto caliente"
     iso_categoria = 5; iso_letra = "F"; simbolo = "filtro_prensa"
@@ -321,14 +325,16 @@ class FiltroPrensaAgar(EquipoAgar):
     ]
 
     def calcular(self, ent):
+        """Separa el extracto filtrado de la torta de residuo según su humedad, con caída de temperatura y
+        electricidad del equipo. Recibe la entrada y devuelve el Resultado."""
         e = ent["entrada"]; Mc = float(self.v("humedad_torta")); dT = float(self.v("caida_T"))
         r = Resultado()
         fa = e.extra.get("fr_agar")
         if fa is None:
             r.avisos.append(f"{self.id}: la corriente no trae el agar extraído (¿falta el extractor?); se supone que toda la materia seca es agar")
             fa = 1.0
-        A = e.s * float(fa); Rs = e.s - A                   # agar disuelto y residuo insoluble
-        L = e.m - Rs                                       # fase líquida (agua y agar disuelto)
+        A = e.s * float(fa); Rs = e.s - A
+        L = e.m - Rs
         mc = Rs / (1 - Mc) if Mc < 1 else Rs
         liq_c = min(mc - Rs, L)
         perdida = liq_c * A / L if L else 0.0
@@ -345,7 +351,6 @@ class FiltroPrensaAgar(EquipoAgar):
         return r
 
 
-# ----------------------------------------------------------------------------------------------- gelificación
 class GelificadorAgar(EquipoAgar):
     """Enfriamiento del extracto filtrado hasta que gelifica. El tramo sobre T_recuperable es calor residual del mapa (el extracto
     todavía no gelifica en el intercambiador); el tramo de abajo va al agua de enfriamiento y a la gelificación en bandejas."""
@@ -364,6 +369,8 @@ class GelificadorAgar(EquipoAgar):
     ]
 
     def calcular(self, ent):
+        """Enfría el extracto filtrado hasta la temperatura de gel y registra como calor residual el tramo
+        recuperable. Recibe la entrada y devuelve el Resultado."""
         e = ent["entrada"]; Tr = float(self.v("T_recuperable")); Tg = min(float(self.v("T_gel")), e.T)
         g = e.fraccion(1.0); g.nombre = "Gel de agar"; g.T = Tg; g.fase = "solido"
         CP = e.CP(); Q = CP * (e.T - Tg)
@@ -383,7 +390,6 @@ class GelificadorAgar(EquipoAgar):
         return r
 
 
-# ----------------------------------------------------------------------------------------------- prensado del gel
 class PrensaGel(EquipoAgar):
     tipo = "prensa_gel_agar"; nombre_tipo = "Prensa del gel (sinéresis)"
     iso_categoria = 5; iso_letra = "F"; simbolo = "filtro"
@@ -399,6 +405,8 @@ class PrensaGel(EquipoAgar):
     ]
 
     def calcular(self, ent):
+        """Prensa el gel hasta los sólidos de salida pedidos y separa el agua de sinéresis. Recibe la entrada y
+        devuelve el Resultado."""
         e = ent["entrada"]; x = float(self.v("solidos_salida"))
         r = Resultado()
         if x <= e.x:
@@ -415,7 +423,6 @@ class PrensaGel(EquipoAgar):
         return r
 
 
-# ----------------------------------------------------------------------------------------------- secado
 class SecadorAgar(SecadorBiomasa):
     """Secador de banda con aire calentado por una batería de vapor (el mismo balance del secador de biomasa: materia seca constante,
     aire de secado desde el ambiente y escape húmedo como calor residual). El calor del aire lo pide como vapor a la caldera."""
@@ -442,6 +449,8 @@ class SecadorAgar(SecadorBiomasa):
     )
 
     def calcular(self, ent):
+        """Calcula el secado con el balance del secador de biomasa y renombra el producto como agar seco en escamas;
+        el calor se informa como vapor. Devuelve el Resultado."""
         r = super().calcular(ent)
         r.salidas["producto"].nombre = "Agar seco en escamas"
         r.energia_out = [("Agar seco en escamas" if c == "Biomasa seca" else c, v) for c, v in r.energia_out]
@@ -451,7 +460,6 @@ class SecadorAgar(SecadorBiomasa):
         return r
 
 
-# ----------------------------------------------------------------------------------------------- molienda y envasado
 class MolinoAgar(EquipoAgar):
     tipo = "molino_agar"; nombre_tipo = "Molino de martillos para agar"
     iso_categoria = 10; iso_letra = "Z"; simbolo = "molino_martillos"
@@ -468,6 +476,8 @@ class MolinoAgar(EquipoAgar):
     ]
 
     def calcular(self, ent):
+        """Calcula la molienda del agar seco: electricidad por carga y aumento de temperatura según la fracción de
+        calor. Recibe la entrada y devuelve el Resultado."""
         e = ent["entrada"]; W = self._W(e.m); f = float(self.v("fraccion_calor"))
         p = e.fraccion(1.0); p.nombre = "Agar en polvo"; CP = p.CP(); p.T = e.T + (W * f / CP if CP else 0.0)
         r = Resultado(salidas={"producto": p}); r.servicios = dict(electricidad_kW=W)
@@ -491,6 +501,8 @@ class EnvasadoAgar(EquipoAgar):
     ]
 
     def calcular(self, ent):
+        """Verifica la humedad del agar contra el máximo de la norma elegida y emite aviso si no cumple. Recibe la
+        entrada y devuelve el Resultado con el producto envasado."""
         e = ent["entrada"]; M = humedad_bh(e); Mlim = float(self.v("humedad_max")); ok = M <= Mlim + 1e-12
         r = Resultado()
         if not ok:

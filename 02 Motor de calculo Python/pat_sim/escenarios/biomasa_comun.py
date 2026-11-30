@@ -1,9 +1,12 @@
+# Título: Piezas comunes de los escenarios de biomasa
 """Piezas comunes de los escenarios de biomasa: crear la planta desde un diccionario de parámetros y la especificación de producción."""
 from __future__ import annotations
 from ..motor.planta import Planta, EspecDiseno
 
 
 def nueva_planta(nombre: str, rubro: str, p: dict) -> Planta:
+    """Crea una Planta vacía con su nombre y rubro, y fija la temperatura final residual y el ΔT mínimo desde el
+    diccionario de parámetros. Devuelve la Planta."""
     pl = Planta(nombre, rubro)
     pl.globales.update(T_final_residual=p["Tfin"], dT_min=p["dT"])
     return pl

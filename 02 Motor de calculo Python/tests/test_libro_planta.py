@@ -1,4 +1,5 @@
-"""PAT 134: Excel de ida y vuelta de la planta (como las tablas globales y el Excel Import/Export de FlexSim)."""
+# Título: Excel de ida y vuelta de la planta (como las tablas globales y el Excel Import/Export de FlexSim)
+"""Excel de ida y vuelta de la planta (como las tablas globales y el Excel Import/Export de FlexSim)."""
 import io, zipfile
 from datetime import date
 import pytest
@@ -73,7 +74,7 @@ def test_plantilla_tiene_las_tablas():
     assert enc[:3] == ["Equipo", "Nombre del equipo", "Parámetro"] and "Fuente" in enc
     i = _fila(t, "Parametros", "W2", "eta")
     assert t["Parametros"][i - 1][4] == pytest.approx(0.80)
-    assert ("W4", "brix_salida") not in {(f[0], f[2]) for f in t["Parametros"][4:] if len(f) > 2}     # lo ajusta una especificación
+    assert ("W4", "brix_salida") not in {(f[0], f[2]) for f in t["Parametros"][4:] if len(f) > 2}
     assert any(f and f[0] == "F1" for f in t["Capacidades"][4:])
     tem = {f[0]: f for f in t["Temporada"][4:] if f}
     assert tem["camion"][2] == pytest.approx(25.0) and "Supuesto" in tem["camion"][4] and "pico" in tem
@@ -190,7 +191,7 @@ def test_libro_como_excel_con_sharedstrings_y_columnas_saltadas():
     t = L.leer_xlsx(buf.getvalue())
     assert list(t) == ["Mis parámetros", "Datos medidos"]
     assert t["Mis parámetros"][0] == [] and t["Mis parámetros"][1] == ["Equipo", None, "Parámetro", None, "Valor", None, "Fuente"]
-    assert t["Mis parámetros"][3] == []                       # fila 4 no existe en el XML
+    assert t["Mis parámetros"][3] == []
     assert t["Mis parámetros"][4][4] == "91,5"
     assert t["Datos medidos"][0] == ["descarga_h", "falla_h"] and t["Datos medidos"][1][1] == "1.4"
     v = L.validar(pl, t)

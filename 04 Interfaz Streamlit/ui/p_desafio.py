@@ -1,6 +1,7 @@
-"""Pantalla Desafío (PAT 135, tarea T7.4; PAT 138, pedido de Jaime del 13-11-2026): la puerta de entrada del diseño asistido.
+# Título: Pantalla Desafío
+"""Pantalla Desafío: la puerta de entrada del diseño asistido.
 
-PAT 138: el desafío es siempre una planta de pasta de tomate. Se elige uno de los 10 tipos de planta de tomate
+El desafío es siempre una planta de pasta de tomate. Se elige uno de los 10 tipos de planta de tomate
 (catalogos/plantas_tomate.py, variantes de la planta basada en Agrozzi con distintas capacidades, °Brix, quiebre y evaporador)
 y una de las 10 distribuciones de la llegada de tomate (motor/demanda.DISTRIBUCIONES: normal, log-normal, beta, media normal,
 uniforme, normal truncada, triangular, Weibull, gamma y bimodal). La demanda del tomate es empujada por la producción agrícola:
@@ -11,18 +12,18 @@ st.session_state["desafio"] con tipo_planta «tomate», variante_tomate y distri
 Equipos auxiliares, Demanda, Riesgo económico y el Montecarlo. Los desafíos del profesor siguen en la tabla del Mantenedor,
 pero ya no se eligen aquí.
 
-PAT 139: si el docente le asignó al estudiante un desafío de tomate (pantalla Docente, st.session_state.asignacion_docente con
+Si el docente le asignó al estudiante un desafío de tomate (pantalla Docente, st.session_state.asignacion_docente con
 familia «tomate»), el tipo de planta y la distribución quedan fijados en los selectores, con el curso a la vista.
 
-PAT 139 (14-11-2026, comentarios del profesor Torres, punto 1): la pantalla se ordena en dos mitades. A la izquierda, la planta: el
+La pantalla se ordena en dos mitades. A la izquierda, la planta: el
 «Modelo de planta», uno de 10 que se distinguen por los °Brix de la pasta y su proceso (quiebre *hot break* o *cold break*,
 evaporador con o sin termocompresión y número de efectos), sin tamaño. A la derecha, el «Perfil de la demanda» con dos listas: la
 «Distribución de la llegada» (10 formas) y el «Tamaño de la demanda» (chica, mediana y grande: tomate por temporada, días y horas
 por día). Son 10 × 10 × 3 = 300 combinaciones; el modelo «agrozzi» con el tamaño «mediana» es la planta basada en Agrozzi. El
 desafío guarda modelo_tomate, tamano_tomate, distribucion_tomate y variante_tomate compuesta («modelo|tamano»). Con una
-asignación del docente, los tres quedan fijos. Las tres son listas desplegables (st.selectbox, PAT 139 del 14-11-2026; antes botones de opción) con las claves des_modelo, des_distribucion y des_tamano.
+asignación del docente, los tres quedan fijos. Las tres son listas desplegables con las claves des_modelo, des_distribucion y des_tamano.
 
-PAT 144 a (20-11-2026): arriba se elige el rubro del desafío (st.radio con la clave des_rubro): pasta de tomate, exactamente como
+Arriba se elige el rubro del desafío (st.radio con la clave des_rubro): pasta de tomate, exactamente como
 antes, o agar agar. El agar tiene las mismas tres listas, con las claves des_agar_modelo, des_agar_distribucion y des_agar_tamano:
 10 modelos de proceso (catalogos/plantas_agar.py), las mismas 10 distribuciones de la llegada, ahora de alga seca, y 3 tamaños
 (agar en polvo al año). La llegada es motor/demanda.llegada_agar y el desafío queda con tipo_planta y rubro «agar», modelo_agar,
@@ -70,13 +71,12 @@ LOGICA_TXT = {
     "agricola": ("Demanda empujada por la producción agrícola",
                  "La planta debe procesar lo que se cosecha y llega a ella. Lo que no se procesa a tiempo se pierde, así que la "
                  "capacidad de recepción y de la línea se dimensiona con la llegada alta de la temporada (percentil 95), no con la media."),
-    # PAT 144 a
     "agar": ("Demanda empujada por la llegada del alga seca",
              "La planta procesa el alga seca que entregan los proveedores en los días de operación. El alga seca se guarda en fardos y "
              "no se pierde por esperar en bodega; aun así, la planta ideal dimensiona la línea con la llegada alta (percentil 95), para "
              "no depender de la bodega y para que la forma de la llegada se note en el diseño."),
 }
-RUBROS = {"tomate": "Pasta de tomate", "agar": "Agar agar"}        # PAT 144 a
+RUBROS = {"tomate": "Pasta de tomate", "agar": "Agar agar"}
 
 
 _INGLES = ("hot break", "cold break", "Hot break", "Cold break", "half-normal")
@@ -90,26 +90,29 @@ def cursiva(t: str) -> str:
 
 
 def _italica(w: str) -> str:
+    """Convierte las letras latinas de la palabra a su equivalente en cursiva matemática de Unicode; los demás caracteres quedan igual."""
     return "".join(chr(0x1D622 + ord(c) - 97) if "a" <= c <= "z" else chr(0x1D608 + ord(c) - 65) if "A" <= c <= "Z" else c for c in w)
 
 
 def cursiva_plana(t: str) -> str:
-    """Como cursiva(), pero para textos que Streamlit no interpreta como markdown (las opciones de una lista desplegable,
+    """Como cursiva, pero para textos que Streamlit no interpreta como markdown (las opciones de una lista desplegable,
     st.selectbox): las palabras en inglés llevan letras itálicas Unicode (sans-serif cursiva), que se ven en cursiva sin markdown."""
     for w in _INGLES:
         t = t.replace(w, _italica(w))
     return t
 
 
-def _modelo_tamano(modelo=None, tamano=None, variante=None, defecto=(PT.MODELO_BASE, PT.TAMANO_BASE)):
-    """(modelo, tamaño) de un desafío o de una asignación: sus campos modelo_tomate y tamano_tomate o, si faltan (proyectos y
-    asignaciones de PAT 138), los que salen de variante_tomate (id vieja, compuesta o un modelo solo). defecto si no hay nada válido."""
+def _modelo_tamano(modelo=None, tamano=None, variante=None, defecto=None, mod=PT, con_tamano=True):
+    """(modelo, tamaño) de un desafío o de una asignación de la familia mod (PT, tomate, o PAG, agar): sus campos modelo y tamano o,
+    si faltan, los que salen de la variante (id vieja, compuesta o un modelo solo). defecto si no hay nada válido; con_tamano
+    es falso cuando un modelo solo en la variante no toma el tamaño de la asignación (agar). Sin defecto, (None, None)."""
     try:
-        if modelo in PT.MODELOS:
-            return modelo, (tamano if tamano in PT.TAMANOS else PT.TAMANO_BASE)
+        if modelo in mod.MODELOS:
+            return modelo, (tamano if tamano in mod.TAMANOS else mod.TAMANO_BASE)
         if variante:
-            return PT.separar_id(variante, tamano if tamano in PT.TAMANOS else None)
+            return mod.separar_id(variante, tamano if con_tamano and tamano in mod.TAMANOS else None)
     except KeyError:
+        # Identificador de variante desconocido: se usa el valor por defecto.
         pass
     return defecto if defecto is not None else (None, None)
 
@@ -121,7 +124,7 @@ def _valida(clave: str, opciones: list):
 
 
 def grafico_barras(filas: list, spec: dict, clave: str):
-    """Gráfico de barras vega-lite que sí se redibuja cuando cambia la serie (PAT 139, 14-11-2026).
+    """Gráfico de barras vega-lite que sí se redibuja cuando cambia la serie.
     Causa del error: con la misma especificación y la misma forma de datos (mismas columnas y mismo número de filas), el
     navegador de Streamlit 1.65 solo actualiza el conjunto de datos del gráfico ya montado y deja dibujadas las barras anteriores
     (el servidor sí manda la serie nueva): al cambiar la distribución de la llegada las métricas cambiaban y el gráfico no. Se
@@ -133,31 +136,46 @@ def grafico_barras(filas: list, spec: dict, clave: str):
     st.vega_lite_chart(pd.DataFrame(filas), dict(spec, usermeta={"huella": huella}))
 
 
-def _grafico(res: dict):
-    filas = [{"Día": i + 1, "Llegada": v} for i, v in enumerate(res["serie_t_h"])]
+# Textos y unidades de la llegada según el rubro del desafío: factor a la unidad mostrada (t/h a kg/h en el agar).
+_LLEGADA = {
+    "tomate": dict(factor=1, dec=1, unidad="t/h", eje_x="Día de la temporada", eje_y="Llegada de tomate fresco (t/h)", clave="des_grafico",
+                   col="Llegada (t/h)", total="Tomate de la temporada", dias="Días de temporada", media="Media de la temporada", sufijo=""),
+    "agar": dict(factor=1000, dec=0, unidad="kg/h", eje_x="Día de operación", eje_y="Llegada de alga seca (kg/h)", clave="des_agar_grafico",
+                 col="Llegada (kg/h)", total="Alga seca del año", dias="Días de operación", media="Media del año", sufijo=" de alga seca"),
+}
+
+
+def _grafico(res: dict, rubro: str = "tomate"):
+    """Dibuja la llegada diaria (tomate fresco en t/h o alga seca en kg/h, según el rubro) como barras por día; si el gráfico
+    no está disponible, muestra una tabla."""
+    L = _LLEGADA[rubro]
+    filas = [{"Día": i + 1, "Llegada": L["factor"] * v} for i, v in enumerate(res["serie_t_h"])]
     spec = {"mark": {"type": "bar", "color": "#1b7a5a", "tooltip": True},
-            "encoding": {"x": {"field": "Día", "type": "ordinal", "title": "Día de la temporada",
+            "encoding": {"x": {"field": "Día", "type": "ordinal", "title": L["eje_x"],
                                "axis": {"labelAngle": 0, "labelOverlap": True}},
-                         "y": {"field": "Llegada", "type": "quantitative", "title": "Llegada de tomate fresco (t/h)"}},
+                         "y": {"field": "Llegada", "type": "quantitative", "title": L["eje_y"]}},
             "height": 280}
     try:
-        grafico_barras(filas, spec, "des_grafico")
-    except ImportError:                          # sin pandas: tabla en vez del gráfico
-        C.mostrar_tabla(filas, [("Día", "Día", "num", 0), ("Llegada", "Llegada (t/h)", "num", 1)])
+        grafico_barras(filas, spec, L["clave"])
+    except ImportError:
+        C.mostrar_tabla(filas, [("Día", "Día", "num", 0), ("Llegada", L["col"], "num", L["dec"])])
 
 
-def _metricas(res: dict):
+def _metricas(res: dict, rubro: str = "tomate"):
+    """Muestra las métricas de la llegada (total, pico, percentil 95 y días) y su media, en las unidades del rubro."""
+    L = _LLEGADA[rubro]; f, dec, u = L["factor"], L["dec"], L["unidad"]
     m = DM.resumen_llegada(res)
     a, b, c, d = st.columns(4)
-    a.metric("Tomate de la temporada", C.fmt(m["total_t"], 0) + " t")
-    b.metric("Pico de la llegada", C.fmt(m["pico_t_h"], 1) + " t/h")
-    c.metric("Percentil 95", C.fmt(m["p95_t_h"], 1) + " t/h")
-    d.metric("Días de temporada", C.fmt(m["dias"], 0), f"{C.fmt(m['horas_dia'], 0)} h por día", delta_color="off")
-    st.caption(C.esc(f"Media de la temporada: {C.fmt(m['media_t_h'], 1)} t/h. La capacidad de diseño de la planta ideal es el "
-                     "percentil 95 por el factor de servicio (motor/sintesis.py)."))
+    a.metric(L["total"], C.fmt(m["total_t"], 0) + " t")
+    b.metric("Pico de la llegada", C.fmt(f * m["pico_t_h"], dec) + " " + u)
+    c.metric("Percentil 95", C.fmt(f * m["p95_t_h"], dec) + " " + u)
+    d.metric(L["dias"], C.fmt(m["dias"], 0), f"{C.fmt(m['horas_dia'], 0)} h por día", delta_color="off")
+    st.caption(C.esc(f"{L['media']}: {C.fmt(f * m['media_t_h'], dec)} {u}{L['sufijo']}. La capacidad de diseño de la planta ideal es "
+                     "el percentil 95 por el factor de servicio (motor/sintesis.py)."))
 
 
 def _parametros(res: dict):
+    """Muestra en un cuadro desplegable los parámetros del modelo, del tamaño y de la distribución de la llegada de tomate, con sus fuentes."""
     P = DM.DISTRIBUCIONES[res["distribucion"]]; v = PT.variante(res["variante"]); f = PT.fuentes(v["id"])
     with st.expander("Parámetros del modelo, del tamaño y de la distribución, con sus fuentes"):
         filas = [dict(n="Tomate de la temporada (tamaño)", v=C.fmt(v["temporada_t"], 0), u="t", f=f["temporada_t"]),
@@ -173,41 +191,49 @@ def _parametros(res: dict):
                    "TVR: termocompresión del vapor en el primer efecto del evaporador.")
 
 
-def _armar(res: dict, nombre: str, auto: bool):
+_ARMADO = {"tomate": dict(mod=PT, materia="tomate", factor=1, dec=1, unidad="t/h", en_cursiva=True),
+           "agar": dict(mod=PAG, materia="alga seca", factor=1000, dec=0, unidad="kg/h", en_cursiva=False)}
+
+
+def _armar(res: dict, nombre: str, auto: bool, rubro: str = "tomate"):
+    """Fija en la sesión el desafío del rubro (tomate o agar) y arma la planta: la ideal con las mejores alternativas si auto es
+    verdadero, o una en blanco si no."""
     from pat_sim.motor import sintesis as SI
+    A = _ARMADO[rubro]
     ss = st.session_state; v = res["variante"]
-    ss["desafio"] = DM.desafio_tomate(res, nombre)
+    ss["desafio"] = getattr(DM, f"desafio_{rubro}")(res, nombre)
     for k in ("rc_dT", "rc_Tfin", "esc_rubro", "op", "op_compra"):
         ss.pop(k, None)
     try:
         if auto:
-            with st.spinner("Armando la planta ideal con la llegada de tomate y las mejores alternativas…"):
-                nueva = SI.armar_planta("tomate", res, economia=ss.get("economia"), desafio=ss["desafio"], variante=v)
+            with st.spinner(f"Armando la planta ideal con la llegada de {A['materia']} y las mejores alternativas…"):
+                nueva = SI.armar_planta(rubro, res, economia=ss.get("economia"), desafio=ss["desafio"], variante=v)
             C.fijar_planta(nueva)
-            inf = SI.informe(nueva)
-            st.success(C.esc(f"Planta ideal armada: {len(nueva.equipos)} equipos, "
-                             f"{C.fmt(inf['dimensionamiento']['materia_prima_diseno_t_h'], 1)} t/h de tomate de diseño y "
-                             f"{C.fmt(inf['dimensionamiento']['materia_prima_operacion_t_h'], 1)} t/h en operación. "
+            dim = SI.informe(nueva)["dimensionamiento"]
+            diseno, oper = (C.fmt(A["factor"] * dim[k], A["dec"]) for k in ("materia_prima_diseno_t_h", "materia_prima_operacion_t_h"))
+            st.success(C.esc(f"Planta ideal armada: {len(nueva.equipos)} equipos, {diseno} {A['unidad']} de {A['materia']} de diseño y "
+                             f"{oper} {A['unidad']} en operación. "
                              "Revísela en Planta ficticia (Diseño) y siga con Planta real y Equipos auxiliares."))
         else:
-            C.fijar_planta(SI.planta_en_blanco("tomate", res, ss["desafio"], variante=v))
-            st.success(cursiva(C.esc(f"Carta en blanco: {PT.variante(v)['nombre']}. Vaya a Planta ficticia (Diseño) para poner los equipos.")))
+            C.fijar_planta(SI.planta_en_blanco(rubro, res, ss["desafio"], variante=v))
+            msg = C.esc(f"Carta en blanco: {A['mod'].variante(v)['nombre']}. Vaya a Planta ficticia (Diseño) para poner los equipos.")
+            st.success(cursiva(msg) if A["en_cursiva"] else msg)
     except Exception as e:
         st.error(f"No se pudo armar la planta: {e}")
 
 
 def mostrar():
+    """Dibuja la pestaña Desafío: nombre, rubro, modelo de planta, tamaño y distribución de la llegada, y armado de la planta del desafío."""
     ss = st.session_state
     st.subheader("Desafío")
     with st.expander("?  Cómo usar el desafío"):
         st.markdown(AYUDA)
-    if "des_nombre" not in ss and ss.get("persona_nombre"):   # PAT 138: Streamlit borra el campo al cambiar de pantalla; vuelve el nombre
+    if "des_nombre" not in ss and ss.get("persona_nombre"):
         ss["des_nombre"] = ss["persona_nombre"]
-    nombre = st.text_input("Su nombre (opcional)", key="des_nombre", placeholder="Por ejemplo, Ana Pérez")   # PAT 138: sin trato ni nombre fijo
-    ss["persona_nombre"] = " ".join(str(nombre or "").split())   # PAT 138: para «Proyecto de <nombre> <n>» aunque cambie de pantalla
+    nombre = st.text_input("Su nombre (opcional)", key="des_nombre", placeholder="Por ejemplo, Ana Pérez")
+    ss["persona_nombre"] = " ".join(str(nombre or "").split())
 
     en_curso = ss.get("desafio") or {}
-    # PAT 144 a: rubro del desafío (tomate, como hasta PAT 143, o agar agar); una asignación del docente lo deja fijo
     asig0 = ss.get("asignacion_docente") or {}
     r_fijo = asig0.get("familia") if asig0.get("familia") in RUBROS else None
     rubros = list(RUBROS)
@@ -224,15 +250,16 @@ def mostrar():
         _en_curso()
         return
     modelos = list(PT.IDS_MODELOS); tamanos = list(PT.IDS_TAMANOS); dists = list(DM.IDS_DISTRIBUCIONES)
-    for k in ("des_variante",):                  # PAT 139 (14-11): la lista vieja de 10 tipos de planta ya no existe
+    for k in ("des_variante",):
         ss.pop(k, None)
     _valida("des_modelo", modelos); _valida("des_tamano", tamanos); _valida("des_distribucion", dists)
-    m0, t0 = _modelo_tamano(en_curso.get("modelo_tomate"), en_curso.get("tamano_tomate"), en_curso.get("variante_tomate"))
+    m0, t0 = _modelo_tamano(en_curso.get("modelo_tomate"), en_curso.get("tamano_tomate"), en_curso.get("variante_tomate"),
+                          (PT.MODELO_BASE, PT.TAMANO_BASE))
     d0 = en_curso.get("distribucion_tomate") if en_curso.get("distribucion_tomate") in dists else DM.DISTRIBUCION_DEFECTO
     asig = ss.get("asignacion_docente") or {}
     am, at = _modelo_tamano(asig.get("modelo_tomate"), asig.get("tamano_tomate"), asig.get("variante_tomate"), None)
     fijo = asig.get("familia") == "tomate" and am is not None and asig.get("distribucion_tomate") in dists
-    if fijo:                                     # PAT 139: la combinación la fijó el docente
+    if fijo:
         m0, t0, d0 = am, at, asig["distribucion_tomate"]
         if ss.get("des_modelo") != m0 or ss.get("des_tamano") != t0 or ss.get("des_distribucion") != d0:
             for k in ("des_modelo", "des_tamano", "des_distribucion"):
@@ -256,14 +283,14 @@ def mostrar():
                      help="Tomate por temporada, días y horas de proceso por día: la planta chica recibe un tercio de la temporada de "
                           "Agrozzi, la mediana es Agrozzi y la grande el doble.")
         T = PT.tamano(t)
-        st.caption(C.esc(T["descripcion"]))   # PAT 140: las cifras del tamaño (t, días, h por día y media) están en las métricas de abajo
+        st.caption(C.esc(T["descripcion"]))
     V = PT.variante(PT.id_compuesta(m, t)); P = DM.DISTRIBUCIONES[d]; M = PT.modelo(m)
     try:
         res = DM.llegada_tomate(modelo=m, tamano=t, dist_id=d)
     except ValueError as e:
         st.error(f"No se pudo generar la llegada de tomate: {e}")
         return
-    enunciado = (f"diseñar esta planta. La llegada de tomate sigue una distribución "   # PAT 140: el nombre de la planta ya está en el título de arriba
+    enunciado = (f"diseñar esta planta. La llegada de tomate sigue una distribución "
                  f"{P['nombre'].lower()} a lo largo de {V['dias']} días.")
     st.markdown(f"#### {cursiva(C.esc(V['nombre']))}")
     st.markdown(cursiva(C.esc(f"**{D.saludo(nombre, '')}** {enunciado}")))
@@ -290,6 +317,7 @@ def mostrar():
 
 
 def _en_curso():
+    """Muestra el resumen del desafío en curso, con la planta de la sesión y su demanda, si hay uno."""
     ss = st.session_state
     en_curso = ss.get("desafio")
     if en_curso:
@@ -299,56 +327,23 @@ def _en_curso():
                          "queda en la sesión para el Montecarlo."))
 
 
-# ================================================================== PAT 144 a: desafío de agar agar
 def _valores_agar(en_curso: dict, asig: dict) -> tuple:
     """(modelo, tamaño, distribución, fijo) del desafío de agar: los de la asignación del docente (familia «agar», fijos), los del
     desafío de agar en curso o los del escenario base con la llegada uniforme."""
     dists = list(DM.IDS_DISTRIBUCIONES)
 
-    def _mt(m, t, v):
-        try:
-            if m in PAG.MODELOS:
-                return m, (t if t in PAG.TAMANOS else PAG.TAMANO_BASE)
-            if v:
-                return PAG.separar_id(v)
-        except KeyError:
-            pass
-        return None, None
-    am, at = _mt(asig.get("modelo_agar"), asig.get("tamano_agar"), asig.get("variante_agar"))
+    am, at = _modelo_tamano(asig.get("modelo_agar"), asig.get("tamano_agar"), asig.get("variante_agar"), mod=PAG, con_tamano=False)
     if asig.get("familia") == "agar" and am is not None and asig.get("distribucion_agar") in dists:
         return am, at, asig["distribucion_agar"], True
     m0, t0 = (None, None)
     if en_curso.get("tipo_planta") == "agar":
-        m0, t0 = _mt(en_curso.get("modelo_agar"), en_curso.get("tamano_agar"), en_curso.get("variante_agar"))
+        m0, t0 = _modelo_tamano(en_curso.get("modelo_agar"), en_curso.get("tamano_agar"), en_curso.get("variante_agar"), mod=PAG, con_tamano=False)
     d0 = en_curso.get("distribucion_agar") if en_curso.get("distribucion_agar") in dists else DM.DISTRIBUCION_DEFECTO_AGAR
     return m0 or PAG.MODELO_BASE, t0 or PAG.TAMANO_BASE, d0, False
 
 
-def _grafico_agar(res: dict):
-    filas = [{"Día": i + 1, "Llegada": 1000 * v} for i, v in enumerate(res["serie_t_h"])]
-    spec = {"mark": {"type": "bar", "color": "#1b7a5a", "tooltip": True},
-            "encoding": {"x": {"field": "Día", "type": "ordinal", "title": "Día de operación",
-                               "axis": {"labelAngle": 0, "labelOverlap": True}},
-                         "y": {"field": "Llegada", "type": "quantitative", "title": "Llegada de alga seca (kg/h)"}},
-            "height": 280}
-    try:
-        grafico_barras(filas, spec, "des_agar_grafico")
-    except ImportError:                          # sin pandas: tabla en vez del gráfico
-        C.mostrar_tabla(filas, [("Día", "Día", "num", 0), ("Llegada", "Llegada (kg/h)", "num", 0)])
-
-
-def _metricas_agar(res: dict):
-    m = DM.resumen_llegada(res)
-    a, b, c, d = st.columns(4)
-    a.metric("Alga seca del año", C.fmt(m["total_t"], 0) + " t")
-    b.metric("Pico de la llegada", C.fmt(1000 * m["pico_t_h"], 0) + " kg/h")
-    c.metric("Percentil 95", C.fmt(1000 * m["p95_t_h"], 0) + " kg/h")
-    d.metric("Días de operación", C.fmt(m["dias"], 0), f"{C.fmt(m['horas_dia'], 0)} h por día", delta_color="off")
-    st.caption(C.esc(f"Media del año: {C.fmt(1000 * m['media_t_h'], 0)} kg/h de alga seca. La capacidad de diseño de la planta ideal es "
-                     "el percentil 95 por el factor de servicio (motor/sintesis.py)."))
-
-
 def _parametros_agar(res: dict):
+    """Muestra en un cuadro desplegable los parámetros del modelo, del tamaño y de la distribución de la llegada de alga seca, con sus fuentes."""
     P = DM.DISTRIBUCIONES[res["distribucion"]]; v = PAG.variante(res["variante"]); f = PAG.fuentes(v["id"])
     with st.expander("Parámetros del modelo, del tamaño y de la distribución, con sus fuentes"):
         filas = [dict(n="Agar en polvo al año (tamaño)", v=C.fmt(v["agar_t_ano"], 0), u="t", f=f["agar_t_ano"]),
@@ -365,35 +360,13 @@ def _parametros_agar(res: dict):
         C.mostrar_tabla(filas, [("n", "Parámetro", "txt", 0), ("v", "Valor", "cen", 0), ("u", "Unidad", "txt", 0), ("f", "Fuente", "txt", 0)])
 
 
-def _armar_agar(res: dict, nombre: str, auto: bool):
-    from pat_sim.motor import sintesis as SI
-    ss = st.session_state; v = res["variante"]
-    ss["desafio"] = DM.desafio_agar(res, nombre)
-    for k in ("rc_dT", "rc_Tfin", "esc_rubro", "op", "op_compra"):
-        ss.pop(k, None)
-    try:
-        if auto:
-            with st.spinner("Armando la planta ideal con la llegada de alga seca y las mejores alternativas…"):
-                nueva = SI.armar_planta("agar", res, economia=ss.get("economia"), desafio=ss["desafio"], variante=v)
-            C.fijar_planta(nueva)
-            inf = SI.informe(nueva)
-            st.success(C.esc(f"Planta ideal armada: {len(nueva.equipos)} equipos, "
-                             f"{C.fmt(1000 * inf['dimensionamiento']['materia_prima_diseno_t_h'], 0)} kg/h de alga seca de diseño y "
-                             f"{C.fmt(1000 * inf['dimensionamiento']['materia_prima_operacion_t_h'], 0)} kg/h en operación. "
-                             "Revísela en Planta ficticia (Diseño) y siga con Planta real y Equipos auxiliares."))
-        else:
-            C.fijar_planta(SI.planta_en_blanco("agar", res, ss["desafio"], variante=v))
-            st.success(C.esc(f"Carta en blanco: {PAG.variante(v)['nombre']}. Vaya a Planta ficticia (Diseño) para poner los equipos."))
-    except Exception as e:
-        st.error(f"No se pudo armar la planta: {e}")
-
-
 def _mostrar_agar(nombre: str, en_curso: dict, asig: dict):
+    """Dibuja la sección de agar del Desafío: modelo, tamaño y distribución de la llegada (fijos si el docente asignó el desafío), con su serie y parámetros."""
     ss = st.session_state
     modelos = list(PAG.IDS_MODELOS); tamanos = list(PAG.IDS_TAMANOS); dists = list(DM.IDS_DISTRIBUCIONES)
     _valida("des_agar_modelo", modelos); _valida("des_agar_tamano", tamanos); _valida("des_agar_distribucion", dists)
     m0, t0, d0, fijo = _valores_agar(en_curso, asig)
-    if fijo:                                     # la combinación la fijó el docente
+    if fijo:
         if ss.get("des_agar_modelo") != m0 or ss.get("des_agar_tamano") != t0 or ss.get("des_agar_distribucion") != d0:
             for k in ("des_agar_modelo", "des_agar_tamano", "des_agar_distribucion"):
                 ss.pop(k, None)
@@ -433,8 +406,8 @@ def _mostrar_agar(nombre: str, en_curso: dict, asig: dict):
     st.markdown(C.esc(f"**{tit}.** {expl}"))
     st.markdown(cursiva(C.esc(f"**Distribución {dn.lower()}** ({DM.texto_agar(P['forma'])}). {DM.EXPLICACION_AGAR.get(d, P['explicacion'])}")))
     st.markdown("##### Llegada diaria de alga seca")
-    _grafico_agar(res)
-    _metricas_agar(res)
+    _grafico(res, "agar")
+    _metricas(res, "agar")
     _parametros_agar(res)
     b1, b2 = st.columns(2)
     auto = b1.button("Armar la planta ideal automáticamente", type="primary", key="des_auto", width="stretch",
@@ -445,4 +418,4 @@ def _mostrar_agar(nombre: str, en_curso: dict, asig: dict):
                        help="La planta queda vacía, de este modelo de planta de agar agar y con esta llegada; usted elige y conecta los "
                             "equipos en Planta ficticia.")
     if auto or blanco:
-        _armar_agar(res, nombre, auto)
+        _armar(res, nombre, auto, "agar")

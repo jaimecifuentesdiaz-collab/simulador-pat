@@ -1,5 +1,5 @@
-"""Sistemas de costeo con factores de literatura (PAT 136, tarea T24, 13-11-2026): punto 11 de los comentarios del profesor
-Torres del 13-11-2026 (01 Requisitos y diseno/Comentarios_profesor_Torres_13nov2026.md).
+# Título: Sistemas de costeo con factores de literatura
+"""Sistemas de costeo con factores de literatura: punto 11 de los comentarios del profesor
 
 Pasa del costo de los equipos comprados (motor/costeo.py) a la inversión de la planta con cinco métodos seleccionables:
 
@@ -27,8 +27,8 @@ from __future__ import annotations
 import math
 
 from . import costos
+from ..datos import catalogos as _CAT, catalogos_adaptadores_etapa2 as _AD
 
-# ---------------------------------------------------------------- fuentes
 FUENTES_FACTORES = [
     dict(clave="ptw1991", referencia="Peters, M. S. y Timmerhaus, K. D. (1991). Plant Design and Economics for Chemical Engineers, "
                                      "4.a ed. McGraw-Hill, Nueva York. Capítulo 6: Tabla 17 (p. 183), Tabla 18 (p. 184), Tabla 25 (p. 203), "
@@ -88,17 +88,14 @@ FUENTES_FACTORES = [
                     "recipientes, bombas, compresores, hornos e instrumentación; año de edición no informado en el extracto"),
     dict(clave="dea2026", referencia="Danish Energy Agency (2026). Technology Data for Industrial Process Heat, hoja 2.a "
                                      "(motor/costos.py)",
-         archivo="", isbn="", doi="", url="", verificado="Fuente ya usada en la aplicación (PAT 123)"),
+         archivo="", isbn="", doi="", url="", verificado="Fuente ya usada en la aplicación"),
 ]
 FUENTE = {f["clave"]: f for f in FUENTES_FACTORES}
 
 LIT, LIT_T, SUP = "Literatura", "Literatura (transcrita; cotejar)", "Supuesto"
 
-# ---------------------------------------------------------------- tipos de planta
 TIPOS_PLANTA = {"solidos": "Planta de sólidos", "mixta": "Planta de sólidos y fluidos", "fluidos": "Planta de fluidos"}
 
-# ---------------------------------------------------------------- Lang
-# Factor × costo de los equipos = inversión de capital fijo (o total, según el juego elegido).
 LANG = {
     "original": dict(nombre="Lang original (1947, 1948)", solidos=3.10, mixta=3.63, fluidos=4.74, categoria=LIT,
                      fuente="Lang (1947, 1948), factores originales sobre el costo de los equipos, según Brown (2006), Tabla 3.1, p. 49; "
@@ -113,8 +110,6 @@ LANG = {
                                      "de trabajo) sobre el costo de los equipos entregados"),
 }
 
-# ---------------------------------------------------------------- Hand
-# clase → (factor, nombre, fuente, categoría). Equipos de acero al carbono (Brown, 2006, Tabla 3.2).
 _F_BROWN = "Hand (1958), según Brown (2006), Tabla 3.2, p. 50"
 HAND = {
     "columna": (4.0, "Columnas de fraccionamiento", _F_BROWN, LIT),
@@ -127,9 +122,6 @@ HAND = {
     "otros": (2.5, "Otros equipos", _F_BROWN, LIT),
 }
 
-# ---------------------------------------------------------------- desglose por ítems (Peters y Timmerhaus, 1991, Tabla 17)
-# (clave, nombre, % sólidos, % sólidos y fluidos, % fluidos, grupo) sobre el costo de los equipos entregados (= 100).
-# La tabla corresponde a ampliaciones mayores de plantas en un sitio existente (encabezado de la Tabla 17).
 _F_T17 = "Peters y Timmerhaus (1991), 4.a ed., Tabla 17, p. 183"
 DESGLOSE_PTW = [
     ("instalacion", "Instalación de los equipos", 45, 39, 47, "directo"),
@@ -145,18 +137,15 @@ DESGLOSE_PTW = [
     ("contratista", "Honorarios del contratista (cerca de 5 % de los costos directos e indirectos)", 17, 18, 21, "indirecto"),
     ("contingencias", "Contingencias (cerca de 10 % de los costos directos e indirectos)", 34, 36, 42, "indirecto"),
 ]
-CAPITAL_TRABAJO_PTW = dict(solidos=68, mixta=74, fluidos=86)     # Tabla 17: cerca de 15 % de la inversión de capital total
+CAPITAL_TRABAJO_PTW = dict(solidos=68, mixta=74, fluidos=86)
 
-# ---------------------------------------------------------------- módulo desnudo (Guthrie, Turton)
-F_TM = 1.18          # C_TM = 1,18·ΣC_BM: 15 % de contingencias y 3 % de honorarios (Turton et al., 2003, ec. 5.15)
-F_GR = 0.50          # C_GR = C_TM + 0,50·ΣC_BM0: instalaciones auxiliares de una planta nueva (Turton et al., 2003, ec. 5.16)
+F_TM = 1.18
+F_GR = 0.50
 FUENTE_TM = "Turton et al. (2003), 2.a ed., ec. 5.15 (C_TM = 1,18·ΣC_BM) y ec. 5.16 (C_GR = C_TM + 0,50·ΣC_BM0)"
 MATERIALES = {"carbono": "Acero al carbono", "inoxidable": "Acero inoxidable"}
 _F_T18 = "Turton et al. (2018), 5.a ed., Apéndice A, Tablas A.2 y A.4 y sección A.3.1, transcritas en ChemEngDPpy (capex.py)"
 _F_EJ = ("Turton et al. (2003), 2.a ed., ejemplo ilustrativo del cap. 5 (intercambiador de tubo y carcasa de 100 m², 2001): "
          "Cp0 = 25 kUS$, C_BM0 = 82,3 kUS$, inoxidable a 1 bar 154 kUS$ y acero al carbono a 100 bar 98,1 kUS$")
-# familia → B1, B2, FM por material, constantes de presión (C1, C2, C3, Pmín, Pmáx en barg) o None, fuente y categoría.
-# Las familias «directas» tienen el F_BM tabulado (B2 = 0 o B1 = 0).
 TURTON_BM = {
     "hx_tubo_carcasa": dict(nombre="Intercambiador de tubo y carcasa", B1=1.63, B2=1.66, FM=dict(carbono=1.0, inoxidable=2.73),
                             fp=(0.03881, -0.11272, 0.08183, 5.0, 140.0), categoria=LIT,
@@ -182,10 +171,7 @@ TURTON_BM = {
                               "cotejar con la tabla de factores directos del Apéndice A de Turton et al. (2018)"),
 }
 
-# ---------------------------------------------------------------- familias de los ítems de costeo (claves de motor/costeo.py)
-# clave → (clase de Hand, familia de Turton, fase para el tipo de planta, nota de la asignación)
-# fase: «fluido», «solido», «servicio» (no cuenta para el tipo de planta) o «granel» (cañerías y cable: ya en los factores).
-_AS = "Asignación de T24 (Supuesto): "
+_AS = "Asignación (Supuesto): "
 FAMILIAS = {
     "intercambiador": ("intercambiador", "hx_tubo_carcasa", "fluido", ""),
     "bomba_centrifuga": ("bomba", "bomba_centrifuga", "fluido", ""),
@@ -217,7 +203,6 @@ FAMILIAS = {
     "sierra_lena": ("otros", "maquinaria", "solido", ""),
     "ensacado_acopio": ("otros", "maquinaria", "solido", ""),
     "generico": ("otros", "maquinaria", "solido", "Equipo sin referencia propia (Supuesto)"),
-    # PAT 143 b: agar agar
     "recepcion_alga": ("otros", "maquinaria", "solido", ""),
     "estanque_lavado_alga": ("recipiente", "recipiente_vertical", "fluido", _AS + "estanque agitado"),
     "reactor_alcalino_agar": ("recipiente", "recipiente_vertical", "fluido", _AS + "estanque agitado con camisa"),
@@ -227,10 +212,8 @@ FAMILIAS = {
     "enfriador_extracto_agar": ("intercambiador", "hx_tubo_carcasa", "fluido", _AS + "intercambiador de placas tratado como de tubo y carcasa"),
     "prensa_gel_agar": ("otros", "maquinaria", "solido", ""),
 }
-CLAVES_RECUPERACION = ("intercambiador", "bomba_calor")      # las mismas de recuperacion_usd en motor/costeo.py
+CLAVES_RECUPERACION = ("intercambiador", "bomba_calor")
 
-# ---------------------------------------------------------------- operación: mantención y costos fijos (% del capital fijo)
-# clave → (valor por defecto en %, rango (mín, máx) en %, base, fuente, categoría)
 OM = {
     "mantencion": (6.0, (2.0, 11.0), "capital fijo",
                    "Peters y Timmerhaus (1991), 4.a ed., Tabla 25, p. 203: 2 a 6 % en procesos simples, 5 a 9 % en procesos "
@@ -249,9 +232,8 @@ OM = {
 OM_NOMBRES = dict(mantencion="Mantención y reparaciones", suministros="Suministros de operación", seguros="Seguros",
                   impuestos="Impuestos territoriales")
 MANTENCION_PCT = OM["mantencion"][0]
-MANTENCION_POR_PROCESO = {"simple": (2.0, 6.0), "promedio": (5.0, 9.0), "complejo": (7.0, 11.0)}   # Peters y Timmerhaus (1991), Tabla 25
+MANTENCION_POR_PROCESO = {"simple": (2.0, 6.0), "promedio": (5.0, 9.0), "complejo": (7.0, 11.0)}
 
-# ---------------------------------------------------------------- métodos
 METODOS = {
     "factor_unico": dict(nombre="Factor único", fuente="Factor 2,5 = 1/0,40, fracción de equipo de la Danish Energy Agency "
                                                        "(2026), hoja 2.a (motor/costos.py); Supuesto", categoria=SUP),
@@ -263,9 +245,45 @@ METODOS = {
 }
 
 
+def lang() -> dict[str, dict]:
+    """Factores de Lang por tipo de planta desde cat_factor_costo; sin catálogo, LANG del código."""
+    return _CAT.catalogo("cat_factor_costo", _AD.factores_lang, lambda: LANG)
+
+
+def hand() -> dict[str, tuple]:
+    """Factores de Hand por tipo de equipo desde cat_factor_costo; sin catálogo, HAND del código."""
+    return _CAT.catalogo("cat_factor_costo", _AD.factores_hand, lambda: HAND)
+
+
+def desglose_ptw() -> list[tuple]:
+    """Desglose de Peters y Timmerhaus desde cat_factor_costo; sin catálogo, DESGLOSE_PTW del código."""
+    return _CAT.catalogo("cat_factor_costo", _AD.factores_desglose, lambda: DESGLOSE_PTW)
+
+
+def turton_bm() -> dict[str, dict]:
+    """Constantes del módulo desnudo de Turton desde cat_factor_costo; sin catálogo, TURTON_BM del código."""
+    return _CAT.catalogo("cat_factor_costo", _AD.factores_turton, lambda: TURTON_BM)
+
+
+def om() -> dict[str, tuple]:
+    """Porcentajes de operación fija desde cat_factor_costo; sin catálogo, OM del código."""
+    return _CAT.catalogo("cat_factor_costo", _AD.factores_operacion, lambda: OM)
+
+
+def metodos() -> dict[str, dict]:
+    """Sistemas de costeo con su nombre, fuente y categoría desde cat_factor_costo; sin catálogo, METODOS del código."""
+    return _CAT.catalogo("cat_factor_costo", _AD.factores_metodos, lambda: METODOS)
+
+
+def familias() -> dict[str, tuple]:
+    """Familia de Hand, equipo de Turton, fase y nota de cada clave de costeo desde cat_equipo; sin catálogo, FAMILIAS del código."""
+    return _CAT.catalogo("cat_equipo", _AD.familias_costo, lambda: FAMILIAS)
+
+
 def familia(clave: str) -> dict:
     """Clase de Hand, familia de Turton, fase y nota de un ítem de costeo (sin dato: «otros», maquinaria, sólido)."""
-    h, t, fase, nota = FAMILIAS.get(clave, FAMILIAS["generico"])
+    fams = familias()
+    h, t, fase, nota = fams.get(clave) or fams.get("generico") or FAMILIAS["generico"]
     return dict(hand=h, turton=t, fase=fase, nota=nota)
 
 
@@ -273,8 +291,8 @@ def _clave(f: dict) -> str:
     """Clave de costeo de una fila (las filas de costeo.costear la traen; si no, se busca por el nombre del tipo)."""
     if f.get("clave"):
         return f["clave"]
-    from .costeo import REFERENCIAS
-    return next((k for k, r in REFERENCIAS.items() if r["nombre"] == f.get("tipo")), "generico")
+    from .costeo import referencias
+    return next((k for k, r in referencias().items() if r["nombre"] == f.get("tipo")), "generico")
 
 
 def tipo_planta(filas: list[dict], tipo: str | None = None) -> dict:
@@ -295,7 +313,7 @@ def tipo_planta(filas: list[dict], tipo: str | None = None) -> dict:
         t = "mixta"
     else:
         t = "fluidos" if frac >= 0.7 else ("solidos" if frac <= 0.3 else "mixta")
-    j = ("Supuesto de T24: " + (f"{frac * 100:.0f} % del costo de los equipos de proceso maneja fluidos".replace(".", ",")
+    j = ("Supuesto: " + (f"{frac * 100:.0f} % del costo de los equipos de proceso maneja fluidos".replace(".", ",")
                                  if frac is not None else "sin equipos de proceso") +
          " (≥ 70 % fluidos, ≤ 30 % sólidos, entre ambos mixta)")
     return dict(tipo=t, nombre=TIPOS_PLANTA[t], frac_fluidos=frac, justificacion=j)
@@ -303,7 +321,7 @@ def tipo_planta(filas: list[dict], tipo: str | None = None) -> dict:
 
 def factor_presion(familia_turton: str, P_barg: float = 0.0) -> tuple[float, str]:
     """FP de Turton: log10 FP = C1 + C2·log10 P + C3·(log10 P)², P en barg; bajo el rango, 1; sobre el rango, el del máximo."""
-    fam = TURTON_BM.get(familia_turton)
+    fam = turton_bm().get(familia_turton)
     if fam is None or fam.get("fp") is None or not P_barg or P_barg <= 0:
         return 1.0, ""
     C1, C2, C3, lo, hi = fam["fp"]
@@ -320,14 +338,15 @@ def factor_presion(familia_turton: str, P_barg: float = 0.0) -> tuple[float, str
 def f_bm(familia_turton: str, material: str = "inoxidable", P_barg: float = 0.0, precio_en_material: bool = True) -> dict:
     """F_BM = B1 + B2·FM·FP y su factor sobre el precio de la aplicación. Si el precio ya es del material elegido
     (precio_en_material), Cp0 = Cp/(FM·FP) y C_BM = Cp·(B1 + B2·FM·FP)/(FM·FP); si es de acero al carbono, C_BM = Cp·F_BM."""
-    fam = TURTON_BM.get(familia_turton) or TURTON_BM["maquinaria"]
+    tabla = turton_bm()
+    fam = tabla.get(familia_turton) or tabla.get("maquinaria") or TURTON_BM["maquinaria"]
     FM = float(fam["FM"].get(material, fam["FM"].get("inoxidable", 1.0)))
     FP, nota = factor_presion(familia_turton, P_barg)
     F = fam["B1"] + fam["B2"] * FM * FP
     F0 = fam["B1"] + fam["B2"]
-    if fam["B2"] == 0.0:                         # F_BM tabulado sin material ni presión
+    if fam["B2"] == 0.0:
         FM, FP = 1.0, 1.0
-    elif fam["B1"] == 0.0:                       # compresores: F_BM = B2·FM (Turton) con FM relativo al acero al carbono
+    elif fam["B1"] == 0.0:
         FP = 1.0; F = fam["B2"] * FM
     div = FM * FP if precio_en_material else 1.0
     return dict(familia=familia_turton, nombre=fam["nombre"], B1=fam["B1"], B2=fam["B2"], FM=FM, FP=FP, F_BM=F, F_BM0=F0,
@@ -336,7 +355,140 @@ def f_bm(familia_turton: str, material: str = "inoxidable", P_barg: float = 0.0,
 
 
 def _total(filas):
+    """Suma el costo en USD de las filas, contando como 0 las que no lo traen."""
     return float(sum(float(f.get("costo_usd") or 0.0) for f in filas))
+
+
+def _aplicar_factor_unico(metodo: str, M: dict, filas: list[dict], f_inst: float, tp: dict) -> dict:
+    """Inversión con el factor único de instalación sobre todas las filas, granel incluido, y su desglose en dos ítems."""
+    por_eq = []
+    base = _total(filas)
+    rec = float(sum(float(f.get("costo_usd") or 0) for f in filas if _clave(f) in CLAVES_RECUPERACION))
+    for f in filas:
+        c = float(f.get("costo_usd") or 0)
+        por_eq.append(dict(equipo=f.get("equipo"), nombre=f.get("nombre"), clave=_clave(f), costo_usd=c, factor=f_inst,
+                           instalado_usd=c * f_inst, fuente=M["fuente"]))
+    desglose = [dict(item="Equipos", porcentaje=100.0, usd=base, fuente="Costeo de la planta"),
+                dict(item=f"Instalación y resto de la planta (factor {f_inst:g} − 1)".replace(".", ","),
+                     porcentaje=(f_inst - 1) * 100, usd=base * (f_inst - 1), fuente=M["fuente"])]
+    return dict(metodo=metodo, nombre=M["nombre"], fuente=M["fuente"], categoria=M["categoria"], tipo_planta=tp,
+                base_usd=base, excluidos_usd=0.0, total_usd=base * f_inst, factor_efectivo=f_inst,
+                recuperacion_usd=rec * f_inst, desglose=desglose, por_equipo=por_eq, avisos=[])
+
+
+def _base_sin_granel(filas: list[dict], entrega_pct: float, avisos: list) -> tuple[float, float, float]:
+    """Base de equipos sin granel (cañerías y cable) con flete; devuelve (base, excluido, factor de entrega) y avisa de ambos."""
+    granel = [f for f in filas if familia(_clave(f))["fase"] == "granel"]
+    equipos = [f for f in filas if familia(_clave(f))["fase"] != "granel"]
+    excl = _total(granel)
+    if granel:
+        avisos.append("Cañerías y cable eléctrico de la lista (US$ " + f"{excl:,.0f}".replace(",", ".") + ") quedan fuera de la "
+                      "base: el método ya los incluye en sus factores")
+    ent = 1.0 + max(float(entrega_pct or 0.0), 0.0) / 100.0
+    if entrega_pct:
+        avisos.append(f"Flete hasta la planta de {entrega_pct:g} % sobre el precio (Supuesto del usuario)".replace(".", ","))
+    return _total(equipos) * ent, excl, ent
+
+
+def _desglose_lang(tp: dict, base: float, lang_fuente: str, entrega_pct: float) -> tuple[float, str, list]:
+    """Factor de Lang del tipo de planta, su fuente y el desglose de dos ítems (equipos y resto de la planta)."""
+    tabla_lang = lang()
+    L = tabla_lang.get(lang_fuente) or tabla_lang.get("original") or LANG["original"]
+    fac = float(L[tp["tipo"]]); fuente = L["fuente"]
+    desglose = [dict(item="Equipos" + (" entregados" if entrega_pct else ""), porcentaje=100.0, usd=base, fuente="Costeo de la planta"),
+                dict(item=f"Resto de la planta ({tp['nombre'].lower()}, factor {fac:g})".replace(".", ","),
+                     porcentaje=(fac - 1) * 100, usd=base * (fac - 1), fuente=fuente)]
+    return fac, fuente, desglose
+
+
+def _desglose_ptw_por_items(tp: dict, base: float, entrega_pct: float, incluir_terreno: bool, avisos: list) -> tuple[float, str, list]:
+    """Factor total del desglose de Peters y Timmerhaus (Tabla 17) para el tipo de planta, su fuente y el desglose ítem por ítem."""
+    col = {"solidos": 2, "mixta": 3, "fluidos": 4}[tp["tipo"]]
+    fuente = _F_T17
+    desglose = [dict(item="Equipos" + (" entregados" if entrega_pct else ""), porcentaje=100.0, usd=base, grupo="directo",
+                     fuente="Costeo de la planta")]
+    for fila in desglose_ptw():
+        if fila[0] == "terreno" and not incluir_terreno:
+            continue
+        p = float(fila[col])
+        desglose.append(dict(item=fila[1], clave=fila[0], porcentaje=p, usd=base * p / 100, grupo=fila[5], fuente=_F_T17))
+    fac = sum(d["porcentaje"] for d in desglose) / 100.0
+    if not incluir_terreno:
+        avisos.append("Sin terreno: se resta el 6 % de la Tabla 17")
+    return fac, fuente, desglose
+
+
+def _inversion_lang_o_desglose(metodo: str, filas: list[dict], tp: dict, base: float, ent: float, lang_fuente: str,
+                               entrega_pct: float, incluir_terreno: bool, avisos: list) -> tuple[float, list, list]:
+    """Inversión con un factor único sobre los equipos (Lang o desglose de Peters y Timmerhaus). Devuelve (total, desglose,
+    factor e instalado de cada fila); el granel queda con factor 0."""
+    if metodo == "lang":
+        fac, fuente, desglose = _desglose_lang(tp, base, lang_fuente, entrega_pct)
+    else:
+        fac, fuente, desglose = _desglose_ptw_por_items(tp, base, entrega_pct, incluir_terreno, avisos)
+    por_eq = []
+    fac_precio = fac * ent
+    for f in filas:
+        c = float(f.get("costo_usd") or 0); g = familia(_clave(f))["fase"] == "granel"
+        por_eq.append(dict(equipo=f.get("equipo"), nombre=f.get("nombre"), clave=_clave(f), costo_usd=c, factor=0.0 if g else fac_precio,
+                           instalado_usd=0.0 if g else c * fac_precio, fuente=fuente))
+    return base * fac, desglose, por_eq
+
+
+def _inversion_hand(filas: list[dict], ent: float, avisos: list) -> tuple[float, list, list]:
+    """Inversión con los factores de Hand por clase de equipo. Devuelve (total, desglose por clase del mayor al menor, factor e
+    instalado de cada fila) y agrega a avisos el alcance del método."""
+    total = 0.0; por_clase = {}; por_eq = []
+    for f in filas:
+        c = float(f.get("costo_usd") or 0); fam = familia(_clave(f))
+        if fam["hand"] is None:
+            por_eq.append(dict(equipo=f.get("equipo"), nombre=f.get("nombre"), clave=_clave(f), costo_usd=c, factor=0.0,
+                               instalado_usd=0.0, fuente=fam["nota"]))
+            continue
+        h = hand().get(fam["hand"]) or HAND[fam["hand"]]; inst = c * ent * h[0]; total += inst
+        pc = por_clase.setdefault(fam["hand"], dict(item=h[1], factor=h[0], equipos_usd=0.0, usd=0.0, fuente=h[2]))
+        pc["equipos_usd"] += c * ent; pc["usd"] += inst
+        por_eq.append(dict(equipo=f.get("equipo"), nombre=f.get("nombre"), clave=_clave(f), costo_usd=c, factor=h[0] * ent,
+                           instalado_usd=inst, clase=h[1], fuente=h[2] + (f". {fam['nota']}" if fam["nota"] else "")))
+    desglose = sorted(por_clase.values(), key=lambda d: -d["usd"])
+    avisos.append("Hand entrega el costo de la planta dentro de los límites de batería, con factores para equipos de acero "
+                  "al carbono (Brown, 2006, Tabla 3.2); no incluye instalaciones fuera de esos límites")
+    return total, desglose, por_eq
+
+
+def _inversion_turton(filas: list[dict], ent: float, material: str, P_barg: float, precio_en_material: bool, ampliacion: bool,
+                      avisos: list) -> tuple[float, list, list]:
+    """Inversión con el módulo desnudo de Turton (C_TM = 1,18·ΣC_BM más 0,50·ΣC_BM0 en planta nueva); devuelve (total, desglose,
+    factor e instalado por fila) y agrega a avisos las notas de presión y de material."""
+    s_bm = s_bm0 = 0.0; por_fam = {}; por_eq = []
+    for f in filas:
+        c = float(f.get("costo_usd") or 0); fam = familia(_clave(f))
+        if fam["turton"] is None:
+            por_eq.append(dict(equipo=f.get("equipo"), nombre=f.get("nombre"), clave=_clave(f), costo_usd=c, factor=0.0,
+                               instalado_usd=0.0, fuente=fam["nota"]))
+            continue
+        b = f_bm(fam["turton"], material, P_barg, precio_en_material)
+        cbm = c * ent * b["factor_sobre_precio"]; cbm0 = c * ent * b["factor0_sobre_precio"]
+        s_bm += cbm; s_bm0 += cbm0
+        inst = F_TM * cbm + (0.0 if ampliacion else F_GR * cbm0)
+        pf = por_fam.setdefault(fam["turton"], dict(item=b["nombre"], F_BM=b["F_BM"], FM=b["FM"], FP=b["FP"],
+                                                    factor=b["factor_sobre_precio"], equipos_usd=0.0, usd=0.0,
+                                                    fuente=b["fuente"], categoria=b["categoria"]))
+        pf["equipos_usd"] += c * ent; pf["usd"] += cbm
+        if b["nota"]:
+            avisos.append(f"{f.get('equipo')}: {b['nota']}")
+        por_eq.append(dict(equipo=f.get("equipo"), nombre=f.get("nombre"), clave=_clave(f), costo_usd=c,
+                           factor=inst / c if c else 0.0, instalado_usd=inst, F_BM=b["F_BM"], FM=b["FM"], FP=b["FP"],
+                           C_BM=cbm, fuente=b["fuente"] + (f". {fam['nota']}" if fam["nota"] else "")))
+    desglose = sorted(por_fam.values(), key=lambda d: -d["usd"])
+    desglose.append(dict(item="Contingencias y honorarios (18 % de ΣC_BM)", factor=F_TM - 1, usd=(F_TM - 1) * s_bm, fuente=FUENTE_TM))
+    if not ampliacion:
+        desglose.append(dict(item="Instalaciones auxiliares de planta nueva (50 % de ΣC_BM0)", factor=F_GR, usd=F_GR * s_bm0,
+                             fuente=FUENTE_TM))
+    total = F_TM * s_bm + (0.0 if ampliacion else F_GR * s_bm0)
+    avisos.append(f"Material {MATERIALES.get(material, material).lower()}; los precios "
+                  + ("ya son de ese material (Cp0 = Cp/(FM·FP))" if precio_en_material else "se toman como de acero al carbono (Cp0 = Cp)"))
+    return total, desglose, por_eq
 
 
 def aplicar(metodo: str, filas: list[dict], f_inst: float = costos.F_INSTALACION, tipo: str | None = None,
@@ -347,107 +499,21 @@ def aplicar(metodo: str, filas: list[dict], f_inst: float = costos.F_INSTALACION
     factor_efectivo, recuperacion_usd (recuperadores con su parte de la inversión), desglose (ítems con su fuente) y
     por_equipo (factor e instalado de cada fila). entrega_pct: flete hasta la planta sobre el precio (Supuesto, 0 por defecto:
     los precios de la aplicación se toman como puestos en planta)."""
-    if metodo not in METODOS:
+    tabla_metodos = metodos()
+    if metodo not in tabla_metodos:
         raise ValueError(f"Método de costeo desconocido: {metodo}")
-    M = METODOS[metodo]
-    avisos, desglose, por_eq = [], [], []
+    M = tabla_metodos[metodo]
+    avisos = []
     tp = tipo_planta(filas, tipo)
-    if metodo == "factor_unico":                 # exactamente lo de costeo.costear (base con cañerías y cable)
-        base = _total(filas)
-        rec = float(sum(float(f.get("costo_usd") or 0) for f in filas if _clave(f) in CLAVES_RECUPERACION))
-        for f in filas:
-            c = float(f.get("costo_usd") or 0)
-            por_eq.append(dict(equipo=f.get("equipo"), nombre=f.get("nombre"), clave=_clave(f), costo_usd=c, factor=f_inst,
-                               instalado_usd=c * f_inst, fuente=M["fuente"]))
-        desglose = [dict(item="Equipos", porcentaje=100.0, usd=base, fuente="Costeo de la planta"),
-                    dict(item=f"Instalación y resto de la planta (factor {f_inst:g} − 1)".replace(".", ","),
-                         porcentaje=(f_inst - 1) * 100, usd=base * (f_inst - 1), fuente=M["fuente"])]
-        return dict(metodo=metodo, nombre=M["nombre"], fuente=M["fuente"], categoria=M["categoria"], tipo_planta=tp,
-                    base_usd=base, excluidos_usd=0.0, total_usd=base * f_inst, factor_efectivo=f_inst,
-                    recuperacion_usd=rec * f_inst, desglose=desglose, por_equipo=por_eq, avisos=avisos)
-    granel = [f for f in filas if familia(_clave(f))["fase"] == "granel"]
-    equipos = [f for f in filas if familia(_clave(f))["fase"] != "granel"]
-    excl = _total(granel)
-    if granel:
-        avisos.append("Cañerías y cable eléctrico de la lista (US$ " + f"{excl:,.0f}".replace(",", ".") + ") quedan fuera de la "
-                      "base: el método ya los incluye en sus factores")
-    ent = 1.0 + max(float(entrega_pct or 0.0), 0.0) / 100.0
-    if entrega_pct:
-        avisos.append(f"Flete hasta la planta de {entrega_pct:g} % sobre el precio (Supuesto del usuario)".replace(".", ","))
-    base = _total(equipos) * ent
-    k = tp["tipo"]
+    if metodo == "factor_unico":
+        return _aplicar_factor_unico(metodo, M, filas, f_inst, tp)
+    base, excl, ent = _base_sin_granel(filas, entrega_pct, avisos)
     if metodo in ("lang", "desglose"):
-        if metodo == "lang":
-            L = LANG.get(lang_fuente) or LANG["original"]
-            fac = float(L[k]); fuente = L["fuente"]
-            desglose = [dict(item="Equipos" + (" entregados" if entrega_pct else ""), porcentaje=100.0, usd=base, fuente="Costeo de la planta"),
-                        dict(item=f"Resto de la planta ({tp['nombre'].lower()}, factor {fac:g})".replace(".", ","),
-                             porcentaje=(fac - 1) * 100, usd=base * (fac - 1), fuente=fuente)]
-        else:
-            col = {"solidos": 2, "mixta": 3, "fluidos": 4}[k]
-            fuente = _F_T17
-            desglose = [dict(item="Equipos" + (" entregados" if entrega_pct else ""), porcentaje=100.0, usd=base, grupo="directo",
-                             fuente="Costeo de la planta")]
-            for fila in DESGLOSE_PTW:
-                if fila[0] == "terreno" and not incluir_terreno:
-                    continue
-                p = float(fila[col])
-                desglose.append(dict(item=fila[1], clave=fila[0], porcentaje=p, usd=base * p / 100, grupo=fila[5], fuente=_F_T17))
-            fac = sum(d["porcentaje"] for d in desglose) / 100.0
-            if not incluir_terreno:
-                avisos.append("Sin terreno: se resta el 6 % de la Tabla 17")
-        fac_precio = fac * ent
-        for f in filas:
-            c = float(f.get("costo_usd") or 0); g = familia(_clave(f))["fase"] == "granel"
-            por_eq.append(dict(equipo=f.get("equipo"), nombre=f.get("nombre"), clave=_clave(f), costo_usd=c, factor=0.0 if g else fac_precio,
-                               instalado_usd=0.0 if g else c * fac_precio, fuente=fuente))
-        total = base * fac
+        total, desglose, por_eq = _inversion_lang_o_desglose(metodo, filas, tp, base, ent, lang_fuente, entrega_pct, incluir_terreno, avisos)
     elif metodo == "hand":
-        total = 0.0; por_clase = {}
-        for f in filas:
-            c = float(f.get("costo_usd") or 0); fam = familia(_clave(f))
-            if fam["hand"] is None:
-                por_eq.append(dict(equipo=f.get("equipo"), nombre=f.get("nombre"), clave=_clave(f), costo_usd=c, factor=0.0,
-                                   instalado_usd=0.0, fuente=fam["nota"]))
-                continue
-            h = HAND[fam["hand"]]; inst = c * ent * h[0]; total += inst
-            pc = por_clase.setdefault(fam["hand"], dict(item=h[1], factor=h[0], equipos_usd=0.0, usd=0.0, fuente=h[2]))
-            pc["equipos_usd"] += c * ent; pc["usd"] += inst
-            por_eq.append(dict(equipo=f.get("equipo"), nombre=f.get("nombre"), clave=_clave(f), costo_usd=c, factor=h[0] * ent,
-                               instalado_usd=inst, clase=h[1], fuente=h[2] + (f". {fam['nota']}" if fam["nota"] else "")))
-        desglose = sorted(por_clase.values(), key=lambda d: -d["usd"])
-        avisos.append("Hand entrega el costo de la planta dentro de los límites de batería, con factores para equipos de acero "
-                      "al carbono (Brown, 2006, Tabla 3.2); no incluye instalaciones fuera de esos límites")
-    else:                                         # módulo desnudo
-        s_bm = s_bm0 = 0.0; por_fam = {}
-        for f in filas:
-            c = float(f.get("costo_usd") or 0); fam = familia(_clave(f))
-            if fam["turton"] is None:
-                por_eq.append(dict(equipo=f.get("equipo"), nombre=f.get("nombre"), clave=_clave(f), costo_usd=c, factor=0.0,
-                                   instalado_usd=0.0, fuente=fam["nota"]))
-                continue
-            b = f_bm(fam["turton"], material, P_barg, precio_en_material)
-            cbm = c * ent * b["factor_sobre_precio"]; cbm0 = c * ent * b["factor0_sobre_precio"]
-            s_bm += cbm; s_bm0 += cbm0
-            inst = F_TM * cbm + (0.0 if ampliacion else F_GR * cbm0)
-            pf = por_fam.setdefault(fam["turton"], dict(item=b["nombre"], F_BM=b["F_BM"], FM=b["FM"], FP=b["FP"],
-                                                        factor=b["factor_sobre_precio"], equipos_usd=0.0, usd=0.0,
-                                                        fuente=b["fuente"], categoria=b["categoria"]))
-            pf["equipos_usd"] += c * ent; pf["usd"] += cbm
-            if b["nota"]:
-                avisos.append(f"{f.get('equipo')}: {b['nota']}")
-            por_eq.append(dict(equipo=f.get("equipo"), nombre=f.get("nombre"), clave=_clave(f), costo_usd=c,
-                               factor=inst / c if c else 0.0, instalado_usd=inst, F_BM=b["F_BM"], FM=b["FM"], FP=b["FP"],
-                               C_BM=cbm, fuente=b["fuente"] + (f". {fam['nota']}" if fam["nota"] else "")))
-        desglose = sorted(por_fam.values(), key=lambda d: -d["usd"])
-        desglose.append(dict(item="Contingencias y honorarios (18 % de ΣC_BM)", factor=F_TM - 1, usd=(F_TM - 1) * s_bm, fuente=FUENTE_TM))
-        if not ampliacion:
-            desglose.append(dict(item="Instalaciones auxiliares de planta nueva (50 % de ΣC_BM0)", factor=F_GR, usd=F_GR * s_bm0,
-                                 fuente=FUENTE_TM))
-        total = F_TM * s_bm + (0.0 if ampliacion else F_GR * s_bm0)
-        fuente = METODOS[metodo]["fuente"]
-        avisos.append(f"Material {MATERIALES.get(material, material).lower()}; los precios "
-                      + ("ya son de ese material (Cp0 = Cp/(FM·FP))" if precio_en_material else "se toman como de acero al carbono (Cp0 = Cp)"))
+        total, desglose, por_eq = _inversion_hand(filas, ent, avisos)
+    else:
+        total, desglose, por_eq = _inversion_turton(filas, ent, material, P_barg, precio_en_material, ampliacion, avisos)
     rec = float(sum(p["instalado_usd"] for p in por_eq if p["clave"] in CLAVES_RECUPERACION))
     return dict(metodo=metodo, nombre=M["nombre"], fuente=M["fuente"], categoria=M["categoria"], tipo_planta=tp, base_usd=base,
                 excluidos_usd=excl, total_usd=float(total), factor_efectivo=(total / base if base > 0 else 0.0),
@@ -461,8 +527,9 @@ def operacion_fija(inversion: float, mantencion_pct: float | None = None, sumini
     v = dict(mantencion=mantencion_pct, suministros=suministros_pct, seguros=seguros_pct, impuestos=impuestos_pct)
     inv = max(float(inversion or 0.0), 0.0)
     filas, mant = [], 0.0
+    tabla_om = om()
     for k in ("mantencion", "suministros", "seguros", "impuestos"):
-        d, rango, base_txt, fuente, cat = OM[k]
+        d, rango, base_txt, fuente, cat = tabla_om.get(k) or OM[k]
         pct = float(d if v[k] is None else v[k])
         base = mant if base_txt == "mantención" else inv
         monto = base * pct / 100.0

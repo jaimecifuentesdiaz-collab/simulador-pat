@@ -1,13 +1,14 @@
-"""Excel de ida y vuelta de la planta (PAT 134), como las tablas globales y el Excel Import/Export de FlexSim.
+# Título: Excel de ida y vuelta de la planta, como las tablas globales y el Excel Import/Export de FlexSim
+"""Excel de ida y vuelta de la planta, como las tablas globales y el Excel Import/Export de FlexSim.
 
-plantilla_xlsx arma un libro con las tablas de la planta (parámetros editables, capacidades, supuestos de temporada,
+Plantilla_xlsx arma un libro con las tablas de la planta (parámetros editables, capacidades, supuestos de temporada,
 economía y datos medidos); el usuario lo edita en Excel y lo sube; leer_xlsx lo lee con zipfile y xml.etree (sin
 openpyxl, que no está en el entorno), validar compara cada celda con la planta y entrega cambios, errores y avisos en
 español, y aplicar pone los cambios en la planta con la fuente «Excel subido por el usuario, fecha». resultados_xlsx
 exporta los resultados de las corridas (turnos de Operación, temporada por día, distribuciones ajustadas y recuperación
 de calor). Los libros se escriben con motor/exportar.py (SpreadsheetML a mano): texto a la izquierda, números al centro,
 dinero a la derecha y sin paneles inmovilizados.
-Diseño en 01 Requisitos y diseno/Diseno_FlexSim_PAT134_02nov2026.md."""
+"""
 from __future__ import annotations
 import io, math, re, unicodedata, zipfile
 import xml.etree.ElementTree as ET
@@ -15,9 +16,8 @@ from datetime import date, datetime
 from . import exportar as X
 from . import datos_planta as DP
 from .equipos import OPCIONALES
+from ..datos import catalogos as _CAT, catalogos_adaptadores_etapa2 as _AD
 
-# PAT 134: dos estilos más sobre los de exportar.py (número general al centro y dinero general a la derecha), para que
-# las cifras editables se vean con todos sus decimales; se agregan al styles.xml del libro sin tocar exportar.py
 GEN, GEN_CLP = 16, 17
 _XF_EXTRA = ('<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment horizontal="center" vertical="top"/></xf>'
              '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment horizontal="right" vertical="top"/></xf>')
@@ -34,8 +34,6 @@ COLS_TEM = [("parametro", "Parámetro"), ("descripcion", "Descripción"), ("valo
 COLS_ECO = [("parametro", "Parámetro"), ("descripcion", "Descripción"), ("valor", "Valor"), ("unidad", "Unidad"), ("fuente", "Fuente")]
 ALIAS = {"id": "equipo", "id del equipo": "equipo", "nombre": "nombre_equipo", "capacidad nominal": "capacidad"}
 
-# Temporada: clave del dict de la sesión (ui/p_temporada.py), nombre, unidad, clave en temporada.SUPUESTOS, factor de la
-# sesión respecto del supuesto, mínimo, máximo (los mismos límites de los campos de la pestaña Temporada) y si es entero
 TEMPORADA = [
     ("semilla", "Semilla de los números aleatorios", "—", None, 1, 0, 10 ** 6, True),
     ("camion", "Carga de un camión", "t", "camion", 1, 1.0, 60.0, False),
@@ -54,7 +52,6 @@ TEMPORADA = [
 SOLO_TOMATE = ("pico", "ancho")
 BASES = ("recepcion", "linea")
 
-# Economía: los mismos valores de partida y fuentes de ui/comun.py (Modelo_PAT_Agrozzi_v2.xlsx, hoja COMBUSTIBLE)
 ECONOMIA = [
     ("precio_gas", "Precio del gas natural (Henry Hub)", "US$/MMBtu", 2.77, "CNE (2026c), Reporte mensual sector energético, septiembre de 2026, p. 12; agosto de 2026", 0.0, 100.0, False),
     ("dolar", "Dólar observado", "$/US$", 990.35, "Banco Central de Chile (2026), indicadores diarios, 26-10-2026", 1.0, 5000.0, False),
@@ -65,12 +62,19 @@ ECONOMIA = [
     ("precio_biomasa", "Precio de la biomasa combustible (astilla de pino con corteza, sin IVA)", "$/m³ estéreo", 6750.0,
      "INFOR (Pardo, 2025), Boletín de precios forestales N.° 193, junio de 2025, pp. 12-13; punto medio de 6.000 a 7.500", 0.0, 1e6, False),
 ]
+
+
+def parametros_economia() -> list[tuple]:
+    """Parámetros de la hoja Economía (clave, nombre, unidad, valor, fuente, mínimo, máximo, entero) con el valor y los límites de
+    cat_parametro_global; sin catálogo, ECONOMIA del código."""
+    return _CAT.catalogo("cat_parametro_global", _AD.economia_libro, lambda: ECONOMIA)
+
+
 DINERO = ("precio_gas", "dolar", "inversion", "costo_anual", "precio_biomasa")
 SERIES_DESC = {"descarga_h": "tiempo de descarga de un camión en la recepción (h), lo usa Temporada",
                "falla_h": "tiempos de falla de la línea (h), los usa Operación"}
 
 
-# ------------------------------------------------------------------------------------------------ utilidades
 def _n(s) -> str:
     """Texto normalizado para comparar encabezados y nombres de hoja (sin tildes, minúsculas, espacios simples)."""
     s = unicodedata.normalize("NFKD", "" if s is None else str(s)).encode("ascii", "ignore").decode().lower()
@@ -78,6 +82,7 @@ def _n(s) -> str:
 
 
 def _vacio(x) -> bool:
+    """Indica si x es None o un texto vacío o solo con espacios."""
     return x is None or (isinstance(x, str) and not x.strip())
 
 
@@ -96,6 +101,7 @@ def _num(x):
 
 
 def _t(v, d: int | None = None) -> str:
+    """Texto de v para mensajes: «sin valor» si es None, sí o no si es booleano, número en notación chilena (con d decimales si se indican), «n valores» si es una lista y el texto en otro caso."""
     if v is None:
         return "sin valor"
     if isinstance(v, bool):
@@ -108,10 +114,11 @@ def _t(v, d: int | None = None) -> str:
 
 
 def _igual(a, b) -> bool:
+    """Indica si a y b son iguales: los números se comparan con tolerancia relativa de 1e-9 y None solo es igual a None."""
     if a is None or b is None:
         return a is None and b is None
     if isinstance(a, (int, float)) and isinstance(b, (int, float)):
-        return math.isclose(float(a), float(b), rel_tol=1e-9, abs_tol=1e-12)   # Excel guarda 15 cifras significativas
+        return math.isclose(float(a), float(b), rel_tol=1e-9, abs_tol=1e-12)
     return a == b
 
 
@@ -131,17 +138,18 @@ def _libro(hojas: list) -> bytes:
 
 
 def _hoy(fecha) -> str:
+    """Fecha en formato dd-mm-aaaa: la dada si es date, el texto recibido si lo hay o la de hoy."""
     if isinstance(fecha, date):
         return fecha.strftime("%d-%m-%Y")
     return fecha or datetime.now().strftime("%d-%m-%Y")
 
 
 def _encabezado(h: X.Hoja, titulo: str, nota: str, cols: list, estilos: list, fila: int = 4):
+    """Escribe en la hoja h el título, la nota y la fila de encabezados de columna (fila 4 por defecto) con sus estilos."""
     h.poner(1, 1, titulo, X.TIT); h.poner(2, 1, nota, X.NOTA)
     h.fila(fila, [t for _k, t in cols], estilos)
 
 
-# ------------------------------------------------------------------------------------------------ valores base
 def temporada_base(pl) -> dict:
     """Parámetros de temporada de partida del rubro, con la misma forma del dict de ui/p_temporada.py."""
     from . import temporada as TM
@@ -152,18 +160,22 @@ def temporada_base(pl) -> dict:
 
 
 def economia_base() -> dict:
-    return {k: v for k, _n_, _u, v, _f, _a, _b, _e in ECONOMIA}
+    """Diccionario con el valor base de cada parámetro de ECONOMIA, por clave."""
+    return {k: v for k, _n_, _u, v, _f, _a, _b, _e in parametros_economia()}
 
 
 def _filas_temporada(pl) -> list:
+    """Parámetros de temporada que aplican a la planta: todos si el rubro es tomate y, si no, los que no son exclusivos del tomate."""
     return [t for t in TEMPORADA if pl.rubro == "tomate" or t[0] not in SOLO_TOMATE]
 
 
 def _justificacion_temporada(pl, clave_sup) -> str:
+    """Texto de justificación de un parámetro de temporada: la nota sobre la semilla si no hay clave de supuesto y, si no, la justificación del supuesto del rubro; «Supuesto del simulador» si no se encuentra."""
     from . import temporada as TM
     if clave_sup is None:
         return "random.Random(semilla): la misma semilla entrega la misma temporada; se puede cambiar para ver otra corrida"
-    for s in TM.SUPUESTOS.get(pl.rubro, TM.SUPUESTOS["pellet"]):
+    todos = TM.supuestos_por_rubro()
+    for s in todos.get(pl.rubro, todos["pellet"]):
         if s.clave == clave_sup:
             return f"Supuesto: {s.justificacion}"
     return "Supuesto del simulador"
@@ -181,12 +193,12 @@ def parametros_editables(pl) -> list:
 
 
 def _rango(p) -> str:
+    """Texto del rango válido del parámetro p, de su mínimo a su máximo (con -∞ o ∞ si falta alguno), o que no tiene límites declarados."""
     if p.minimo is None and p.maximo is None:
         return "sin límites declarados; no negativo" if p.unidad != "°C" else "sin límites declarados"
     return f"{DP.texto_cl(p.minimo) if p.minimo is not None else '−∞'} a {DP.texto_cl(p.maximo) if p.maximo is not None else '∞'}"
 
 
-# ------------------------------------------------------------------------------------------------ plantilla
 def plantilla_xlsx(pl, temporada: dict | None = None, economia: dict | None = None, datos_medidos: dict | None = None,
                    fecha=None) -> bytes:
     """Libro para editar en Excel con las hojas Leame, Parametros, Capacidades, Temporada, Economia y Datos medidos."""
@@ -196,10 +208,9 @@ def plantilla_xlsx(pl, temporada: dict | None = None, economia: dict | None = No
     base_E = economia_base()
     hojas = []
 
-    # Leame
     h = X.Hoja("Leame", [24, 110])
     h.poner(1, 1, f"Excel de ida y vuelta de la planta: {pl.nombre}", X.TIT)
-    h.poner(2, 1, f"Generado por el simulador del PAT (pat_sim, PAT 134) el {hoy}. Como las tablas globales y el Excel Import/Export de "
+    h.poner(2, 1, f"Generado por el simulador (pat_sim) el {hoy}. Como las tablas globales y el Excel Import/Export de "
                   "FlexSim: se edita en Excel y se sube en la pestaña Datos de entrada.", X.NOTA)
     filas = [("Planta", pl.nombre), ("Rubro", pl.rubro), ("Fecha", hoy), ("", ""),
              ("Hoja", "Qué se puede editar"),
@@ -216,7 +227,6 @@ def plantilla_xlsx(pl, temporada: dict | None = None, economia: dict | None = No
         h.poner(i, 1, a, X.TOT_TXT if a in ("Hoja", "Reglas") or i < 7 else X.TXT); h.poner(i, 2, b, X.TOT_TXT if a == "Hoja" else X.TXT)
     hojas.append(h)
 
-    # Parametros
     h = X.Hoja("Parametros", [9, 30, 22, 40, 13, 12, 50, 14, 22])
     _encabezado(h, f"Parámetros de los equipos: {pl.nombre}", "Editable: Valor y Fuente. Fuente de cada valor de partida en la columna Fuente.",
                 COLS_PARAM, [X.ENC_TXT] * 4 + [X.ENC_NUM] + [X.ENC_TXT] * 4)
@@ -225,7 +235,6 @@ def plantilla_xlsx(pl, temporada: dict | None = None, economia: dict | None = No
                    p.categoria, _rango(p)], [X.TXT, X.TXT, X.TXT, X.TXT, GEN, X.TXT, X.TXT, X.TXT, X.TXT])
     hojas.append(h)
 
-    # Capacidades
     h = X.Hoja("Capacidades", [9, 30, 13, 9, 60])
     _encabezado(h, f"Capacidades de los equipos: {pl.nombre}", "Editable: Capacidad (carga de entrada nominal). Capacidad efectiva = capacidad × estado.",
                 COLS_CAP, [X.ENC_TXT, X.ENC_TXT, X.ENC_NUM, X.ENC_TXT, X.ENC_TXT])
@@ -237,7 +246,6 @@ def plantilla_xlsx(pl, temporada: dict | None = None, economia: dict | None = No
                    [X.TXT, X.TXT, GEN, X.TXT, X.TXT]); i += 1
     hojas.append(h)
 
-    # Temporada
     h = X.Hoja("Temporada", [14, 44, 13, 22, 90])
     _encabezado(h, f"Supuestos de la temporada: rubro {pl.rubro}", "Editable: Valor. Son los parámetros de la pestaña Temporada; sin dato de la "
                 "planta, cada uno es un Supuesto con su justificación (motor/temporada.py).", COLS_TEM,
@@ -252,18 +260,16 @@ def plantilla_xlsx(pl, temporada: dict | None = None, economia: dict | None = No
                "sí: los camiones esperan durante limpiezas y paradas del programa"], [X.TXT] * 5)
     hojas.append(h)
 
-    # Economia
     h = X.Hoja("Economia", [15, 46, 15, 22, 80])
     _encabezado(h, "Parámetros económicos", "Editable: Valor. Dinero a la derecha; la tasa en fracción.", COLS_ECO,
                 [X.ENC_TXT, X.ENC_TXT, X.ENC_CLP, X.ENC_TXT, X.ENC_TXT])
-    for i, (k, nom, u, v0, fu, _a, _b, ent) in enumerate(ECONOMIA, start=5):
+    for i, (k, nom, u, v0, fu, _a, _b, ent) in enumerate(parametros_economia(), start=5):
         v = E[k]
         fuente = fu if _igual(v, base_E[k]) else f"Valor de la sesión de la aplicación al descargar, {hoy}"
         est = X.PCT if k == "tasa" else X.NUM0 if ent else GEN_CLP
         h.fila(i, [k, nom, float(v) if not ent else int(v), u, fuente], [X.TXT, X.TXT, est, X.TXT, X.TXT])
     hojas.append(h)
 
-    # Datos medidos
     dm = {k: list(v) for k, v in (datos_medidos or {}).items()}
     series = list(SERIES_BASE) + [k for k in dm if k not in SERIES_BASE]
     h = X.Hoja("Datos medidos", [14] * max(len(series), 2))
@@ -278,12 +284,13 @@ def plantilla_xlsx(pl, temporada: dict | None = None, economia: dict | None = No
     return _libro(hojas)
 
 
-# ------------------------------------------------------------------------------------------------ lectura
 def _local(tag: str) -> str:
+    """Nombre local de una etiqueta XML, sin el espacio de nombres."""
     return tag.rsplit("}", 1)[-1]
 
 
 def _hijos(el, nombre):
+    """Elementos hijos de el cuyo nombre local es nombre."""
     return [c for c in el if _local(c.tag) == nombre]
 
 
@@ -300,6 +307,7 @@ def _texto_si(el) -> str:
 
 
 def _col(ref: str) -> int:
+    """Número de columna (A = 1) de una referencia de columna con letras, como AB."""
     n = 0
     for ch in ref:
         n = n * 26 + (ord(ch) - 64)
@@ -307,6 +315,7 @@ def _col(ref: str) -> int:
 
 
 def _ruta(base: str, target: str) -> str:
+    """Ruta dentro del archivo comprimido de un destino target, resuelta respecto a la de base (interpreta .. y destinos absolutos)."""
     if target.startswith("/"):
         return target.lstrip("/")
     partes = base.split("/")[:-1] + target.split("/")
@@ -319,15 +328,29 @@ def _ruta(base: str, target: str) -> str:
     return "/".join(out)
 
 
+MAX_BYTES_XLSX = 50 * 1024 * 1024   # suma de los tamaños descomprimidos de las partes
+MAX_PARTES_XLSX = 200
+
+
+def validar_tamano_xlsx(z: zipfile.ZipFile) -> None:
+    """Rechaza con ValueError un .xlsx cuyas partes suman más de 50 MB descomprimidas o que tiene más de 200 partes
+    (bomba de compresión); mira solo los tamaños declarados, sin descomprimir nada."""
+    info = z.infolist()
+    if len(info) > MAX_PARTES_XLSX:
+        raise ValueError(f"El libro tiene demasiadas partes ({len(info)}; el máximo es {MAX_PARTES_XLSX})")
+    if sum(i.file_size for i in info) > MAX_BYTES_XLSX:
+        raise ValueError("El libro descomprimido supera los 50 MB; reduzca su tamaño")
+
+
 def leer_xlsx(contenido: bytes) -> dict:
-    """Lee un .xlsx: {nombre de hoja: filas}, donde filas[i] es la fila i + 1 de Excel como lista (None en las celdas
+    """Lee un.xlsx: {nombre de hoja: filas}, donde filas[i] es la fila i + 1 de Excel como lista (None en las celdas
     vacías o saltadas). Usa los nombres reales de workbook.xml y sus relaciones, así que acepta libros guardados por Excel."""
     try:
         z = zipfile.ZipFile(io.BytesIO(contenido))
     except zipfile.BadZipFile:
         raise ValueError("El archivo no es un libro .xlsx (no es un zip válido)") from None
+    validar_tamano_xlsx(z)
     nombres = set(z.namelist())
-    # libro principal desde _rels/.rels (normalmente xl/workbook.xml)
     wb = "xl/workbook.xml"
     if "_rels/.rels" in nombres:
         for r in ET.fromstring(z.read("_rels/.rels")):
@@ -356,6 +379,7 @@ def leer_xlsx(contenido: bytes) -> dict:
 
 
 def _leer_hoja(xml: bytes, compartidos: list) -> list:
+    """Lee el XML de una hoja de cálculo y devuelve la lista de sus filas, cada una como lista de valores (texto, número, booleano o None); resuelve los textos compartidos y completa las filas faltantes con listas vacías."""
     raiz = ET.fromstring(xml); filas = {}
     datos = next((c for c in raiz if _local(c.tag) == "sheetData"), None)
     if datos is None:
@@ -394,8 +418,8 @@ def _leer_hoja(xml: bytes, compartidos: list) -> list:
     return [filas.get(i, []) for i in range(1, max(filas, default=0) + 1)]
 
 
-# ------------------------------------------------------------------------------------------------ validación
 def _clave_col(texto, cols) -> str | None:
+    """Clave de columna cuyo código o título coincide con el texto (sin tildes ni mayúsculas) o con un alias válido; None si no hay."""
     t = _n(texto)
     for k, tit in cols:
         if t in (_n(k), _n(tit)):
@@ -432,6 +456,7 @@ def _hoja(tablas: dict, nombre: str, cols=None, requeridas=(), usados: set | Non
 
 
 def _celda(f, m, k):
+    """Valor de la fila f en la columna que el mapa m asigna a la clave k; None si la columna no existe o la fila es más corta."""
     j = m.get(k)
     return f[j] if j is not None and j < len(f) else None
 
@@ -458,6 +483,7 @@ def _rango_param(p, v) -> str | None:
 
 
 def _validar_param(pl, out, vistos, hoja, fila, eqid, clave, celda, unidad, fuente):
+    """Valida la celda de un parámetro de equipo leída del Excel (equipo, parámetro, tipo numérico, especificación, unidad, duplicados, límites) y, si es válida y cambia el valor, agrega el cambio a out; si no, registra el error o el aviso con su lugar."""
     lugar = f"{hoja}, fila {fila}"
     eqid = "" if eqid is None else str(eqid).strip(); clave = "" if clave is None else str(clave).strip()
     eq = pl.equipos.get(eqid)
@@ -494,7 +520,7 @@ def _validar_param(pl, out, vistos, hoja, fila, eqid, clave, celda, unidad, fuen
             out["avisos"].append(f"{lugar}: {eqid}.{clave} está vacío; se mantiene el valor {_t(p.valor)} {p.unidad}.")
         return
     fuente = "" if _vacio(fuente) else str(fuente).strip()
-    if _igual(p.valor, v):                  # sin cambio: no se valida el rango del valor que ya tiene la planta
+    if _igual(p.valor, v):
         if fuente and fuente != (p.fuente or ""):
             out["avisos"].append(f"{lugar}: {eqid}.{clave} cambió solo la fuente; la fuente se cambia junto con el valor.")
         return
@@ -510,6 +536,7 @@ def _validar_param(pl, out, vistos, hoja, fila, eqid, clave, celda, unidad, fuen
 
 
 def _si_no(x):
+    """Convierte x en booleano: acepta booleanos, números y textos como sí, no, 1, 0, verdadero y falso; levanta ValueError si no se entiende."""
     if isinstance(x, bool):
         return x
     if isinstance(x, (int, float)):
@@ -522,19 +549,18 @@ def _si_no(x):
     raise ValueError("escriba sí o no")
 
 
-def validar(pl, tablas: dict, temporada: dict | None = None, economia: dict | None = None, datos_medidos: dict | None = None) -> dict:
-    """Compara el libro leído con la planta. Devuelve cambios (todos, con su destino), errores y avisos en español, y lo que
-    va a cada destino: planta (lista de cambios), temporada y economia (dict completo, o None si el libro no trae la hoja)
-    y datos_medidos (series válidas, o None). temporada, economia y datos_medidos son los valores actuales de la sesión."""
-    out = dict(cambios=[], errores=[], avisos=[], planta=[], temporada=None, economia=None, datos_medidos=None, rubro=pl.rubro)
-    # rubro del libro
+def _avisar_rubro(pl, tablas: dict, out: dict) -> None:
+    """Avisa si el rubro que declara la hoja Leame del libro no es el de la planta."""
     _k, le = _hoja(tablas, "Leame")
     if le:
         r = next((f[1] for f in le if len(f) > 1 and _n(f[0]) == "rubro"), None)
         if r and _n(r) != _n(pl.rubro):
             out["avisos"].append(f"El libro es de una planta del rubro {r} y la planta actual es del rubro {pl.rubro}: revise los equipos.")
-    vistos = {}; usados = {k for k in tablas if _n(k) in [_n(x) for x in HOJAS]}
-    # Parametros y Capacidades
+
+
+def _validar_hojas_de_equipos(pl, tablas: dict, out: dict, usados: set) -> None:
+    """Valida fila por fila las hojas Parametros y Capacidades del libro contra la planta; registra errores, avisos y cambios en out."""
+    vistos = {}
     for nombre, cols, req, colv in (("Parametros", COLS_PARAM, ("equipo", "parametro", "valor"), "valor"),
                                     ("Capacidades", COLS_CAP, ("equipo", "capacidad"), "capacidad")):
         hn, filas = _hoja(tablas, nombre, cols, req, usados)
@@ -553,7 +579,11 @@ def validar(pl, tablas: dict, temporada: dict | None = None, economia: dict | No
             if _vacio(eqid) or _vacio(clave):
                 out["avisos"].append(f"{hn}, fila {i + 1}: sin equipo o parámetro; se ignora."); continue
             _validar_param(pl, out, vistos, hn, i + 1, eqid, clave, _celda(f, m, colv), _celda(f, m, "unidad"), _celda(f, m, "fuente"))
-    # Temporada
+
+
+def _validar_temporada(pl, tablas: dict, temporada: dict | None, out: dict, usados: set) -> None:
+    """Valida la hoja Temporada contra los supuestos vigentes y deja en out la temporada completa y sus cambios; si falta la hoja
+    o sus encabezados, registra el aviso o el error."""
     hn, filas = _hoja(tablas, "Temporada", COLS_TEM, ("parametro", "valor"), usados)
     t = _tabla(filas, COLS_TEM, ("parametro", "valor")) if filas is not None else None
     if filas is None:
@@ -597,7 +627,11 @@ def validar(pl, tablas: dict, temporada: dict | None = None, economia: dict | No
                          antes=base.get(k), despues=v, unidad=d[2] if d else "", nota="")
                 out["cambios"].append(c)
         out["temporada"] = nuevo
-    # Economia
+
+
+def _validar_economia(tablas: dict, economia: dict | None, out: dict, usados: set) -> None:
+    """Valida la hoja Economia contra los parámetros económicos vigentes y deja en out la economía completa y sus cambios; si falta
+    la hoja o sus encabezados, registra el aviso o el error."""
     hn, filas = _hoja(tablas, "Economia", COLS_ECO, ("parametro", "valor"), usados)
     t = _tabla(filas, COLS_ECO, ("parametro", "valor")) if filas is not None else None
     if filas is None:
@@ -606,7 +640,7 @@ def validar(pl, tablas: dict, temporada: dict | None = None, economia: dict | No
         out["errores"].append(f"Hoja {hn}: no se encontró la fila de encabezados (Parámetro, Valor).")
     else:
         base = dict(economia_base(), **(economia or {})); nuevo = {}; i0, m = t
-        defs = {x[0]: x for x in ECONOMIA}
+        defs = {x[0]: x for x in parametros_economia()}
         for i in range(i0 + 1, len(filas)):
             f = filas[i]; lugar = f"{hn}, fila {i + 1}"
             if all(_vacio(x) for x in f):
@@ -634,7 +668,10 @@ def validar(pl, tablas: dict, temporada: dict | None = None, economia: dict | No
                 out["cambios"].append(dict(destino="economia", hoja=hn, fila=i + 1, equipo=None, parametro=k, nombre=nom, objeto="Economía",
                                            antes=base.get(k), despues=v, unidad=u, nota=""))
         out["economia"] = dict(base, **nuevo)
-    # Datos medidos
+
+
+def _validar_datos_medidos(tablas: dict, datos_medidos: dict | None, out: dict, usados: set) -> None:
+    """Busca la hoja de datos medidos (por su nombre o por tener alguna serie base) y valida sus series; si no hay hoja, avisa."""
     hn, filas = _hoja(tablas, "Datos medidos")
     if filas is None:
         for k, v in tablas.items():
@@ -644,12 +681,26 @@ def validar(pl, tablas: dict, temporada: dict | None = None, economia: dict | No
         out["avisos"].append("El libro no trae la hoja Datos medidos: los datos medidos no cambian.")
     else:
         out["datos_medidos"] = dict(datos_medidos or {}, **_validar_series(hn, filas, datos_medidos or {}, out))
+
+
+def validar(pl, tablas: dict, temporada: dict | None = None, economia: dict | None = None, datos_medidos: dict | None = None) -> dict:
+    """Compara el libro leído con la planta. Devuelve cambios (todos, con su destino), errores y avisos en español, y lo que
+    va a cada destino: planta (lista de cambios), temporada y economia (dict completo, o None si el libro no trae la hoja)
+    y datos_medidos (series válidas, o None). temporada, economia y datos_medidos son los valores actuales de la sesión."""
+    out = dict(cambios=[], errores=[], avisos=[], planta=[], temporada=None, economia=None, datos_medidos=None, rubro=pl.rubro)
+    _avisar_rubro(pl, tablas, out)
+    usados = {k for k in tablas if _n(k) in [_n(x) for x in HOJAS]}
+    _validar_hojas_de_equipos(pl, tablas, out, usados)
+    _validar_temporada(pl, tablas, temporada, out, usados)
+    _validar_economia(tablas, economia, out, usados)
+    _validar_datos_medidos(tablas, datos_medidos, out, usados)
     return out
 
 
 def _validar_series(hn, filas, base, out) -> dict:
+    """Valida las series de datos medidos de la hoja hn (columnas con nombre en una fila de encabezado): cada serie debe ser numérica, sin tiempos negativos, de al menos 5 valores y sin repetirse; registra errores, avisos y cambios en out y devuelve las series válidas."""
     i0 = next((i for i, f in enumerate(filas[:40]) if any(isinstance(x, str) and _n(x) in [_n(s) for s in SERIES_BASE] for x in f)), None)
-    if i0 is None:      # encabezados nuevos: la primera fila de solo textos seguida de una fila con números
+    if i0 is None:
         i0 = next((i for i, f in enumerate(filas[:-1]) if f and all(isinstance(x, str) or x is None for x in f) and any(isinstance(x, str) for x in f)
                    and any(isinstance(y, float) for y in filas[i + 1])), None)
     if i0 is None:
@@ -690,7 +741,6 @@ def _validar_series(hn, filas, base, out) -> dict:
     return series
 
 
-# ------------------------------------------------------------------------------------------------ aplicar
 def aplicar(pl, validacion: dict, hoy: date | None = None) -> list[str]:
     """Aplica a la planta los cambios válidos (categoría «Usuario», fuente «Excel subido por el usuario, fecha») y devuelve
     el detalle, una línea por cambio con su destino. La temporada, la economía y los datos medidos no son de la planta: la
@@ -705,7 +755,7 @@ def aplicar(pl, validacion: dict, hoy: date | None = None) -> list[str]:
         fuente = f"{FUENTE_EXCEL}, {fecha}" + (f"; fuente declarada: {c['fuente']}" if c.get("fuente") else "")
         ant = f"{_t(p.valor)} {p.unidad}".strip()
         eq.set(p.clave, c["despues"], categoria=CATEGORIA_EXCEL, fuente=fuente,
-               justificacion=f"Excel de ida y vuelta (PAT 134): reemplaza el valor {ant} ({p.categoria}{', ' + p.fuente if p.fuente else ''})")
+               justificacion=f"Excel de ida y vuelta: reemplaza el valor {ant} ({p.categoria}{', ' + p.fuente if p.fuente else ''})")
         out.append(f"Planta: {eq.id} · {eq.nombre}, {p.nombre}: {ant} → {_t(c['despues'])} {p.unidad}".rstrip())
     validacion["respaldo"] = respaldo
     if respaldo:
@@ -718,7 +768,7 @@ def aplicar(pl, validacion: dict, hoy: date | None = None) -> list[str]:
 
 
 def deshacer(pl, validacion: dict) -> int:
-    """Devuelve a la planta los valores, categorías y fuentes que tenía antes de aplicar(). Devuelve cuántos repuso."""
+    """Devuelve a la planta los valores, categorías y fuentes que tenía antes de aplicar. Devuelve cuántos repuso."""
     n = 0
     for eqid, clave, v, cat, fu, ju in reversed(validacion.get("respaldo", [])):
         p = pl.equipos[eqid].params[clave]; p.valor, p.categoria, p.fuente, p.justificacion = v, cat, fu, ju; n += 1
@@ -735,8 +785,8 @@ def separar(validacion: dict) -> dict:
     return g
 
 
-# ------------------------------------------------------------------------------------------------ resultados
 def _turnos(op) -> list:
+    """Lista de turnos de la operación op, sea un objeto con atributo turnos, un diccionario con la clave turnos o una lista; vacía si op es None."""
     if op is None:
         return []
     if hasattr(op, "turnos"):
@@ -747,6 +797,7 @@ def _turnos(op) -> list:
 
 
 def _f(v):
+    """Convierte v en float; devuelve None si es None, booleano o no numérico."""
     try:
         return None if v is None or isinstance(v, bool) else float(v)
     except (TypeError, ValueError):
@@ -754,6 +805,7 @@ def _f(v):
 
 
 def _hoja_operacion(turnos: list, hoy: str) -> X.Hoja:
+    """Hoja Operación: una fila por turno de la lista de turnos con sus columnas de meta, compras, producción, conformidad, ventas, existencias y gas y biomasa evitados; con una nota de fuente con la fecha hoy."""
     cols = [("turno", "Turno", X.NUM0), ("meta", "Meta de utilización", X.PCT), ("compra", "Compra (t)", X.NUM1), ("recibido", "Recibido (t)", X.NUM1),
             ("mantenimiento", "Mantenimiento", X.TXT), ("falla", "Falla", X.TXT), ("alerta", "Alerta", X.TXT), ("causa", "Causa especial", X.TXT),
             ("capacidad", "Capacidad del turno (t)", X.NUM1), ("producido", "Producido (t)", X.NUM1), ("conformidad", "Conformidad", X.PCT),
@@ -791,11 +843,12 @@ def _temporada_resultado(pl, temporada, resumen):
 
 
 def _hoja_temporada(pl, temporada, resumen, hoy: str) -> X.Hoja:
+    """Hoja Temporada por día: resultados y detalle diario de la simulación de la cola de camiones de la temporada de la planta; si la simulación falla, deja un aviso en la hoja."""
     h = X.Hoja("Temporada por día", [8, 11, 12, 13, 13, 13, 16, 16, 14, 13, 13])
     h.poner(1, 1, f"Temporada por día: {pl.nombre}", X.TIT)
     try:
         ll, pr, nota = _temporada_resultado(pl, temporada, resumen)
-    except Exception as e:                        # planta sin resolver o temporada que no se puede simular
+    except Exception as e:
         h.poner(2, 1, f"No se pudo simular la temporada: {e}", X.NOTA); return h
     h.poner(2, 1, "Fuente: motor/temporada.py (simulación de eventos discretos de la cola de camiones; Kingman según Hopp y Spearman, 2008; "
                   f"Little, 1961), exportado el {hoy}. {nota}", X.NOTA)
@@ -825,6 +878,7 @@ def _hoja_temporada(pl, temporada, resumen, hoy: str) -> X.Hoja:
 
 
 def _texto_parametros(par) -> str:
+    """Texto de los parámetros de una distribución: «clave = valor» separados por punto y coma si es diccionario, los valores si es lista y el texto en otro caso."""
     if isinstance(par, dict):
         return "; ".join(f"{k} = {_t(v) if isinstance(v, (int, float)) else v}" for k, v in par.items())
     if isinstance(par, (list, tuple)):
@@ -833,6 +887,7 @@ def _texto_parametros(par) -> str:
 
 
 def _expresion(d: dict) -> str:
+    """Expresión de la distribución d: la que traiga (expresion, flexsim o formula) o, si no, su nombre con los parámetros numéricos entre paréntesis."""
     for k in ("expresion", "flexsim", "formula"):
         if d.get(k):
             return str(d[k])
@@ -842,6 +897,7 @@ def _expresion(d: dict) -> str:
 
 
 def _hoja_distribuciones(dist: dict | None, hoy: str) -> X.Hoja:
+    """Hoja Distribuciones: una fila por serie con la distribución ajustada, sus parámetros, su expresión y otros datos del ajuste; si no hay distribuciones, deja un aviso."""
     h = X.Hoja("Distribuciones", [14, 18, 50, 40, 60])
     h.poner(1, 1, "Distribuciones ajustadas elegidas", X.TIT)
     h.poner(2, 1, f"Fuente: motor/ajuste.py (método de Law, 2015, cap. 6, como ExpertFit de FlexSim), exportado el {hoy}.", X.NOTA)
@@ -862,7 +918,7 @@ def resultados_xlsx(pl, op=None, temporada=None, economia=None, distribuciones=N
     hoy = _hoy(fecha)
     le = X.Hoja("Leame", [26, 100])
     le.poner(1, 1, f"Resultados de las corridas: {pl.nombre}", X.TIT)
-    le.poner(2, 1, f"Generado por el simulador del PAT (pat_sim, PAT 134) el {hoy}. Cada hoja indica su fuente.", X.NOTA)
+    le.poner(2, 1, f"Generado por el simulador (pat_sim) el {hoy}. Cada hoja indica su fuente.", X.NOTA)
     turnos = _turnos(op)
     for i, (a, b) in enumerate([("Planta", pl.nombre), ("Rubro", pl.rubro), ("Turnos de Operación", str(len(turnos))),
                                 ("Distribuciones", ", ".join(distribuciones) if distribuciones else "ninguna")], start=4):
@@ -871,6 +927,6 @@ def resultados_xlsx(pl, op=None, temporada=None, economia=None, distribuciones=N
     if resumen:
         try:
             hojas.append(X._hoja_recuperacion(pl, resumen, economia, hoy))
-        except Exception as e:                    # resumen incompleto: se informa en vez de cortar la exportación
+        except Exception as e:
             h = X.Hoja("Recuperación", [100]); h.poner(1, 1, f"No se pudo exportar la recuperación de calor: {e}", X.NOTA); hojas.append(h)
     return _libro(hojas)

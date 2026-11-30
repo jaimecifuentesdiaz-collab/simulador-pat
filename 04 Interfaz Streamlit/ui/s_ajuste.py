@@ -1,4 +1,5 @@
-"""Sección «Ajuste de distribuciones (como ExpertFit)» de la pestaña Datos de entrada (PAT 134).
+# Título: Sección «Ajuste de distribuciones (como ExpertFit)» de la pestaña Datos de entrada
+"""Sección «Ajuste de distribuciones (como ExpertFit)» de la pestaña Datos de entrada.
 
 Como ExpertFit de FlexSim: se entregan datos medidos, se ajustan siete distribuciones por máxima verosimilitud, se ordenan
 por la calidad del ajuste (chi-cuadrado, Kolmogorov-Smirnov y Anderson-Darling; Law, 2015, cap. 6), se compara el histograma
@@ -9,7 +10,7 @@ import base64
 import streamlit as st
 from pat_sim.motor import ajuste as AJ
 from . import comun as C
-from . import ayudas_tablas as AT   # PAT 134: «?» de cada tabla
+from . import ayudas_tablas as AT
 
 FUENTES = {"ejemplo": "Serie de ejemplo del rubro (Supuesto)", "pegar": "Pegar valores", "csv": "Subir un CSV",
            "medidos": "Datos medidos (Excel de ida y vuelta)"}
@@ -17,6 +18,7 @@ DESTINO = {"descarga_h": "Temporada (tiempo de descarga)", "falla_h": "Operació
 
 
 def _img(svg: str) -> str:
+    """Etiqueta HTML con el histograma SVG incrustado en base64 y ancho adaptable."""
     return ('<img alt="Histograma con la distribución ajustada" style="width:100%;height:auto" src="data:image/svg+xml;base64,'
             + base64.b64encode(svg.encode("utf-8")).decode("ascii") + '">')
 
@@ -53,6 +55,7 @@ def _datos(pl) -> tuple:
 
 
 def _usadas():
+    """Lista las distribuciones ajustadas que están en uso, con su media y desviación, y un botón para quitar cada una."""
     ss = st.session_state; dists = ss.setdefault("distribuciones", {})
     for clave, nombre in DESTINO.items():
         d = dists.get(clave)
@@ -66,9 +69,10 @@ def _usadas():
 
 
 def mostrar():
+    """Dibuja el ajuste de distribuciones a los datos medidos: siete distribuciones por máxima verosimilitud, ordenadas por Anderson-Darling, con sus pruebas de bondad y gráficos."""
     pl = C.planta(); ss = st.session_state
     ss.setdefault("distribuciones", {})
-    C.ayuda("Se ajustan siete distribuciones por máxima verosimilitud y se ordenan por la prueba de Anderson-Darling; se comparan con "   # PAT 134: ayuda «?»
+    C.ayuda("Se ajustan siete distribuciones por máxima verosimilitud y se ordenan por la prueba de Anderson-Darling; se comparan con "
             "chi-cuadrado (intervalos equiprobables) y Kolmogorov-Smirnov, al 5 % y al 10 % (Law, 2015, cap. 6). Si ninguna pasa, se "
             "propone la empírica lineal por tramos.", "Ajuste de distribuciones (como ExpertFit)", 5)
     _usadas()
@@ -83,30 +87,30 @@ def mostrar():
     except ValueError as e:
         st.warning(f"No se puede ajustar: {e}"); return
     if nota:
-        C.ayuda(C.esc(nota))   # PAT 134
+        C.ayuda(C.esc(nota))
     rs = r["resumen"]
     m = st.columns(4)
     m[0].metric("Datos", C.fmt(rs["n"], 0))
     m[1].metric("Media", C.fmt(rs["media"], 3), "desviación " + C.fmt(rs["desviacion"], 3), delta_color="off")
     m[2].metric("Mínimo y máximo", f"{C.fmt(rs['minimo'], 3)} a {C.fmt(rs['maximo'], 3)}")
-    m[3].metric("Mejor ajuste", r["mejor"]["etiqueta"])   # PAT 140: su expresión para FlexSim está en la tabla de abajo (lugar 1)
+    m[3].metric("Mejor ajuste", r["mejor"]["etiqueta"])
     for a in r["avisos"]:
         st.warning(a)
     si = lambda v: "Sí" if v else "No"
     filas = [dict(x, chi=x["chi2"]["estadistico"], ks=x["ks"]["estadistico"], ad=x["ad"]["estadistico"], p5=si(x["pasa_5"]), p10=si(x["pasa_10"]))
              for x in r["lista"]]
-    AT.tabla("aj_tabla", "Distribuciones ajustadas")   # PAT 134: «?» de la tabla
+    AT.tabla("aj_tabla", "Distribuciones ajustadas")
     C.mostrar_tabla(filas, [("rango", "Lugar", "num", 0), ("etiqueta", "Distribución", "txt", 0), ("parametros", "Parámetros", "txt", 0),
                             ("expresion", "Expresión (FlexSim)", "txt", 0), ("chi", f"Chi-cuadrado (k = {r['k_chi2']})", "num", 2),
                             ("ks", "Kolmogorov-Smirnov (D)", "num", 4), ("ad", "Anderson-Darling (A²)", "num", 3),
                             ("p5", "Pasa al 5 %", "txt", 0), ("p10", "Pasa al 10 %", "txt", 0)])
     x0 = r["lista"][0] if r["lista"] else None
     if x0:
-        C.ayuda(C.esc(f"{r['criterio']} Valores críticos al 5 %: chi-cuadrado {C.fmt(x0['chi2']['critico_5'], 2)} con {x0['chi2']['gl']} grados "   # PAT 134
+        C.ayuda(C.esc(f"{r['criterio']} Valores críticos al 5 %: chi-cuadrado {C.fmt(x0['chi2']['critico_5'], 2)} con {x0['chi2']['gl']} grados "
                       f"de libertad; K-S ajustado {C.fmt(AJ.KS_CRITICO[0.05], 3)} y A² {C.fmt(AJ.AD_CRITICO[0.05], 3)}. {r['nota']}"))
     opciones = [x["nombre"] for x in r["lista"]] + ["empirica"]
     por_nombre = {x["nombre"]: x["dist"] for x in r["lista"]}; por_nombre["empirica"] = r["empirica"]
-    if ss.get("aj_dist") not in opciones:          # la distribución elegida antes no se ajustó con estos datos
+    if ss.get("aj_dist") not in opciones:
         ss.pop("aj_dist", None)
     a, b = st.columns([2, 1])
     elegida = a.selectbox("Distribución para el gráfico y la simulación", opciones, index=opciones.index(r["mejor"]["nombre"]),
@@ -115,7 +119,7 @@ def mostrar():
     d = por_nombre.get(elegida, r["mejor"])
     st.html(_img(AJ.grafico_svg(valores, d, int(k), titulo=f"{serie}: histograma y {d['etiqueta'].lower()}")))
     st.markdown(f"Expresión para FlexSim: `{d['expresion']}`; media {C.fmt(AJ.media(d), 3)} y desviación {C.fmt(AJ.desviacion(d), 3)}.")
-    C.ayuda((C.esc(d["nota"]) + "\n\n" if d.get("nota") else "")   # PAT 134
+    C.ayuda((C.esc(d["nota"]) + "\n\n" if d.get("nota") else "")
             + "Los valores deben estar en horas: el tiempo de descarga es el de un camión con la carga media de la pestaña Temporada "
             "y la duración de falla es la detención correctiva dentro de un turno de 8 h.")
     if sugerida:
@@ -127,6 +131,6 @@ def mostrar():
     if c2.button("Usar en Operación (duración de fallas)", key="aj_usar_falla", width="stretch", type="primary" if sugerida == "falla_h" else "secondary"):
         ss.distribuciones["falla_h"] = guardar; st.rerun()
     with st.expander("Supuestos del ajuste"):
-        AT.tabla("aj_supuestos", "Supuestos")   # PAT 134: «?» de la tabla
+        AT.tabla("aj_supuestos", "Supuestos")
         C.mostrar_tabla([dict(n=s.nombre, j=s.justificacion) for s in AJ.SUPUESTOS],
                         [("n", "Supuesto", "txt", 0), ("j", "Justificación", "txt", 0)])

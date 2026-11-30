@@ -1,4 +1,5 @@
-"""Pruebas de PAT 138 (pedido de Jaime del 13-11-2026): 10 tipos de planta de tomate (catalogos/plantas_tomate.py) y 10
+# Título: Pruebas
+"""Pruebas: 10 tipos de planta de tomate (catalogos/plantas_tomate.py) y 10
 distribuciones de la llegada diaria de tomate (motor/demanda.DISTRIBUCIONES, pesos_distribucion, llegada_tomate y
 desafio_tomate), y su paso a la planta automática (motor/sintesis.armar_planta con variante)."""
 import math, os, sys
@@ -15,13 +16,12 @@ def _locales_max(w, tol=1e-12):
     return [i for i in range(1, len(w) - 1) if w[i] > w[i - 1] + tol and w[i] >= w[i + 1]]
 
 
-# ------------------------------------------------------------------ catálogo de plantas de tomate
 def test_catalogo_diez_variantes_con_capacidades_distintas():
     assert len(PT.IDS) == 10 and PT.BASE in PT.IDS
     t = PT.tabla()
     totales = [f["temporada_t"] for f in t]
     assert min(totales) == 30000.0 and max(totales) == 900000.0
-    assert len({round(f["media_t_h"], 6) for f in t}) == 10                 # capacidades medias distintas
+    assert len({round(f["media_t_h"], 6) for f in t}) == 10
     assert {f["brix"] for f in t} == {28.0, 30.0, 36.0}
     assert {v["quiebre"] for v in PT.VARIANTES.values()} == {"hot", "cold"}
     assert {v["evaporador"] for v in PT.VARIANTES.values()} == set(PT.EVAPORADORES)
@@ -66,7 +66,6 @@ def test_mas_tomate_mas_calor_de_quiebre():
     assert q["pequena_28"] < q["mediana_30"] < q["agrozzi"]
 
 
-# ------------------------------------------------------------------ 10 distribuciones
 def test_diez_distribuciones_con_parametros_y_fuentes():
     assert len(DM.IDS_DISTRIBUCIONES) == 10
     assert set(DM.IDS_DISTRIBUCIONES) == {"normal", "lognormal", "beta", "media_normal", "uniforme", "normal_truncada", "triangular",
@@ -87,30 +86,30 @@ def test_pesos_suman_uno_y_no_negativos(dist, n):
 def test_formas_esperadas():
     w = {d: DM.pesos_distribucion(N, d) for d in DM.IDS_DISTRIBUCIONES}
     arg = {d: max(range(N), key=lambda i: w[d][i]) for d in w}
-    assert max(w["uniforme"]) == pytest.approx(min(w["uniforme"]), abs=1e-15)                     # plana
-    assert all(a > b for a, b in zip(w["media_normal"], w["media_normal"][1:]))                    # decreciente
-    assert len(_locales_max(w["bimodal"])) == 2                                                     # dos peaks
+    assert max(w["uniforme"]) == pytest.approx(min(w["uniforme"]), abs=1e-15)
+    assert all(a > b for a, b in zip(w["media_normal"], w["media_normal"][1:]))
+    assert len(_locales_max(w["bimodal"])) == 2
     a, b = _locales_max(w["bimodal"])
-    assert min(w["bimodal"][a:b + 1]) < 0.8 * min(w["bimodal"][a], w["bimodal"][b])                 # valle entre ambas cosechas
-    for d in ("normal", "normal_truncada"):                                                         # simétricas al centro
+    assert min(w["bimodal"][a:b + 1]) < 0.8 * min(w["bimodal"][a], w["bimodal"][b])
+    for d in ("normal", "normal_truncada"):
         assert all(x == pytest.approx(y, rel=1e-9) for x, y in zip(w[d], reversed(w[d])))
         assert arg[d] in (N // 2 - 1, N // 2)
-    assert w["normal"][0] < 0.1 * w["normal_truncada"][0]                                           # la truncada se corta, la normal cabe
-    assert w["normal_truncada"] == pytest.approx(DM._pesos_curva(N, "normal", 0.5, 0.25), rel=1e-12)   # la curva de Agrozzi
-    for d in ("lognormal", "gamma", "triangular"):                                                  # peak antes de la mitad
+    assert w["normal"][0] < 0.1 * w["normal_truncada"][0]
+    assert w["normal_truncada"] == pytest.approx(DM._pesos_curva(N, "normal", 0.5, 0.25), rel=1e-12)
+    for d in ("lognormal", "gamma", "triangular"):
         assert arg[d] < N / 2
-    for d in ("beta", "weibull"):                                                                   # peak después de la mitad
+    for d in ("beta", "weibull"):
         assert arg[d] > N / 2
-    for d in ("lognormal", "gamma"):                                                                # asimetría positiva: media después del peak
+    for d in ("lognormal", "gamma"):
         media = sum(i * x for i, x in enumerate(w[d]))
         assert media > arg[d]
-    for d in ("beta", "weibull"):                                                                   # asimetría negativa
+    for d in ("beta", "weibull"):
         media = sum(i * x for i, x in enumerate(w[d]))
         assert media < arg[d]
-    assert abs(arg["triangular"] - 0.35 * N) <= 1                                                  # moda de la triangular
-    tri = w["triangular"]; dif = [tri[i + 1] - tri[i] for i in range(arg["triangular"] - 1)]       # tramo recto
+    assert abs(arg["triangular"] - 0.35 * N) <= 1
+    tri = w["triangular"]; dif = [tri[i + 1] - tri[i] for i in range(arg["triangular"] - 1)]
     assert max(dif) == pytest.approx(min(dif), rel=1e-9)
-    for d in DM.IDS_DISTRIBUCIONES:                                                                 # una sola moda salvo uniforme y bimodal
+    for d in DM.IDS_DISTRIBUCIONES:
         if d not in ("uniforme", "bimodal", "media_normal"):
             assert len(_locales_max(w[d])) == 1, d
 
@@ -123,11 +122,10 @@ def test_parametros_cambiados_y_errores():
     with pytest.raises(ValueError):
         DM.parametros_distribucion("normal", dict(otro=1))
     with pytest.raises(ValueError):
-        DM.pesos_distribucion(N, "uniforme", dict(inicio=2.0, fin=3.0))     # sin llegada en la temporada
+        DM.pesos_distribucion(N, "uniforme", dict(inicio=2.0, fin=3.0))
     assert DM.pesos_distribucion(0, "normal") == []
 
 
-# ------------------------------------------------------------------ serie de llegada de cada combinación
 @pytest.mark.parametrize("vid", PT.IDS)
 @pytest.mark.parametrize("dist", DM.IDS_DISTRIBUCIONES)
 def test_llegada_suma_el_total_y_cierra_el_balance(vid, dist):
@@ -146,7 +144,7 @@ def test_llegada_sin_ruido_sigue_la_forma_y_con_capacidad_pierde():
     r = DM.llegada_tomate("mediana_30", "uniforme", cv=0.0, perdida_1pct=False)
     assert max(r["serie"]) == pytest.approx(min(r["serie"])) and r["serie"][0] == pytest.approx(200000.0 / 70)
     a = DM.llegada_tomate("mediana_30", "normal", semilla=5); b = DM.llegada_tomate("mediana_30", "normal", semilla=5)
-    assert a["serie"] == b["serie"]                                                              # determinista con la semilla
+    assert a["serie"] == b["serie"]
     c = DM.llegada_tomate("mediana_30", "normal", semilla=6)
     assert c["serie"] != a["serie"] and sum(c["serie"]) == pytest.approx(sum(a["serie"]))
     cap = PT.capacidad_media_t_h("mediana_30")
@@ -168,13 +166,12 @@ def test_desafio_tomate_en_la_sesion():
     d = DM.desafio_tomate(r, "Ana Pérez")
     assert d["tipo_planta"] == "tomate" and d["variante_tomate"] == "pequena_28" and d["distribucion_tomate"] == "bimodal"
     assert d["rubro"] == "tomate" and d["logica"] == "agricola" and d["perfil_demanda"] == DM.PERFIL_TOMATE
-    assert d["demanda"] == pytest.approx(r["serie"]) and d["demanda_t_h"] == pytest.approx(r["serie_t_h"])    # 20 h por día, no 24
+    assert d["demanda"] == pytest.approx(r["serie"]) and d["demanda_t_h"] == pytest.approx(r["serie_t_h"])
     assert d["demanda_t_h"][0] == pytest.approx(d["demanda"][0] / 20.0)
     assert "don" not in d["enunciado"].split() and "MM" not in d["titulo"]
     assert not D.validar(DM.a_desafio(r, "serie", rubro="tomate"))
 
 
-# ------------------------------------------------------------------ planta automática con la variante
 def test_armar_planta_con_variante_y_distribucion():
     r = DM.llegada_tomate("grande_36cb", "beta", perdida_1pct=False)
     pl = SI.armar_planta("tomate", r)
@@ -182,7 +179,7 @@ def test_armar_planta_con_variante_y_distribucion():
     assert SI.variante_de(pl) == "grande_36cb" and inf["variante_tomate"] == "grande_36cb" and inf["distribucion_tomate"] == "beta"
     assert "650.000 t" in pl.nombre and inf["nombre"] == PT.variante("grande_36cb")["nombre"]
     ali = next(e for e in pl.equipos.values() if e.tipo == "alimentacion_tomate")
-    assert ali.v("dias") == 85 and ali.v("temporada_t") == pytest.approx(650000.0, rel=1e-9)        # operación = media de la serie
+    assert ali.v("dias") == 85 and ali.v("temporada_t") == pytest.approx(650000.0, rel=1e-9)
     d = inf["dimensionamiento"]
     assert d["materia_prima_diseno_t_h"] == pytest.approx(1.10 * DM.percentil(r["serie_t_h"], 95))
     assert pl.propiedad_entrada(next(e.id for e in pl.equipos.values() if e.tipo == "llenadora_aseptica"), "x") == pytest.approx(0.36, abs=0.01)
@@ -198,7 +195,7 @@ def test_armar_planta_desde_el_desafio_y_carta_en_blanco():
     b = SI.planta_en_blanco("tomate", des, des)
     assert SI.es_carta_en_blanco(b) and SI.variante_de(b) == "pequena_36cb" and b._p["distribucion_tomate"] == "weibull"
     assert b._p["demanda_perfil"] == DM.PERFIL_TOMATE and "60.000 t" in b.nombre
-    v = SI.armar_planta("tomate", variante="mediana_28")                                   # sin demanda: normal truncada
+    v = SI.armar_planta("tomate", variante="mediana_28")
     assert SI.informe(v)["distribucion_tomate"] == DM.DISTRIBUCION_DEFECTO
 
 

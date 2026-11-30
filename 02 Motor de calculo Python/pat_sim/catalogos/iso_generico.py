@@ -1,4 +1,5 @@
-"""Equipos genéricos de la ISO 10628 (PAT 132) para la opción «Todos los equipos» del catálogo del lienzo.
+# Título: Equipos genéricos de la ISO 10628 para la opción «Todos los equipos» del catálogo del lienzo
+"""Equipos genéricos de la ISO 10628 para la opción «Todos los equipos» del catálogo del lienzo.
 
 Cada símbolo de la serie básica de la Tabla C.1 que no tiene todavía un equipo con modelo propio (pasta de tomate, biomasa o
 servicios) se ofrece como un equipo genérico: deja pasar la corriente sin cambiarla y, si se le declara, consume
@@ -6,22 +7,24 @@ electricidad por tonelada que entra, que se disipa al ambiente. Sirve para dibuj
 norma (bombas, válvulas, transportadores, recipientes, básculas) y para que la vista de restricciones tome su capacidad.
 Fuente de símbolos, categorías y letras: UNE-EN ISO 10628:2001, Tabla C.1 y Anexo D (simbolos/iso10628.py)."""
 from __future__ import annotations
-from ..motor.equipos import Equipo, Puerto, Resultado, P, capacidad_param
+from ..motor.equipos import EquipoTemporada, Equipo, params_temporada, Puerto, Resultado, P, capacidad_param
 from ..simbolos import iso10628
-from ..motor import hidraulica as HID      # PAT 133 (mejora 8): bombas y válvulas con modelo hidráulico
+from ..motor import hidraulica as HID
+from .biomasa import ParametrosDeCatalogo
 
 RUBRO = "iso"
-# medio que circula por el equipo cuando no es el producto
 MEDIO = {"ventilador": "aire", "compresor": "vapor", "eyector": "vapor", "bomba_vacio": "vapor", "chimenea": "humos"}
 
 
-class EquipoISO(Equipo):
+class EquipoISO(ParametrosDeCatalogo, Equipo):
     rubro = RUBRO
     params_base = [P("energia_especifica", "Electricidad por tonelada que entra", 0.0, "kWh/t", "Usuario", "",
                      "Equipo genérico: declare el consumo del fabricante si lo conoce", 0, 500),
                    capacidad_param()]
 
     def calcular(self, ent):
+        """Deja pasar la corriente de entrada como salida, con la electricidad declarada por tonelada; cierra el
+        balance de energía. Recibe la entrada y devuelve el Resultado."""
         e = ent["entrada"]; W = float(self.v("energia_especifica") or 0) * e.m / 1000
         p = e.fraccion(1.0); p.nombre = f"Salida de {self.nombre}"
         r = Resultado(salidas={"salida": p}); r.servicios = dict(electricidad_kW=W) if W else {}
@@ -31,15 +34,15 @@ class EquipoISO(Equipo):
         return r
 
 
-# ---------------------------------------------------------------- PAT 133 (mejora 8): bombas y válvulas con parámetros propios
-BOMBAS_CURVA = ("bomba", "bomba_centrifuga")                 # curva H = H0 − k·Q² (centrífuga)
-BOMBAS_DESPLAZAMIENTO = ("bomba_desplazamiento", "bomba_tornillo")   # el caudal lo fija la velocidad: altura = la del sistema
+BOMBAS_CURVA = ("bomba", "bomba_centrifuga")
+BOMBAS_DESPLAZAMIENTO = ("bomba_desplazamiento", "bomba_tornillo")
 VALVULAS = ("valvula", "valvula_retencion", "valvula_control", "valvula_seguridad", "valvula_mariposa", "valvula_bola", "valvula_tres_vias")
-MARGEN_ALTURA = 1.10        # Supuesto: la bomba se elige con 10 % más de altura que la que pide la línea (la válvula toma el exceso)
-CIERRE_SOBRE_DISENO = 1.25  # Supuesto: altura a caudal cero de 25 % sobre la del punto de diseño, orden habitual de una centrífuga
+MARGEN_ALTURA = 1.10
+CIERRE_SOBRE_DISENO = 1.25
 
 
 def _params_linea():
+    """Lista de parámetros de la línea que mueve el equipo: largo equivalente, altura a vencer y diámetro interno."""
     return [P("L_linea", "Largo equivalente de la línea que mueve", HID.L_LINEA, "m", "Supuesto", "",
               "Tramo recto más accesorios entre dos equipos vecinos", 0, 2000),
             P("dz_linea", "Altura a vencer", HID.DZ_LINEA, "m", "Supuesto", "", "Del orden de la altura de un evaporador", -50, 200),
@@ -64,10 +67,14 @@ class BombaISO(EquipoISO):
                    ] + _params_linea() + [capacidad_param()]
 
     def _num(self, k):
+        """Valor del parámetro k como número; devuelve None si está vacío."""
         v = self.v(k)
         return None if v in (None, "") else float(v)
 
     def calcular(self, ent):
+        """Calcula la electricidad de la bomba: usa el consumo declarado o, si no hay, el punto de operación contra la
+        línea (con curva de la bomba si corresponde). Recibe la entrada y devuelve el Resultado con avisos y
+        detalle hidráulico."""
         e = ent["entrada"]
         if float(self.v("energia_especifica") or 0) > 0:
             r = EquipoISO.calcular(self, ent); r.detalle["origen_electricidad"] = "consumo declarado del fabricante"
@@ -122,6 +129,8 @@ class ValvulaISO(EquipoISO):
                    capacidad_param()]
 
     def calcular(self, ent):
+        """Calcula el paso por la válvula: coeficiente Cv (el dado o el requerido por el diseño) y caída de presión.
+        Recibe la entrada y devuelve el Resultado; avisa si la corriente no es newtoniana."""
         r = EquipoISO.calcular(self, ent); e = ent["entrada"]
         props = HID.propiedades_corriente(e)
         if props is None:
@@ -136,6 +145,8 @@ class ValvulaISO(EquipoISO):
 
 
 def _base(sid):
+    """Clase base del equipo genérico según el símbolo: bomba con curva, bomba de desplazamiento, válvula o equipo
+    genérico."""
     if sid in BOMBAS_CURVA: return BombaISO
     if sid in BOMBAS_DESPLAZAMIENTO: return BombaDesplazamientoISO
     if sid in VALVULAS: return ValvulaISO
@@ -143,6 +154,8 @@ def _base(sid):
 
 
 def _clase(sid, nombre, cat, letra):
+    """Crea dinámicamente la clase de equipo genérico ISO 10628 para un símbolo, con su nombre, categoría, letra y
+    puertos. Devuelve la clase."""
     medio = MEDIO.get(sid, "producto")
     return type(f"ISO_{sid}", (_base(sid),), dict(
         tipo=f"iso_{sid}", nombre_tipo=nombre, iso_categoria=cat, iso_letra=letra, simbolo=sid,
@@ -155,17 +168,14 @@ def catalogo(usados: set[str]) -> list[type]:
     return [_clase(sid, nom, cat, letra) for sid, (nom, cat, letra, _d) in iso10628.SIMBOLOS.items() if sid not in usados]
 
 
-# ---------------------------------------------------------------- PAT 136 (T22): alimentación genérica y equipos de balance simplificado
-# Para la planta automática de los tipos de planta nuevos (motor/sintesis.py): no tienen escenario calculado ni equipos con modelo
-# propio, así que la línea se arma con estos equipos. Todos son adiciones: no cambian los equipos ni las cifras que ya existían.
 from ..motor.corrientes import Corriente as _Corriente
 
-LATENTE_KJ_KG = 2257.0      # calor latente del agua a 100 °C (tabla de vapor saturado); el mismo orden que usa motor/propiedades.py
-ETA_TERMICA = 0.65          # Supuesto: rendimiento térmico de un secador o evaporador simple de una etapa (calor útil / calor entregado)
+LATENTE_KJ_KG = 2257.0
+ETA_TERMICA = 0.65
 
 
-class AlimentacionGenerica(Equipo):
-    """Alimentación de materia prima genérica (PAT 136): caudal, fracción de sólidos y temperatura que declara el usuario o la
+class AlimentacionGenerica(EquipoTemporada, ParametrosDeCatalogo, Equipo):
+    """Alimentación de materia prima genérica: caudal, fracción de sólidos y temperatura que declara el usuario o la
     planta automática. Sirve a los tipos de planta sin equipo de recepción propio (agar, jugo, leche, harina, ciruela, vino)."""
     tipo = "alimentacion_generica"; nombre_tipo = "Alimentación de materia prima (genérica)"; rubro = RUBRO
     iso_categoria = 1; iso_letra = "B"; simbolo = "tolva"
@@ -179,14 +189,12 @@ class AlimentacionGenerica(Equipo):
           "Balance simplificado: la corriente lleva sólidos y agua; los equipos de secado o concentración retiran agua", 0.001, 1.0),
         P("T", "Temperatura de la materia prima", 15.0, "°C", "Supuesto", "", "Ambiente de la zona centro-sur de Chile", -5, 60),
         P("cps", "Calor específico de los sólidos", 1.5, "kJ/kg·K", "Supuesto", "", "El mismo de las corrientes de motor/corrientes.py", 0.5, 4.0),
-        P("dias", "Días de operación al año", 300, "d", "Supuesto", "", "300 días, el Supuesto «horas» de motor/seleccion.py", 1, 366),
-        P("horas_dia", "Horas de operación por día", 24, "h/d", "Supuesto", "", "Tres turnos", 1, 24),
+        *params_temporada(300, "300 días, el Supuesto «horas» de motor/seleccion.py"),
     ]
 
-    def horas(self):
-        return float(self.v("dias")) * float(self.v("horas_dia"))
-
     def calcular(self, ent):
+        """Genera la corriente de materia prima con el caudal, la fracción de sólidos y la temperatura declarados; no
+        requiere entrada y devuelve el Resultado."""
         m = float(self.v("carga_t_h")) * 1000; x = float(self.v("solidos"))
         c = _Corriente(str(self.v("materia")), "producto", m=m, s=m * x, T=float(self.v("T")), cps=float(self.v("cps")))
         r = Resultado(salidas={"producto": c})
@@ -195,14 +203,17 @@ class AlimentacionGenerica(Equipo):
         return r
 
 
-class EquipoSimplificado(Equipo):
-    """Equipo de balance simplificado (PAT 136): deja pasar la corriente de producto; si se le da una fracción de sólidos de
+class EquipoSimplificado(ParametrosDeCatalogo, Equipo):
+    """Equipo de balance simplificado: deja pasar la corriente de producto; si se le da una fracción de sólidos de
     salida mayor que la de entrada, retira el agua necesaria como vahos (secado o concentración) con el calor latente y un
     rendimiento térmico Supuesto, y declara su electricidad por tonelada. Cierra materia y energía por construcción."""
     rubro = RUBRO; termico = False; tipo_base = ""
     params_base = []
 
     def calcular(self, ent):
+        """Calcula el balance simplificado: si hay equipo térmico y la fracción de sólidos de salida supera la de
+        entrada, retira agua como vahos con el calor necesario; suma la electricidad declarada. Devuelve el
+        Resultado."""
         e = ent["entrada"]
         r = Resultado(); W = float(self.v("energia_especifica") or 0) * e.m / 1000
         xs = self.v("x_salida") if "x_salida" in self.params else None
@@ -236,6 +247,8 @@ class EquipoSimplificado(Equipo):
 
 
 def _params_simplificado(termico: bool, energia: float):
+    """Lista de parámetros del equipo simplificado: electricidad por tonelada y, si es térmico, sólidos de salida,
+    temperatura y rendimiento térmico, más la capacidad."""
     ps = [P("energia_especifica", "Electricidad por tonelada que entra", energia, "kWh/t", "Supuesto", "",
             "Balance simplificado: orden de magnitud de un equipo de la función; se reemplaza con el dato del fabricante", 0, 500)]
     if termico:
@@ -257,7 +270,7 @@ def simplificado(cls, termico: bool | None = None, energia: float = 5.0):
     return type(f"Simple_{cls.tipo}", (EquipoSimplificado,), dict(
         tipo=f"simple_{cls.tipo}", nombre_tipo=f"{cls.nombre_tipo} (balance simplificado)", iso_categoria=cls.iso_categoria,
         iso_letra=cls.iso_letra, simbolo=cls.simbolo, termico=termico, tipo_base=cls.tipo,
-        descripcion=(f"Versión de balance simplificado de «{cls.nombre_tipo}» para líneas de producto (PAT 136): "
+        descripcion=(f"Versión de balance simplificado de «{cls.nombre_tipo}» para líneas de producto: "
                      + ("retira agua hasta la fracción de sólidos de salida con el calor latente y un rendimiento térmico Supuesto."
                         if termico else "deja pasar la corriente y declara su electricidad.")),
         entradas=ent, salidas=sal, params_base=_params_simplificado(termico, energia)))

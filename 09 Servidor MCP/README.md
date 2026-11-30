@@ -15,7 +15,7 @@ Expone el motor `pat_sim` como servidor del *Model Context Protocol* (MCP), con 
 | `evaluar_economia(planta_id, precio_gas, dolar, tasa, anios, inversion)` | Ahorro, VAN, TIR y recuperación (MM$) |
 | `costear(planta_id)` | Costo de equipos con la bibliografía, sin internet |
 | `montecarlo_economico(planta_id, n)` | VAN con fallas y demanda variable, tres estrategias de capacidad |
-| `proponer_layout(planta_id)` | Disposición con algoritmo propio, sin modelo de lenguaje |
+| `proponer_layout(planta_id)` | Disposición en planta con el algoritmo propio tipo CRAFT |
 | `guardar_version` y `cargar_version` | Versiones en la base SQLite (`03 Base de datos`) |
 | `listar_desafios` | Desafíos del mantenedor |
 
@@ -35,8 +35,8 @@ Claude Desktop: agregar el bloque a `claude_desktop_config.json` y reiniciar. Cl
 {
   "mcpServers": {
     "pat_sim": {
-      "command": "C:\\Users\\jaime\\AppData\\Local\\PAT_simulador\\venv\\Scripts\\python.exe",
-      "args": ["C:\\Users\\jaime\\OneDrive\\Escritorio\\PAT\\Aplicacion simulador\\09 Servidor MCP\\servidor_mcp_pat.py"]
+      "command": "C:\\ruta\\del\\entorno\\Scripts\\python.exe",
+      "args": ["C:\\ruta\\de\\la\\aplicacion\\09 Servidor MCP\\servidor_mcp_pat.py"]
     }
   }
 }

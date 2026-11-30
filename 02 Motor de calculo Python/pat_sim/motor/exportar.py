@@ -1,6 +1,7 @@
-"""Exportación del balance a Excel (.xlsx) y del informe listo para imprimir o guardar como PDF (PAT 133, mejora 18).
+# Título: Exportación del balance a Excel (.xlsx) y del informe listo para imprimir o guardar como PDF
+"""Exportación del balance a Excel (.xlsx) y del informe listo para imprimir o guardar como PDF.
 
-El .xlsx se arma sin dependencias externas: un archivo zip con el XML de SpreadsheetML (ECMA-376) escrito a mano, porque
+El.xlsx se arma sin dependencias externas: un archivo zip con el XML de SpreadsheetML (ECMA-376) escrito a mano, porque
 openpyxl no está en el entorno de la aplicación. Los totales, las coberturas, el calor sensible del mapa y el calor de cada
 etapa de la cascada son fórmulas de Excel que referencian las celdas de datos; cada fórmula trae además el valor que calculó
 el motor, así el archivo se ve bien aunque el programa que lo abra no recalcule (al abrirlo, Excel recalcula todo). Las
@@ -11,7 +12,6 @@ import io, math, re, zipfile
 from datetime import datetime
 from xml.sax.saxutils import escape
 
-# PAT 133: índices de los estilos de celda (cellXfs de styles.xml)
 (TXT, ENC_TXT, ENC_NUM, ENC_CLP, NUM0, NUM1, NUM2, PCT, CLP, TIT, NOTA,
  TOT_TXT, TOT_NUM1, TOT_PCT, TOT_CLP, MON2) = range(16)
 
@@ -56,6 +56,7 @@ def columna(n: int) -> str:
 
 
 def celda(fila: int, col: int, fija: bool = False) -> str:
+    """Referencia de celda de la hoja (por ejemplo B3) para la fila y la columna dadas; con fija verdadera es absoluta, con signos $."""
     return f"${columna(col)}${fila}" if fija else f"{columna(col)}{fila}"
 
 
@@ -68,6 +69,7 @@ def _cl(v, d: int = 1) -> str:
 
 
 def _numero(v) -> bool:
+    """Indica si v es un número finito (excluye booleanos)."""
     return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(float(v))
 
 
@@ -75,24 +77,28 @@ class Hoja:
     """Hoja de cálculo mínima: celdas con valor, estilo y fórmula opcional (con su valor ya calculado)."""
 
     def __init__(self, nombre: str, anchos: list[float]):
+        """Crea una hoja vacía con su nombre (31 caracteres como máximo) y los anchos de sus columnas."""
         self.nombre = nombre[:31]; self.anchos = anchos; self.celdas: dict[tuple[int, int], tuple] = {}
 
     def poner(self, fila, col, valor=None, estilo=TXT, formula: str | None = None):
+        """Pone en la celda (fila, col) el valor, el estilo y, si se entrega, la fórmula."""
         self.celdas[(fila, col)] = (valor, estilo, formula)
 
     def fila(self, fila, valores: list, estilos: list):
+        """Pone en la fila dada los valores con sus estilos, a partir de la columna 1."""
         for j, (v, e) in enumerate(zip(valores, estilos), start=1):
             self.poner(fila, j, v, e)
 
     def formulas(self) -> list[str]:
+        """Lista de las fórmulas de las celdas de la hoja."""
         return [f for (_v, _e, f) in self.celdas.values() if f]
 
     def xml(self) -> str:
+        """XML de la hoja de cálculo: anchos de columna y celdas ordenadas por fila y columna, con sus valores y fórmulas."""
         filas = {}
         for (f, c) in sorted(self.celdas):
             filas.setdefault(f, []).append(c)
         h = [f'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet {_NS}>',
-             # PAT 133: vista simple, sin <pane>: nunca paneles inmovilizados
              '<sheetViews><sheetView workbookViewId="0"/></sheetViews><sheetFormatPr defaultRowHeight="15"/><cols>']
         for j, a in enumerate(self.anchos, start=1):
             h.append(f'<col min="{j}" max="{j}" width="{a}" customWidth="1"/>')
@@ -117,7 +123,7 @@ class Hoja:
 
 
 def libro_xlsx(hojas: list[Hoja]) -> bytes:
-    """Empaqueta las hojas en un .xlsx (zip con el XML de SpreadsheetML)."""
+    """Empaqueta las hojas en un.xlsx (zip con el XML de SpreadsheetML)."""
     tipos = ['<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
              '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>'
              '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
@@ -145,7 +151,6 @@ def libro_xlsx(hojas: list[Hoja]) -> bytes:
     return buf.getvalue()
 
 
-# ------------------------------------------------------------------------------------------------ hoja de corrientes
 SERVICIO = "Calor de servicio"
 ENTALPIA = "Entalpía sobre 0 °C"
 
@@ -172,6 +177,7 @@ def filas_corrientes(pl) -> list[dict]:
 
 
 def _hoja_corrientes(pl, hoy: str) -> Hoja:
+    """Hoja Corrientes: tabla de las corrientes de la planta (origen, destino, tipo, caudal, temperatura, calor y base del calor) con el calor de servicio total como suma con fórmula."""
     h = Hoja("Corrientes", [8, 34, 34, 24, 15, 11, 15, 22])
     h.poner(1, 1, f"Corrientes de la planta: {pl.nombre}", TIT)
     h.poner(2, 1, f"Fuente: balance de materia y energía del motor pat_sim (simulador PAT), generado el {hoy}. "
@@ -188,8 +194,8 @@ def _hoja_corrientes(pl, hoy: str) -> Hoja:
     return h
 
 
-# ------------------------------------------------------------------------------------------------ hoja de recuperación
 def _hoja_recuperacion(pl, r: dict, economia: dict | None, hoy: str) -> Hoja:
+    """Hoja Recuperación: sumidero, mapa de corrientes, cascada en serie, alternativas y cobertura del resumen r, con fórmulas, y la economía de la cascada si se entrega economia; sin sumidero solo deja un aviso."""
     h = Hoja("Recuperación", [46, 17, 17, 17, 18])
     h.poner(1, 1, f"Recuperación de calor: {pl.nombre}", TIT)
     h.poner(2, 1, f"Fuente: mapa de corrientes, cascada en serie y pinch del motor pat_sim (Linnhoff y Flower, 1978, citado en "
@@ -199,13 +205,11 @@ def _hoja_recuperacion(pl, r: dict, economia: dict | None, hoy: str) -> Hoja:
         h.poner(4, 1, "La planta no tiene un sumidero de calor: no hay recuperación que calcular.", TXT)
         return h
     s = r["sumidero"]
-    # sumidero: el calor es fórmula de CP y temperaturas
     h.fila(4, ["Sumidero", "T entrada (°C)", "T salida (°C)", "CP (kW/K)", "Calor (kW)"], [ENC_TXT, ENC_NUM, ENC_NUM, ENC_NUM, ENC_NUM])
     fs = 5
     h.fila(fs, [f"{s['nombre']} ({s['equipo']})", s["T_in"], s["T_out"], s["CP"]], [TXT, NUM1, NUM1, NUM2])
     QS = celda(fs, 5, True); CPS = celda(fs, 4, True)
     h.poner(fs, 5, r["Qsumidero"], NUM1, f"{celda(fs, 4)}*({celda(fs, 3)}-{celda(fs, 2)})")
-    # mapa de corrientes calientes: el calor sensible es fórmula; el latente es dato
     f = fs + 2
     h.poner(f, 1, "Mapa de corrientes calientes", TOT_TXT); f += 1
     h.fila(f, ["Corriente", "T de cesión (°C)", "T final (°C)", "CP (kW/K)", "Calor (kW)"], [ENC_TXT, ENC_NUM, ENC_NUM, ENC_NUM, ENC_NUM]); f += 1
@@ -221,7 +225,6 @@ def _hoja_recuperacion(pl, r: dict, economia: dict | None, hoy: str) -> Hoja:
     m1 = f - 1
     h.poner(f, 1, "Oferta total del mapa (kW)", TOT_TXT)
     h.poner(f, 5, r["oferta"], TOT_NUM1, f"SUM({celda(m0, 5)}:{celda(m1, 5)})"); f += 2
-    # cascada en serie: la temperatura de entrada de cada etapa es la de salida de la anterior y el calor es CP × ΔT
     h.poner(f, 1, "Cascada en serie (una etapa de intercambio por corriente)", TOT_TXT); f += 1
     h.fila(f, ["Etapa (corriente que cede calor)", "Sumidero entra (°C)", "Sumidero sale (°C)", "", "Calor de la etapa (kW)"],
            [ENC_TXT, ENC_NUM, ENC_NUM, ENC_NUM, ENC_NUM]); f += 1
@@ -236,7 +239,6 @@ def _hoja_recuperacion(pl, r: dict, economia: dict | None, hoy: str) -> Hoja:
     TC = celda(f, 5)
     h.poner(f, 1, "Cascada en serie: total (kW)", TOT_TXT)
     h.poner(f, 5, r["cascada"], TOT_NUM1, f"SUM({celda(c0, 5)}:{celda(c1, 5)})" if c1 >= c0 else "0"); f += 2
-    # alternativas y coberturas (fórmulas de división sobre el calor del sumidero)
     h.poner(f, 1, "Alternativas y cobertura del sumidero", TOT_TXT); f += 1
     h.fila(f, ["Concepto", "Calor (kW)", "Cobertura del sumidero"], [ENC_TXT, ENC_NUM, ENC_NUM]); f += 1
     h.poner(f, 1, "Cascada en serie", TXT); h.poner(f, 2, r["cascada"], NUM1, TC)
@@ -250,7 +252,6 @@ def _hoja_recuperacion(pl, r: dict, economia: dict | None, hoy: str) -> Hoja:
     h.poner(f, 1, "Calor que la caldera sigue entregando con la cascada", TXT)
     h.poner(f, 2, r["Qsumidero"] - r["cascada"], NUM1, f"{QS}-{TC}")
     h.poner(f, 3, 1 - r["cobertura_cascada"], PCT, f"{celda(f, 2)}/{QS}"); f += 2
-    # economía de la cascada (dinero a la derecha)
     if economia and "gas_desplazado_cascada" in r:
         h.poner(f, 1, "Economía de la cascada", TOT_TXT); f += 1
         h.fila(f, ["Concepto", "Valor"], [ENC_TXT, ENC_CLP]); f += 1
@@ -275,7 +276,7 @@ def _hoja_recuperacion(pl, r: dict, economia: dict | None, hoy: str) -> Hoja:
 
 
 def balance_xlsx(pl, r: dict, economia: dict | None = None, fecha: str | None = None) -> bytes:
-    """Balance de la planta resuelta en un .xlsx con dos hojas: «Corrientes» (caudal, temperatura y calor) y «Recuperación»
+    """Balance de la planta resuelta en un.xlsx con dos hojas: «Corrientes» (caudal, temperatura y calor) y «Recuperación»
     (sumidero, mapa, cascada, alternativas y, si se entrega la economía de la sesión, el ahorro). r: resumen_planta(pl)."""
     if not pl.resuelta:
         raise ValueError("La planta no está resuelta: no hay balance que exportar")
@@ -283,7 +284,6 @@ def balance_xlsx(pl, r: dict, economia: dict | None = None, fecha: str | None = 
     return libro_xlsx([_hoja_corrientes(pl, hoy), _hoja_recuperacion(pl, r, economia, hoy)])
 
 
-# ------------------------------------------------------------------------------------------------ informe para imprimir
 ESTILO_IMPRESION = """
 <style>
 .barra-imprimir{margin:12px 0 18px 0}
@@ -308,7 +308,7 @@ SECCIONES_CON_SALTO = ("Parámetros y su fuente", "Diagrama de flujo", "Tabla de
 
 def informe_imprimible(doc: str) -> str:
     """Agrega al informe HTML los estilos de impresión (tamaño carta, saltos de página antes de las secciones largas,
-    encabezados de tabla repetidos) y un botón «Imprimir o guardar como PDF» que llama a window.print()."""
+    encabezados de tabla repetidos) y un botón «Imprimir o guardar como PDF» que llama a window.print."""
     if "</head>" in doc:
         doc = doc.replace("</head>", ESTILO_IMPRESION + "</head>", 1)
     else:
